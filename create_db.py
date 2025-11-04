@@ -6,8 +6,6 @@ import pandas as pd
 ################
 # BAPTISM DATA
 ################
-# Load Excel
-df = pd.read_excel("genealogy_data.xlsm", sheet_name="N", nrows=13199, skiprows=[1])
 
 # Simple mapping of village codes to full names
 PLACE_CODE_MAP = {
@@ -25,7 +23,7 @@ def map_place(value):
     return PLACE_CODE_MAP.get(raw.upper(), raw if raw else "unknown")
 
 # Convert each row into a textual summary
-def row_to_text(row):
+def row_to_text_baptism(row):
     # Get name of village code and convert to full name
     place = map_place(row['Kde'])
 
@@ -47,12 +45,29 @@ def row_to_text(row):
         mother_second_part = f", her maiden name: {row['M PR STD']}"
 
     return (
-        f"This entry is about {row['Jmeno STD']} {row['Prijmeni STD']} [ID: {row['IDX']}]. "
+        f"This record is about {row['Jmeno STD']} {row['Prijmeni STD']} [ID: {row['IDX']}]. "
         f"Was born {row['DEN']}. {row['MNT']}. {row['YR']} in {place} village. "
         f"Father: {father_part}, Mother: {row['M MN STD']}{mother_second_part}. "
     )
 
-texts = [row_to_text(r) for _, r in df.iterrows()]
+# Load Excel
+df_bap = pd.read_excel("genealogy_data.xlsm", sheet_name="N", nrows=13199, skiprows=[1])
+texts = [row_to_text_baptism(r) for _, r in df_bap.iterrows()]
+
+###################
+# MARRIAGE DATA
+###################
+def row_to_text_marriage(row):
+    return (
+        f"This is a marriage record. On {row['DEN']}. {row['MESIC']}. {row['ROK']} in {row['ZN OBEC STD']} were married: "
+        f"{row['ZN JM ST']} {row['ZN PR ST']} [ID: {row['ZN IDX']}] and "
+        f"{row['N M JM STD']} {row['N M PR ST']} [ID: {row['N OBC ST']}]."
+    )
+
+df_mar = pd.read_excel("genealogy_data.xlsm", sheet_name="ONew", nrows=2690)
+marriage_texts = [row_to_text_marriage(r) for _, r in df_mar.iterrows()]
+texts += marriage_texts
+
 
 ###########
 # Create vector database
