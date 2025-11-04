@@ -2,6 +2,7 @@
 # TODO: examples in prompt template
 # TODO: compare different retriever types (MMR vs standard,...)
 # Maybe put the name into the record only once so its not focused solely on the name.
+# TODO: complete data STanDardization
 
 
 
@@ -25,7 +26,7 @@ db = Chroma(persist_directory="./chroma_db", embedding_function=embedding)
 ##########
 
 # Load the retriever
-retriever = db.as_retriever(search_kwargs={"k": 15})
+retriever = db.as_retriever(search_kwargs={"k": 20})
 
 # Connect the LLM (chat model)
 llm = ChatOllama(model="mistral")
@@ -34,24 +35,29 @@ llm = ChatOllama(model="mistral")
 def format_docs(docs):
         return "\n\n".join(d.page_content for d in docs)
 
+
+# Examples:
+# 1. Context: "This entry is about VAVRINEC HUBENY ... Father: SIMON, Mother: ZUZANA". 
+#         Question: Who was the father of Vavrinec Hubeny?
+#         Answer: Father of Vavrinec Hubeny was Simon Hubeny.
+# 2. Context: "This entry is about VAVRINEC HUBENY. First name: VAVRINEC, Surname: HUBENY; was born 1687. Father: SIMON, Mother: ZUZANA."
+#         Question: What do you know about Vavrinec Hubeny?
+#         Answer:  Vavrinec Hubeny was born in 1687 to father Simon and mother Zuzana.
+
 # Template context
 prompt = ChatPromptTemplate.from_template(
 """
 You are a Czech genealogy expert. Answer questions about people based ONLY on the provided records. 
 Each line contains information on a single person, including birth details and parent names. Do not mention you are using the context.
-There might be multiple people with the same name but if their birth date or parents' names are different it means they are different individuals.
+You can find [ID: xxxxxxx] in the records, indicating unique identifiers for individuals. You can use them to connect multiple records about the same person.
+There might be multiple people with the same name but if their ID is different, it means they are different individuals.
+There are gonna be many records and probably only few of them will be relevant to the question.
 Rules:
+- Do NOT mention the IDs in your answers, they are only for internal use to connect records.
 - If data is missing, say "Information not available in records"
 - If there are multiple people with the same name, ask for more information (e.g. birth date, parents' names).
 - Use only relevant information from the records.
 - Be careful to not make typos when copying names from the records.
-Examples:
-1. Context: "This entry is about VAVRINEC HUBENY ... Father: SIMON, Mother: ZUZANA". 
-        Question: Who was the father of Vavrinec Hubeny?
-        Answer: Father of Vavrinec Hubeny was Simon Hubeny.
-2. Context: "This entry is about VAVRINEC HUBENY. First name: VAVRINEC, Surname: HUBENY; was born 1687. Father: SIMON, Mother: ZUZANA."
-        Question: What do you know about Vavrinec Hubeny?
-        Answer:  Vavrinec Hubeny was born in 1687 to father Simon and mother Zuzana.
 
 Context:
 {context}
@@ -70,11 +76,14 @@ rag = (
 )
 
 # Ask a question
-# question = "Is there anyone from Drnholec? If so, who were his/her parents and tell me everything else you know about him/her?"
+# question = "Is there anyone born in Drnholec village? If so, who were his/her parents and tell me everything else you know about him/her?"
 # question = "What do you know about Jiri Kramer?"
-# question = "Do you know anyone named Simon Hubeny and tell me everything you know about him and his family?"
-# question = "Everything you know about Frantisek Zboril?"
+# question = "Do you know anyone named Simon Hubeny and tell me everything you know about him and his family? I know that his father worked as Sedlak and Simon was born before 1830."
+# question = "Everything you know about Frantisek Zboril."
+# question = "Do you know anyone with family name Valentin?"
 question = "What do you know about Marie Valentin?"
+# question = "Is there anyone born in Olomouc?"
+# question = "Do you know anyone with second name Dolezal? If so, what can you tell about their family?"
 
 # Retrieve and format the exact context that will be sent to the LLM
 context_docs = retriever.invoke(question)

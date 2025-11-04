@@ -3,6 +3,9 @@ import os
 import shutil
 import pandas as pd
 
+################
+# BAPTISM DATA
+################
 # Load Excel
 df = pd.read_excel("genealogy_data.xlsm", sheet_name="N", nrows=13199, skiprows=[1])
 
@@ -14,7 +17,7 @@ PLACE_CODE_MAP = {
 }
 
 def map_place(value):
-    # Check for pandas NaN/None before converting to string
+    # Check for NaN values
     if pd.isna(value):
         return "unknown"
     raw = str(value).strip()
@@ -25,10 +28,28 @@ def map_place(value):
 def row_to_text(row):
     # Get name of village code and convert to full name
     place = map_place(row['Kde'])
+
+    father_part = ""
+    if pd.notna(row['OtecJmSTD']):
+        father_part = f"{row['OtecJmSTD']} {row['Prijmeni STD']}"
+        if pd.notna(row['O IDX']):
+            father_part += f" [ID: {row['O IDX']}]"
+        if pd.notna(row['Povolani Std']):
+            father_part += f", profession: {row['Povolani Std']}"
+    else:
+        father_part = "unknown"
+
+    # Check for mother's maiden name
+    mother_second_part = ""
+    if pd.notna(row['M IDX']):
+        mother_second_part = f" [ID: {row['M IDX']}]"
+    if pd.notna(row['M PR STD']):
+        mother_second_part = f", her maiden name: {row['M PR STD']}"
+
     return (
-        f"This entry is about {row['Jmeno STD']} {row['Prijmeni STD']}. First name: {row['Jmeno STD']}, Surname: {row['Prijmeni STD']}. "
+        f"This entry is about {row['Jmeno STD']} {row['Prijmeni STD']} [ID: {row['IDX']}]. "
         f"Was born {row['DEN']}. {row['MNT']}. {row['YR']} in {place} village. "
-        f"Father: {row.get('OtecJmSTD', 'unknown')}, Mother: {row.get('M MN STD', 'unknown')}. "
+        f"Father: {father_part}, Mother: {row['M MN STD']}{mother_second_part}. "
     )
 
 texts = [row_to_text(r) for _, r in df.iterrows()]
