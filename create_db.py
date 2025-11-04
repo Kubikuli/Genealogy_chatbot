@@ -4,12 +4,30 @@ import shutil
 import pandas as pd
 
 # Load Excel
-df = pd.read_excel("genealogy_data.xlsm", sheet_name="N", nrows=200, skiprows=[1])
+df = pd.read_excel("genealogy_data.xlsm", sheet_name="N", nrows=13199, skiprows=[1])
+
+# Simple mapping of village codes to full names
+PLACE_CODE_MAP = {
+    "PRV": "Nový Přerov",
+    "FRL": "Frelichov",
+    "GTF": "Dobré Pole",
+}
+
+def map_place(value):
+    # Check for pandas NaN/None before converting to string
+    if pd.isna(value):
+        return "unknown"
+    raw = str(value).strip()
+    # Map known codes; leave everything else as-is
+    return PLACE_CODE_MAP.get(raw.upper(), raw if raw else "unknown")
 
 # Convert each row into a textual summary
 def row_to_text(row):
+    # Get name of village code and convert to full name
+    place = map_place(row['Kde'])
     return (
-        f"This entry is about {row['Jmeno STD']} {row['Prijmeni STD']}. First name: {row['Jmeno STD']}, Surname: {row['Prijmeni STD']}; was born {row['YR']}. "
+        f"This entry is about {row['Jmeno STD']} {row['Prijmeni STD']}. First name: {row['Jmeno STD']}, Surname: {row['Prijmeni STD']}. "
+        f"Was born {row['DEN']}. {row['MNT']}. {row['YR']} in {place} village. "
         f"Father: {row.get('OtecJmSTD', 'unknown')}, Mother: {row.get('M MN STD', 'unknown')}. "
     )
 
