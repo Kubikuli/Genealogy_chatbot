@@ -42,7 +42,7 @@ def row_to_text_baptism(row):
     if pd.notna(row['M IDX']):
         mother_second_part = f" [ID: {row['M IDX']}]"
     if pd.notna(row['M PR STD']):
-        mother_second_part = f", her maiden name: {row['M PR STD']}"
+        mother_second_part += f", her maiden name: {row['M PR STD']}"
 
     return (
         f"This record is about {row['Jmeno STD']} {row['Prijmeni STD']} [ID: {row['IDX']}]. "
@@ -58,15 +58,48 @@ texts = [row_to_text_baptism(r) for _, r in df_bap.iterrows()]
 # MARRIAGE DATA
 ###################
 def row_to_text_marriage(row):
+
+    husband_parents_part = ""
+    if pd.notna(row['ZN FT ST']):
+        husband_parents_part = f", son of {row['ZN FT ST']}]"
+        if pd.notna(row['Z MT ST']):
+            husband_parents_part += f" and {row['Z MT ST']}"
+    else:
+        if pd.notna(row['Z MT ST']):
+            husband_parents_part = f", son of {row['Z MT ST']}"
+    
+    year = int(row['ROK']) if pd.notna(row['ROK']) else "unknown"
+
     return (
-        f"This is a marriage record. On {row['DEN']}. {row['MESIC']}. {row['ROK']} in {row['ZN OBEC STD']} were married: "
-        f"{row['ZN JM ST']} {row['ZN PR ST']} [ID: {row['ZN IDX']}] and "
-        f"{row['N M JM STD']} {row['N M PR ST']} [ID: {row['N OBC ST']}]."
+        f"This is a marriage record. On {row['DEN']}. {row['MESIC']}. {year} in {row['ZN OBEC STD']} were married: "
+        f"Husband: {row['ZN JM ST']} {row['ZN PR ST']} [ID: {row['ZN IDX']}] {husband_parents_part} and "
+        f"Wife: {row['N M JM STD']} {row['N M PR ST']} [ID: {row['N OBC ST']}]."
     )
 
-df_mar = pd.read_excel("genealogy_data.xlsm", sheet_name="ONew", nrows=2690)
+df_mar = pd.read_excel("genealogy_data.xlsm", sheet_name="ONew", nrows=2690, skiprows=[1889])
 marriage_texts = [row_to_text_marriage(r) for _, r in df_mar.iterrows()]
 texts += marriage_texts
+
+#################
+# DEATHS DATA
+#################
+def row_to_text_death(row):
+
+    cause_of_death = ""
+    if pd.notna(row['UMRTI']):
+        cause_of_death = f" caused by {row['UMRTI']}"
+
+    day = int(row['DAY']) if pd.notna(row['DAY']) else "unknown"
+    month = int(row['MNT']) if pd.notna(row['MNT']) else "unknown"
+
+    return (
+        f"This is a death record. On {day}. {month}. {row['YR']} died: "
+        f"Name: {row['JMENO STD']} {row['PRIJMENI STD']} at the age of {row['VEK R']} years{cause_of_death}."
+    )
+
+df_death = pd.read_excel("genealogy_data.xlsm", sheet_name="Z", nrows=4539)
+death_texts = [row_to_text_death(r) for _, r in df_death.iterrows()]
+texts += death_texts
 
 
 ###########
