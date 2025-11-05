@@ -52,7 +52,7 @@ def row_to_text_baptism(row):
 
 # Load Excel
 df_bap = pd.read_excel("genealogy_data.xlsm", sheet_name="N", nrows=13199, skiprows=[1])
-texts = [row_to_text_baptism(r) for _, r in df_bap.iterrows()]
+texts_baptism = [row_to_text_baptism(r) for _, r in df_bap.iterrows()]
 
 ###################
 # MARRIAGE DATA
@@ -61,7 +61,7 @@ def row_to_text_marriage(row):
 
     husband_parents_part = ""
     if pd.notna(row['ZN FT ST']):
-        husband_parents_part = f", son of {row['ZN FT ST']}]"
+        husband_parents_part = f", son of {row['ZN FT ST']}"
         if pd.notna(row['Z MT ST']):
             husband_parents_part += f" and {row['Z MT ST']}"
     else:
@@ -77,8 +77,7 @@ def row_to_text_marriage(row):
     )
 
 df_mar = pd.read_excel("genealogy_data.xlsm", sheet_name="ONew", nrows=2690, skiprows=[1889])
-marriage_texts = [row_to_text_marriage(r) for _, r in df_mar.iterrows()]
-texts += marriage_texts
+texts_marriage = [row_to_text_marriage(r) for _, r in df_mar.iterrows()]
 
 #################
 # DEATHS DATA
@@ -97,36 +96,50 @@ def row_to_text_death(row):
         f"Name: {row['JMENO STD']} {row['PRIJMENI STD']} at the age of {row['VEK R']} years{cause_of_death}."
     )
 
-df_death = pd.read_excel("genealogy_data.xlsm", sheet_name="Z", nrows=4539)
-death_texts = [row_to_text_death(r) for _, r in df_death.iterrows()]
-texts += death_texts
+df_death = pd.read_excel("genealogy_data.xlsm", sheet_name="Z", nrows=4539, skiprows=[23, 44, 52, 66, 78, 79, 110, 233, 247])
+texts_death = [row_to_text_death(r) for _, r in df_death.iterrows()]
 
 
 ###########
-# Create vector database
+# Create vector databases
 ###########
 from langchain_huggingface import HuggingFaceEmbeddings
 from langchain_chroma import Chroma
 from langchain_core.documents import Document
 
-# Persist directory for Chroma
-PERSIST_DIR = "./chroma_db"
+# Create embeddings using a Sentence-Transformers model
+embedding = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
-# Toggle: wipe existing DB before rebuilding
+# Toggle: wipe existing DBs before rebuilding
 RESET_DB = True
 
-if RESET_DB and os.path.exists(PERSIST_DIR):
-    print(f"Removing existing Chroma DB at {PERSIST_DIR} ...")
-    shutil.rmtree(PERSIST_DIR)
+# Persist directories for each collection
+PERSIST_DIR_BAPTISM = "./chroma_db_baptism"
+PERSIST_DIR_MARRIAGE = "./chroma_db_marriage"
+PERSIST_DIR_DEATH = "./chroma_db_death"
 
-# Turn into documents
-docs = [Document(page_content=t) for t in texts]
+if RESET_DB:
+    for persist_dir in [PERSIST_DIR_BAPTISM, PERSIST_DIR_MARRIAGE, PERSIST_DIR_DEATH]:
+        if os.path.exists(persist_dir):
+            print(f"Removing existing Chroma DB at {persist_dir} ...")
+            shutil.rmtree(persist_dir)
 
-# Create embeddings using a Sentence-Transformers model
-embedding = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2") # Worked really well for English
-# embedding = HuggingFaceEmbeddings(model_name="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2")
+# Create separate documents for each collection
+docs_baptism = [Document(page_content=t) for t in texts_baptism]
+docs_marriage = [Document(page_content=t) for t in texts_marriage]
+docs_death = [Document(page_content=t) for t in texts_death]
 
-# Store in a local vector DB (fresh build if RESET_DB=True)
-db = Chroma.from_documents(docs, embedding, persist_directory=PERSIST_DIR)
+# Store in separate vector DBs
+print("Building baptism database...")
+db_baptism = Chroma.from_documents(docs_baptism, embedding, persist_directory=PERSIST_DIR_BAPTISM)
+print(f"Baptism database built with {len(docs_baptism)} entries")
 
-print("Database built with", len(docs), "entries")
+print("Building marriage database...")
+db_marriage = Chroma.from_documents(docs_marriage, embedding, persist_directory=PERSIST_DIR_MARRIAGE)
+print(f"Marriage database built with {len(docs_marriage)} entries")
+
+print("Building deaths database...")
+db_death = Chroma.from_documents(docs_death, embedding, persist_directory=PERSIST_DIR_DEATH)
+print(f"Death database built with {len(docs_death)} entries")
+
+print(f"\nTotal entries: {len(docs_baptism) + len(docs_marriage) + len(docs_death)}")
