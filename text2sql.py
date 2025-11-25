@@ -5,10 +5,11 @@ Converts natural language questions to SQL queries and executes them against the
 
 import sqlite3
 import streamlit as st
-from langchain_ollama import ChatOllama
-from langchain_core.prompts import ChatPromptTemplate
-from langchain_core.output_parsers import StrOutputParser
 import re
+from google import genai
+
+# Google Gemini API Key - Replace with your actual API key
+GEMINI_API_KEY = "YOUR_API_KEY_HERE"
 
 # Database path
 DB_PATH = "./genealogy.db"
@@ -75,21 +76,15 @@ CREATE TABLE death (
 """
 
 @st.cache_resource
-def load_sql_llm():
-    """Load the LLM for SQL generation."""
-    return ChatOllama(model="sqlcoder")
-
-@st.cache_resource
-def load_answer_llm():
-    """Load the LLM for natural language answer generation."""
-    return ChatOllama(model="mistral")
+def get_gemini_client():
+    """Get the Gemini API client."""
+    return genai.Client(api_key=GEMINI_API_KEY)
 
 def generate_sql_query(question: str) -> str:
     """Generate SQL query from natural language question."""
-    llm = load_sql_llm()
+    client = get_gemini_client()
 
-    prompt = ChatPromptTemplate.from_template(
-"""
+    prompt = f"""
 ### Instructions:
 Your task is to convert a question into a SQL query, given a SQLite database schema.
 Adhere to these rules:
@@ -103,17 +98,20 @@ Adhere to these rules:
 ### Input:
 Generate a SQL query that answers the question `{question}`.
 This query will run on a database whose schema is represented in this string: 
-{schema}
+{DATABASE_SCHEMA}
 
 -- baptism.person_id can be joined with baptism.father_id or baptism.mother_id or marriage.groom_id or marriage.bride_id
 
 ### Response:
 Based on your instructions, here is the SQL query I have generated to answer the question `{question}`:
 ```sql
-""")
+"""
     
-    chain = prompt | llm | StrOutputParser()
-    sql_query = chain.invoke({"schema": DATABASE_SCHEMA, "question": question})
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+    sql_query = response.text
     
     # Clean up the response - remove markdown code blocks and special tokens
     sql_query = sql_query.strip()
@@ -174,9 +172,9 @@ def format_results(results, column_names):
 
 def generate_natural_answer(question: str, sql_results: str) -> str:
     """Generate natural language answer from SQL results."""
-    llm = load_answer_llm()
+    client = get_gemini_client()
     
-    prompt = ChatPromptTemplate.from_template("""
+    prompt = f"""
 You are a Czech genealogy expert but answer in English. Based on the database query results, provide a natural, conversational answer to the user's question.
 
 Guidelines:
@@ -190,13 +188,16 @@ Guidelines:
 Question: {question}
 
 Database Results:
-{results}
+{sql_results}
 
 Answer:
-""")
+"""
     
-    chain = prompt | llm | StrOutputParser()
-    answer = chain.invoke({"question": question, "results": sql_results})
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt
+    )
+    answer = response.text
     
     return answer
 
@@ -295,8 +296,7 @@ with st.sidebar:
     This chatbot uses:
     - **Approach**: Text-to-SQL
     - **Database**: SQLite
-    - **SQL Generation**: Sqlcoder
-    - **Answer Generation**: Mistral 7B
+    - **LLM**: Google Gemini 2.5 Flash
     - **Total Records**: {baptism_count + marriage_count + death_count}
       - Baptism: {baptism_count}
       - Marriage: {marriage_count}
