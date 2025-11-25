@@ -5,14 +5,13 @@ Converts natural language questions to SQL queries and executes them against the
 
 import sqlite3
 import streamlit as st
-import re
 from google import genai
 
 # Google Gemini API Key - Replace with your actual API key
 GEMINI_API_KEY = "YOUR_API_KEY_HERE"
 
 # Database path
-DB_PATH = "./genealogy.db"
+DB_PATH = "./databases/genealogy.db"
 
 # Page config
 st.set_page_config(page_title="Genealogy Chatbot (Text2SQL)", page_icon="🔍", layout="wide")
@@ -26,6 +25,12 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 if "generate_answers" not in st.session_state:
     st.session_state.generate_answers = True
+if "current_query" not in st.session_state:
+    st.session_state.current_query = None
+if "current_question" not in st.session_state:
+    st.session_state.current_question = None
+if "query_error" not in st.session_state:
+    st.session_state.query_error = None
 
 # Database schema for the LLM
 DATABASE_SCHEMA = """
@@ -116,14 +121,6 @@ Based on your instructions, here is the SQL query I have generated to answer the
     # Clean up the response - remove markdown code blocks and special tokens
     sql_query = sql_query.strip()
     
-    # Remove special tokens that some models output
-    if sql_query.startswith("<s>"):
-        sql_query = sql_query[3:].strip()
-    if sql_query.startswith("</s>"):
-        sql_query = sql_query[4:].strip()
-    if sql_query.endswith("</s>"):
-        sql_query = sql_query[:-4].strip()
-    
     # Remove markdown code blocks
     if sql_query.startswith("```sql"):
         sql_query = sql_query[6:].strip()
@@ -131,14 +128,7 @@ Based on your instructions, here is the SQL query I have generated to answer the
         sql_query = sql_query[3:].strip()
     if sql_query.endswith("```"):
         sql_query = sql_query[:-3].strip()
-    
-    # Remove stray backticks
-    sql_query = sql_query.strip('`')
-    
-    # Fix PostgreSQL syntax that doesn't work in SQLite
-    # Replace ILIKE with LIKE (case-insensitive in SQLite by default)
-    sql_query = re.sub(r'\bILIKE\b', 'LIKE', sql_query, flags=re.IGNORECASE)
-    
+
     return sql_query.strip()
 
 def execute_sql_query(query: str):
@@ -201,6 +191,9 @@ Answer:
     
     return answer
 
+# #########################################################
+# CHAT INTERFACE
+# #########################################################
 # Display chat history
 for message in st.session_state.messages:
     with st.chat_message(message["role"]):
@@ -213,7 +206,12 @@ for message in st.session_state.messages:
                 st.text(message["raw_results"])
 
 # Chat input
-if question := st.chat_input("Ask any question about your ancestors..."):
+if question := st.chat_input("Ask any question about your ancestors or history of the villages..."):
+    # Store the question and initialize query state
+    st.session_state.current_question = question
+    st.session_state.current_query = None
+    st.session_state.query_error = None
+    
     # Add user message to chat history
     st.session_state.messages.append({"role": "user", "content": question})
     
@@ -221,25 +219,53 @@ if question := st.chat_input("Ask any question about your ancestors..."):
     with st.chat_message("user"):
         st.markdown(question)
     
-    # Generate response
+    # Step 1: Generate SQL query
     with st.chat_message("assistant"):
-        # Step 1: Generate SQL query
         with st.spinner("Generating SQL query..."):
-            sql_query = generate_sql_query(question)
-        
-        # Display SQL query
-        with st.expander("🔍 View SQL Query", expanded=False):
-            st.code(sql_query, language="sql")
-        
-        # Step 2: Execute SQL query
-        with st.spinner("Executing query..."):
+            st.session_state.current_query = generate_sql_query(question)
+    
+    st.rerun()
+
+# Process current query if one exists
+if st.session_state.current_query is not None:
+    question = st.session_state.current_question
+    sql_query = st.session_state.current_query
+    
+    with st.chat_message("assistant"):
+        # Step 2: Execute SQL query (if not already executed)
+        if st.session_state.query_error is None and "retry" not in st.session_state:
+            with st.spinner("Executing query..."):
+                results, column_names, error = execute_sql_query(sql_query)
+                st.session_state.query_error = error if error else "success"
+        else:
+            # Re-execute for retry
             results, column_names, error = execute_sql_query(sql_query)
+            st.session_state.query_error = error if error else "success"
         
+        # Display SQL query with edit capability if it failed
         if error:
             st.error(f"SQL Error: {error}")
-            answer = f"I encountered an error while querying the database: {error}"
-            raw_results = None
+            st.info("Edit the query below and click 'Retry' to execute it again.")
+            
+            with st.expander("🔍 View/Edit SQL Query", expanded=True):
+                edited_query = st.text_area(
+                    "SQL Query:",
+                    value=sql_query,
+                    height=400,
+                    key="edit_sql_current"
+                )
+                
+                if st.button("🔄 Retry Query", key="retry_button"):
+                    # Update the query and retry
+                    st.session_state.current_query = edited_query
+                    st.session_state.query_error = None
+                    st.session_state["retry"] = True
+                    st.rerun()
         else:
+            # Success! Display and process
+            with st.expander("🔍 View SQL Query", expanded=False):
+                st.code(sql_query, language="sql")
+            
             # Format results
             raw_results = format_results(results, column_names)
             
@@ -255,14 +281,21 @@ if question := st.chat_input("Ask any question about your ancestors..."):
             else:
                 answer = "_Answer generation disabled. Enable in sidebar to get natural language responses._"
                 st.markdown(answer)
-    
-    # Add assistant response to chat history
-    st.session_state.messages.append({
-        "role": "assistant",
-        "content": answer,
-        "sql_query": sql_query,
-        "raw_results": raw_results
-    })
+            
+            # Add assistant response to chat history
+            st.session_state.messages.append({
+                "role": "assistant",
+                "content": answer,
+                "sql_query": sql_query,
+                "raw_results": raw_results
+            })
+            
+            # Clear current query state
+            st.session_state.current_query = None
+            st.session_state.current_question = None
+            st.session_state.query_error = None
+            if "retry" in st.session_state:
+                del st.session_state["retry"]
 
 # Sidebar with info
 with st.sidebar:
@@ -310,11 +343,11 @@ with st.sidebar:
     st.markdown("---")
     st.markdown("### Example Questions:")
     st.markdown("""
-    - Who was born in Frelichov?
+    - How many people were born in Frelichov in 18th century?
     - Find all marriages in 1800
     - What do you know about Jan Novak?
     - Show me deaths caused by cholera
-    - Find all records for people with surname Zboril
     - Who were the parents of Marie Valentin?
-    - Show baptism records from 1750 to 1760
+    - Can you tell me who were the parents of Frantisek Zboril and the basic information about them (birth year, job,...) as well as parents of his parents?
+    - Did any woman marry more then 2 times? Who married the most times, how many? Give me their names (maiden surname if possible and all the surnames she married)
     """)

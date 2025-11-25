@@ -7,6 +7,9 @@ import os
 import sqlite3
 import pandas as pd
 
+# Database path
+DB_PATH = "./databases/genealogy.db"
+
 # Simple mapping of village codes to full names
 PLACE_CODE_MAP = {
     "PRV": "Nový Přerov",
@@ -39,9 +42,6 @@ def safe_str(value):
     if pd.isna(value):
         return None
     return str(value).strip() if str(value).strip() else None
-
-# Database path
-DB_PATH = "./genealogy.db"
 
 # Remove existing database if it exists
 if os.path.exists(DB_PATH):
