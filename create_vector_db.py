@@ -3,6 +3,14 @@ import os
 import shutil
 import pandas as pd
 
+# Toggle: wipe existing DBs before rebuilding
+RESET_DB = True
+
+# Persist directories for each collection
+PERSIST_DIR_BAPTISM = "./databases/chroma_db_baptism"
+PERSIST_DIR_MARRIAGE = "./databases/chroma_db_marriage"
+PERSIST_DIR_DEATH = "./databases/chroma_db_death"
+
 ################
 # BAPTISM DATA
 ################
@@ -52,7 +60,34 @@ def row_to_text_baptism(row):
 
 # Load Excel
 df_bap = pd.read_excel("genealogy_data.xlsm", sheet_name="N", nrows=13199, skiprows=[1])
-texts_baptism = [row_to_text_baptism(r) for _, r in df_bap.iterrows()]
+
+# Helper function to safely convert to int
+def safe_int(value):
+    """Convert value to int, handling NaN and whitespace strings."""
+    if pd.isna(value):
+        return None
+    if isinstance(value, str):
+        value = value.strip()
+        if not value:  # Empty string after stripping
+            return None
+    try:
+        return int(float(value))  # float() first handles "1234.0" strings
+    except (ValueError, TypeError):
+        return None
+
+# Create baptism documents with metadata
+docs_baptism = []
+for _, row in df_bap.iterrows():
+    text = row_to_text_baptism(row)
+    metadata = {
+        "record_type": "baptism",
+        "person_id": str(row['IDX']) if pd.notna(row['IDX']) else None,
+        "given_name": str(row['Jmeno STD']).strip() if pd.notna(row['Jmeno STD']) else None,
+        "surname": str(row['Prijmeni STD']).strip() if pd.notna(row['Prijmeni STD']) else None,
+        "year": safe_int(row['YR']),
+        "place": map_place(row['Kde']),
+    }
+    docs_baptism.append({"text": text, "metadata": metadata})
 
 ###################
 # MARRIAGE DATA
@@ -77,7 +112,21 @@ def row_to_text_marriage(row):
     )
 
 df_mar = pd.read_excel("genealogy_data.xlsm", sheet_name="ONew", nrows=2690, skiprows=[1889])
-texts_marriage = [row_to_text_marriage(r) for _, r in df_mar.iterrows()]
+
+# Create marriage documents with metadata
+docs_marriage = []
+for _, row in df_mar.iterrows():
+    text = row_to_text_marriage(row)
+    metadata = {
+        "record_type": "marriage",
+        "groom_id": str(row['ZN IDX']) if pd.notna(row['ZN IDX']) else None,
+        "groom_name": f"{row['ZN JM ST']} {row['ZN PR ST']}" if pd.notna(row['ZN JM ST']) else None,
+        "bride_id": str(row['N OBC ST']) if pd.notna(row['N OBC ST']) else None,
+        "bride_name": f"{row['N M JM STD']} {row['N M PR ST']}" if pd.notna(row['N M JM STD']) else None,
+        "year": safe_int(row['ROK']),
+        "place": str(row['ZN OBEC STD']).strip() if pd.notna(row['ZN OBEC STD']) else None,
+    }
+    docs_marriage.append({"text": text, "metadata": metadata})
 
 #################
 # DEATHS DATA
@@ -97,7 +146,18 @@ def row_to_text_death(row):
     )
 
 df_death = pd.read_excel("genealogy_data.xlsm", sheet_name="Z", nrows=4539, skiprows=[23, 44, 52, 66, 78, 79, 110, 233, 247])
-texts_death = [row_to_text_death(r) for _, r in df_death.iterrows()]
+
+# Create death documents with metadata
+docs_death = []
+for _, row in df_death.iterrows():
+    text = row_to_text_death(row)
+    metadata = {
+        "record_type": "death",
+        "person_name": f"{row['JMENO STD']} {row['PRIJMENI STD']}" if pd.notna(row['JMENO STD']) else None,
+        "year": safe_int(row['YR']),
+        "age": safe_int(row['VEK R']),
+    }
+    docs_death.append({"text": text, "metadata": metadata})
 
 
 ###########
@@ -110,36 +170,28 @@ from langchain_core.documents import Document
 # Create embeddings using a Sentence-Transformers model
 embedding = HuggingFaceEmbeddings(model_name="sentence-transformers/all-MiniLM-L6-v2")
 
-# Toggle: wipe existing DBs before rebuilding
-RESET_DB = True
-
-# Persist directories for each collection
-PERSIST_DIR_BAPTISM = "./chroma_db_baptism"
-PERSIST_DIR_MARRIAGE = "./chroma_db_marriage"
-PERSIST_DIR_DEATH = "./chroma_db_death"
-
 if RESET_DB:
     for persist_dir in [PERSIST_DIR_BAPTISM, PERSIST_DIR_MARRIAGE, PERSIST_DIR_DEATH]:
         if os.path.exists(persist_dir):
             print(f"Removing existing Chroma DB at {persist_dir} ...")
             shutil.rmtree(persist_dir)
 
-# Create separate documents for each collection
-docs_baptism = [Document(page_content=t) for t in texts_baptism]
-docs_marriage = [Document(page_content=t) for t in texts_marriage]
-docs_death = [Document(page_content=t) for t in texts_death]
+# Create separate documents for each collection with metadata
+docs_baptism_final = [Document(page_content=d["text"], metadata=d["metadata"]) for d in docs_baptism]
+docs_marriage_final = [Document(page_content=d["text"], metadata=d["metadata"]) for d in docs_marriage]
+docs_death_final = [Document(page_content=d["text"], metadata=d["metadata"]) for d in docs_death]
 
 # Store in separate vector DBs
 print("Building baptism database...")
-db_baptism = Chroma.from_documents(docs_baptism, embedding, persist_directory=PERSIST_DIR_BAPTISM)
-print(f"Baptism database built with {len(docs_baptism)} entries")
+db_baptism = Chroma.from_documents(docs_baptism_final, embedding, persist_directory=PERSIST_DIR_BAPTISM)
+print(f"Baptism database built with {len(docs_baptism_final)} entries")
 
 print("Building marriage database...")
-db_marriage = Chroma.from_documents(docs_marriage, embedding, persist_directory=PERSIST_DIR_MARRIAGE)
-print(f"Marriage database built with {len(docs_marriage)} entries")
+db_marriage = Chroma.from_documents(docs_marriage_final, embedding, persist_directory=PERSIST_DIR_MARRIAGE)
+print(f"Marriage database built with {len(docs_marriage_final)} entries")
 
 print("Building deaths database...")
-db_death = Chroma.from_documents(docs_death, embedding, persist_directory=PERSIST_DIR_DEATH)
-print(f"Death database built with {len(docs_death)} entries")
+db_death = Chroma.from_documents(docs_death_final, embedding, persist_directory=PERSIST_DIR_DEATH)
+print(f"Death database built with {len(docs_death_final)} entries")
 
-print(f"\nTotal entries: {len(docs_baptism) + len(docs_marriage) + len(docs_death)}")
+print(f"\nTotal entries: {len(docs_baptism_final) + len(docs_marriage_final) + len(docs_death_final)}")
