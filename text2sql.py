@@ -8,6 +8,7 @@ import streamlit as st
 from langchain_ollama import ChatOllama
 from langchain_core.prompts import ChatPromptTemplate
 from langchain_core.output_parsers import StrOutputParser
+import re
 
 # Database path
 DB_PATH = "./genealogy.db"
@@ -27,53 +28,50 @@ if "generate_answers" not in st.session_state:
 
 # Database schema for the LLM
 DATABASE_SCHEMA = """
-Database Schema:
+CREATE TABLE baptism (
+    person_id TEXT PRIMARY KEY, -- Unique identifier for the person
+    given_name TEXT, -- Person's first name (in all UPPERCASE format)
+    surname TEXT, -- Person's last name (in all UPPERCASE format)
+    birth_day INTEGER, -- Day of birth
+    birth_month INTEGER, -- Month of birth
+    birth_year INTEGER, -- Year of birth
+    birth_place TEXT, -- Place of birth (e.g., "Frelichov", "Nový Přerov", "Dobré Pole")
+    father_id TEXT, -- Unique identifier for father
+    father_given_name TEXT, -- Father's first name (in all UPPERCASE format)
+    father_surname TEXT, -- Father's last name (in all UPPERCASE format)
+    father_profession TEXT, -- Father's profession
+    mother_id TEXT, -- Unique identifier for mother
+    mother_given_name TEXT, -- Mother's first name (in all UPPERCASE format)
+    mother_surname TEXT, -- Mother's married surname (in all UPPERCASE format)
+    mother_maiden_name TEXT -- Mother's maiden name (in all UPPERCASE format)
+)
 
-Table: baptism
-Columns:
-- id (INTEGER): Primary key
-- person_id (TEXT): Unique identifier for the person
-- given_name (TEXT): First name (in all UPPERCASE format)
-- surname (TEXT): Last name (in all UPPERCASE format)
-- birth_day (INTEGER): Day of birth
-- birth_month (INTEGER): Month of birth
-- birth_year (INTEGER): Year of birth
-- birth_place (TEXT): Place of birth (e.g., "FRELICHOV", "NOVÝ PŘEROV", "DOBRÉ POLE")
-- father_id (TEXT): Unique identifier for father
-- father_given_name (TEXT): Father's first name (in all UPPERCASE format)
-- father_surname (TEXT): Father's last name (in all UPPERCASE format)
-- father_profession (TEXT): Father's profession
-- mother_id (TEXT): Unique identifier for mother
-- mother_given_name (TEXT): Mother's first name (in all UPPERCASE format)
-- mother_surname (TEXT): Mother's married surname (in all UPPERCASE format)
-- mother_maiden_name (TEXT): Mother's maiden name (in all UPPERCASE format)
+CREATE TABLE marriage (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, -- Unique id for each marriage
+    groom_id TEXT, -- Unique identifier for groom
+    groom_given_name TEXT, -- Groom's first name (in all UPPERCASE format)
+    groom_surname TEXT, -- Groom's last name (in all UPPERCASE format)
+    groom_father_name TEXT, -- Groom's father's name (in all UPPERCASE format)
+    groom_mother_name TEXT, -- Groom's mother's name (in all UPPERCASE format)
+    bride_id TEXT, -- Unique identifier for bride
+    bride_given_name TEXT, -- Bride's first name (in all UPPERCASE format)
+    bride_surname TEXT, -- Bride's surname (in all UPPERCASE format)
+    marriage_day INTEGER, -- Day of marriage
+    marriage_month INTEGER, -- Month of marriage
+    marriage_year INTEGER, -- Year of marriage
+    marriage_place TEXT -- Place of marriage (e.g., "Frelichov", "Nový Přerov", "Dobré Pole")
+)
 
-Table: marriage
-Columns:
-- id (INTEGER): Primary key
-- groom_id (TEXT): Unique identifier for groom
-- groom_given_name (TEXT): Groom's first name (in all UPPERCASE format)
-- groom_surname (TEXT): Groom's last name (in all UPPERCASE format)
-- groom_father_name (TEXT): Groom's father's name (in all UPPERCASE format)
-- groom_mother_name (TEXT): Groom's mother's name (in all UPPERCASE format)
-- bride_id (TEXT): Unique identifier for bride
-- bride_given_name (TEXT): Bride's first name (in all UPPERCASE format)
-- bride_surname (TEXT): Bride's surname (in all UPPERCASE format)
-- marriage_day (INTEGER): Day of marriage
-- marriage_month (INTEGER): Month of marriage
-- marriage_year (INTEGER): Year of marriage
-- marriage_place (TEXT): Place of marriage
-
-Table: death
-Columns:
-- id (INTEGER): Primary key
-- given_name (TEXT): First name (in all UPPERCASE format)
-- surname (TEXT): Last name (in all UPPERCASE format)
-- death_day (INTEGER): Day of death
-- death_month (INTEGER): Month of death
-- death_year (INTEGER): Year of death
-- age_years (INTEGER): Age at death in years
-- cause_of_death (TEXT): Cause of death
+CREATE TABLE death (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, -- Unique id for each death record
+    given_name TEXT, -- First name (in all UPPERCASE format)
+    surname TEXT, -- Last name (in all UPPERCASE format)
+    death_day INTEGER, -- Day of death
+    death_month INTEGER, -- Month of death
+    death_year INTEGER, -- Year of death
+    age_years INTEGER, -- The age at which the person died (in years)
+    cause_of_death TEXT -- Cause of death (UPPERCASE)
+)
 """
 
 @st.cache_resource
@@ -89,42 +87,29 @@ def load_answer_llm():
 def generate_sql_query(question: str) -> str:
     """Generate SQL query from natural language question."""
     llm = load_sql_llm()
-    
-    prompt = ChatPromptTemplate.from_template("""
-You are a SQL expert for a genealogy database. Convert the natural language question to a valid SQLite SQL query.
 
+    prompt = ChatPromptTemplate.from_template(
+"""
+### Instructions:
+Your task is to convert a question into a SQL query, given a SQLite database schema.
+Adhere to these rules:
+- **Deliberately go through the question and database schema word by word** to appropriately answer the question
+- **Use Table Aliases** to prevent ambiguity. For example, `SELECT table1.col1, table2.col1 FROM table1 JOIN table2 ON table1.id = table2.id`.
+- Use LIKE with % for partial name matches (e.g., WHERE given_name LIKE '%Jan%')
+- Return only the SQL query, no explanations or markdown
+- When using aggregate functions (AVG, COUNT, etc.), filter out NULL values to get meaningful results
+- Never use JOIN on person's name
+
+### Input:
+Generate a SQL query that answers the question `{question}`.
+This query will run on a database whose schema is represented in this string: 
 {schema}
 
-CRITICAL - When to use JOINs:
-- ONLY join tables when you need data from BOTH tables in the result
-- DO NOT join just to filter! Each table has its own filters.
-- baptism table has birth_place - NO JOIN needed for birth location queries
-- marriage table has marriage_place - NO JOIN needed for marriage location queries  
-- death table has NO location info - it cannot be filtered by place without joining
-- ONLY join death with baptism if you specifically need to link a death to a birth record
-- When joining on names (given_name + surname), you WILL get duplicate rows - avoid this unless necessary
-- When you MUST join on names, ALWAYS use BOTH given_name AND surname together (e.g., ON t1.given_name = t2.given_name AND t1.surname = t2.surname)
-- NEVER join on surname alone or given_name alone - this creates massive cartesian products
+-- baptism.person_id can be joined with baptism.father_id or baptism.mother_id or marriage.groom_id or marriage.bride_id
 
-Important guidelines:
-- Use LIKE with % for partial name matches (e.g., WHERE given_name LIKE '%Jan%')
-- Names are in Czech, so be flexible with matches
-- Prefer person_id/groom_id/bride_id for precise joins when linking specific people
-- Return only the SQL query, no explanations or markdown
-- Use LIMIT to prevent too many results (default LIMIT 50)
-- When querying categorical fields (cause_of_death, profession, etc.), add "WHERE field IS NOT NULL" to exclude unknown values
-- When using aggregate functions (AVG, COUNT, etc.), filter out NULL values to get meaningful results
-- If death table needs location filtering, explain that location data is not available for deaths
-
-Examples:
-- "Deaths in 1700s" → Query death table only, no join needed
-- "Baptisms in Frelichov" → Query baptism table only, filter by birth_place
-- "Marriages in 1800" → Query marriage table only, filter by marriage_year
-- "Find person X and their death" → JOIN baptism and death on person identifiers
-
-Question: {question}
-
-SQL Query:
+### Response:
+Based on your instructions, here is the SQL query I have generated to answer the question `{question}`:
+```sql
 """)
     
     chain = prompt | llm | StrOutputParser()
@@ -148,6 +133,13 @@ SQL Query:
         sql_query = sql_query[3:].strip()
     if sql_query.endswith("```"):
         sql_query = sql_query[:-3].strip()
+    
+    # Remove stray backticks
+    sql_query = sql_query.strip('`')
+    
+    # Fix PostgreSQL syntax that doesn't work in SQLite
+    # Replace ILIKE with LIKE (case-insensitive in SQLite by default)
+    sql_query = re.sub(r'\bILIKE\b', 'LIKE', sql_query, flags=re.IGNORECASE)
     
     return sql_query.strip()
 
