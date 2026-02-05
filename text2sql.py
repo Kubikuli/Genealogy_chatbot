@@ -13,12 +13,22 @@ GEMINI_API_KEY = "YOUR_API_KEY_HERE"
 # Database path
 DB_PATH = "./databases/genealogy.db"
 
+# Quick-start examples for one-click prompts
+QUICK_QUESTIONS = [
+    "How many people were born in Frelichov in 18th century?",
+    "What did father of Jan Novak do for a living?",
+    "How many deaths were caused by cholera each ten years?",
+    "Who were the parents of Marie Valentin?",
+    "What do you know about family of Antonin Hubeny born 1741?",
+    "Did any woman marry more than 3 times?"
+]
+
 # Page config
 st.set_page_config(page_title="Genealogy Chatbot (Text2SQL)", page_icon="🔍", layout="wide")
 
 # Title
-st.title("🔍 Genealogy Chatbot - Text2SQL")
-st.markdown("Ask questions about genealogy records using natural language!")
+st.title("🔍 Frelichov Genealogy Chatbot")
+st.caption("Ask natural language questions about history of Frelichov, Dobré Pole or Nový Přerov villages or about your ancestors.")
 
 # Initialize session state for chat history
 if "messages" not in st.session_state:
@@ -31,6 +41,26 @@ if "current_question" not in st.session_state:
     st.session_state.current_question = None
 if "query_error" not in st.session_state:
     st.session_state.query_error = None
+
+
+@st.cache_data(show_spinner=False)
+def get_db_stats():
+    conn = sqlite3.connect(DB_PATH)
+    cursor = conn.cursor()
+    cursor.execute("SELECT COUNT(*) FROM baptism")
+    baptism_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM marriage")
+    marriage_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM death")
+    death_count = cursor.fetchone()[0]
+    conn.close()
+    total = baptism_count + marriage_count + death_count
+    return {
+        "total": total,
+        "baptism": baptism_count,
+        "marriage": marriage_count,
+        "death": death_count,
+    }
 
 # Database schema for the LLM
 DATABASE_SCHEMA = """
@@ -149,16 +179,15 @@ def format_results(results, column_names):
     if not results:
         return "No records found."
     
-    formatted_text = f"Found {len(results)} record(s):\n\n"
-    
-    for i, row in enumerate(results, 1):
-        formatted_text += f"Record {i}:\n"
+    formatted_text = ""
+
+    for row in results:
+        formatted_text += "\n"
         for col_name, value in zip(column_names, row):
             if value is not None:
-                formatted_text += f"  {col_name}: {value}\n"
-        formatted_text += "\n"
+                formatted_text += f"{col_name}: {value}\n"
     
-    return formatted_text
+    return formatted_text.strip()
 
 def generate_natural_answer(question: str, sql_results: str) -> str:
     """Generate natural language answer from SQL results."""
@@ -191,6 +220,7 @@ Answer:
     
     return answer
 
+
 # #########################################################
 # CHAT INTERFACE
 # #########################################################
@@ -205,8 +235,19 @@ for message in st.session_state.messages:
             with st.expander("📊 View Raw Results"):
                 st.text(message["raw_results"])
 
+# Quick ask buttons for fast onboarding
+quick_question = None
+st.markdown("#### Quick asks")
+quick_cols = st.columns(3)
+for idx, example in enumerate(QUICK_QUESTIONS):
+    if quick_cols[idx % 3].button(example, use_container_width=True):
+        quick_question = example
+
 # Chat input
-if question := st.chat_input("Ask any question about your ancestors or history of the villages..."):
+user_question = st.chat_input("Ask any question about your ancestors or history of the villages...")
+question = user_question or quick_question
+
+if question:
     # Store the question and initialize query state
     st.session_state.current_question = question
     st.session_state.current_query = None
@@ -298,6 +339,7 @@ if st.session_state.current_query is not None:
                 del st.session_state["retry"]
 
 # Sidebar with info
+db_stats = get_db_stats()
 with st.sidebar:
     st.header("ℹ️ About")
     
@@ -309,34 +351,18 @@ with st.sidebar:
     )
     
     st.markdown("---")
-    
-    # Get database statistics
-    conn = sqlite3.connect(DB_PATH)
-    cursor = conn.cursor()
-    
-    cursor.execute("SELECT COUNT(*) FROM baptism")
-    baptism_count = cursor.fetchone()[0]
-    
-    cursor.execute("SELECT COUNT(*) FROM marriage")
-    marriage_count = cursor.fetchone()[0]
-    
-    cursor.execute("SELECT COUNT(*) FROM death")
-    death_count = cursor.fetchone()[0]
-    
-    conn.close()
-    
     st.markdown(f"""
     This chatbot uses:
-    - **Approach**: Text-to-SQL
+    - **Approach**: Text2SQL
     - **Database**: SQLite
     - **LLM**: Google Gemini 2.5 Flash
-    - **Total Records**: {baptism_count + marriage_count + death_count}
-      - Baptism: {baptism_count}
-      - Marriage: {marriage_count}
-      - Death: {death_count}
+    - **Total Records**: {db_stats['total']}
+      - Baptism: {db_stats['baptism']}
+      - Marriage: {db_stats['marriage']}
+      - Death: {db_stats['death']}
     """)
     
-    if st.button("🗑️ Clear Chat History"):
+    if st.button("New chat"):
         st.session_state.messages = []
         st.rerun()
     
