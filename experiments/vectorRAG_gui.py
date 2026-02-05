@@ -1,6 +1,6 @@
 # TODOLIST:
 # TODO: examples in prompt template
-# TODO: compare different retriever types (MMR vs standard,...)
+# TODO: compare different retriever types (MMR(not good for this use case)/self-querying vs standard,...)
 # Maybe put the name into the record only once so its not focused solely on the name.
 # TODO: complete data STanDardization (especially names/surnames in deaths sheet)
 # TODO: try different quantized LLM
@@ -9,6 +9,9 @@
 
 
 # TODO: self-querying --- list of comparators and few-shot learning examples
+
+# TODO: text2sql approach
+# TODO: TAG approach
 
 import streamlit as st
 from langchain_chroma import Chroma
@@ -40,9 +43,9 @@ def load_rag_chain():
     # sentence-transformers/all-mpnet-base-v2 --- English update but slower... ?
 
     # Load all 3 separate databases
-    db_baptism = Chroma(persist_directory="./chroma_db_baptism", embedding_function=embedding)
-    db_marriage = Chroma(persist_directory="./chroma_db_marriage", embedding_function=embedding)
-    db_death = Chroma(persist_directory="./chroma_db_death", embedding_function=embedding)
+    db_baptism = Chroma(persist_directory="./databases/chroma_db_baptism", embedding_function=embedding)
+    db_marriage = Chroma(persist_directory="./databases/chroma_db_marriage", embedding_function=embedding)
+    db_death = Chroma(persist_directory="./databases/chroma_db_death", embedding_function=embedding)
 
     # Create retrievers
     retriever_baptism = db_baptism.as_retriever(search_kwargs={"k": 15})
