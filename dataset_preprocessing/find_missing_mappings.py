@@ -1,10 +1,12 @@
+# Identify values that dont match to any standardized form yet
+
 import pandas as pd
 from rapidfuzz import process, distance
 
 # Configuration
-DATA_FILE = "missing_mappings.xlsx"
+DATA_FILE = "dataset_preprocessing/missing_mappings.xlsx"
 MAX_EDIT_DISTANCE = 2
-OUTPUT_FILE = "standardization/unmatched_values.csv"
+OUTPUT_FILE = "std_form_mappings/unmatched_values.csv"
 
 TARGETS = [
     {

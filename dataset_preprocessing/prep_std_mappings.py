@@ -1,9 +1,11 @@
+# Creates standardization mappings from already standardized records in dataset
+
 import os
 import pandas as pd
 from collections import Counter
 
 
-FILE_NAME = "prep_std_mappings.xlsx"
+FILE_NAME = "dataset_preprocessing/prep_std_mappings.xlsx"
 
 def make_cols(pair_count: int) -> tuple[list[str], list[str]]:
     raw_cols = [f"{i}RAW" for i in range(1, pair_count + 1)]
@@ -11,11 +13,11 @@ def make_cols(pair_count: int) -> tuple[list[str], list[str]]:
     return raw_cols, std_cols
 
 TARGETS = [
-    {"sheet": "Names", "pairs": 13, "output": "standardization/name_mappings.csv"},
-    {"sheet": "Surnames", "pairs": 6, "output": "standardization/surname_mappings.csv"},
-    {"sheet": "Professions", "pairs": 6, "output": "standardization/profession_mappings.csv"},
-    {"sheet": "Places", "pairs": 2, "output": "standardization/place_mappings.csv"},
-    {"sheet": "COD", "pairs": 1, "output": "standardization/cod_mappings.csv"},
+    {"sheet": "Names", "pairs": 13, "output": "std_form_mappings/name_mappings.csv"},
+    {"sheet": "Surnames", "pairs": 6, "output": "std_form_mappings/surname_mappings.csv"},
+    {"sheet": "Professions", "pairs": 6, "output": "std_form_mappings/profession_mappings.csv"},
+    {"sheet": "Places", "pairs": 2, "output": "std_form_mappings/place_mappings.csv"},
+    {"sheet": "COD", "pairs": 1, "output": "std_form_mappings/cod_mappings.csv"},
 ]
 
 def build_std_mapping(
