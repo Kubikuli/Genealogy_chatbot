@@ -16,30 +16,28 @@ def _print_column_report(rows: pd.DataFrame, label: str) -> None:
     print(rows.index + EXCEL_ROW_OFFSET)
 
 
-def _to_numeric(df: pd.DataFrame, source_col: str, target_col: str) -> None:
-    df[target_col] = pd.to_numeric(df[source_col], errors="coerce")
+def _to_numeric(df: pd.DataFrame, col: str) -> None:
+    df[col] = pd.to_numeric(df[col], errors="coerce")
 
 
 def _check_range_or_missing(
     df: pd.DataFrame,
-    source_col: str,
-    target_col: str,
+    col: str,
     upper_bound: int,
     label: str,
 ) -> None:
-    _to_numeric(df, source_col, target_col)
-    invalid_rows = df[(df[target_col] > upper_bound) | df[target_col].isna()]
+    _to_numeric(df, col)
+    invalid_rows = df[(df[col] > upper_bound) | df[col].isna()]
     _print_column_report(invalid_rows, f"INVALID {label}")
 
 
 def _check_missing_numeric(
     df: pd.DataFrame,
-    source_col: str,
-    target_col: str,
+    col: str,
     label: str,
 ) -> None:
-    _to_numeric(df, source_col, target_col)
-    missing_rows = df[df[target_col].isna()]
+    _to_numeric(df, col)
+    missing_rows = df[df[col].isna()]
     _print_column_report(missing_rows, f"MISSING or invalid {label}")
 
 
@@ -86,10 +84,10 @@ def check_baptism_data(file_name: str) -> None:
     print("===== BAPTISM DATA =====")
     df_bap = pd.read_excel(file_name, sheet_name="N")
 
-    _check_range_or_missing(df_bap, "DAY", "DEN", 31, "day")
-    _check_range_or_missing(df_bap, "MNT", "MNT", 12, "month")
-    _check_missing_numeric(df_bap, "YR", "YR", "YR")
-    _print_year_extremes(df_bap, "YR", "YR")
+    _check_range_or_missing(df_bap, "DEN", 31, "day")
+    _check_range_or_missing(df_bap, "MESIC", 12, "month")
+    _check_missing_numeric(df_bap, "ROK", "year")
+    _print_year_extremes(df_bap, "ROK", "year")
     _check_duplicate_ids(df_bap, "IDX", "person idx")
     _check_missing_ids(df_bap, "IDX", "person idx")
 
@@ -100,18 +98,18 @@ def check_wedding_data(file_name: str) -> None:
 
     _check_duplicate_ids(df_wed, "ID", "record ID")
     _check_missing_ids(df_wed, "ID", "record ID")
-    _check_range_or_missing(df_wed, "DEN", "DEN", 31, "day")
-    _check_range_or_missing(df_wed, "MESIC", "MESIC", 12, "month")
-    _check_missing_numeric(df_wed, "ROK", "ROK", "ROK")
-    _print_year_extremes(df_wed, "ROK", "ROK")
+    _check_range_or_missing(df_wed, "DEN", 31, "day")
+    _check_range_or_missing(df_wed, "MESIC", 12, "month")
+    _check_missing_numeric(df_wed, "ROK", "year")
+    _print_year_extremes(df_wed, "ROK", "year")
 
-    groom_invalid = df_wed[_invalid_person_id_mask(df_wed["ZN IDX"])]
+    groom_invalid = df_wed[_invalid_person_id_mask(df_wed["Z IDX"])]
     bride_invalid = df_wed[_invalid_person_id_mask(df_wed["N IDX"])]
 
     _print_column_report(groom_invalid, "INVALID groom IDX")
     _print_column_report(bride_invalid, "INVALID bride IDX")
-    _check_non_numeric_text(df_wed, "ZN DUM", "ZN DUM")
-    _check_non_numeric_text(df_wed, "ZN VEK", "ZN VEK")
+    _check_non_numeric_text(df_wed, "Z DUM", "Z DUM")
+    _check_non_numeric_text(df_wed, "Z VEK", "Z VEK")
     _check_non_numeric_text(df_wed, "N DUM", "N DUM")
     _check_non_numeric_text(df_wed, "N VEK", "N VEK")
 
@@ -120,17 +118,17 @@ def check_deaths_data(file_name: str) -> None:
     print("===== DEATHS DATA =====")
     df_deaths = pd.read_excel(file_name, sheet_name="Z")
 
-    _check_range_or_missing(df_deaths, "DAY", "DAY", 31, "day")
-    _check_range_or_missing(df_deaths, "MNT", "MNT", 12, "month")
-    _check_missing_numeric(df_deaths, "YR", "YR", "YR")
-    _print_year_extremes(df_deaths, "YR", "YR")
-    _check_missing_numeric(df_deaths, "B YR", "B YR", "B YR")
+    _check_range_or_missing(df_deaths, "DEN", 31, "day")
+    _check_range_or_missing(df_deaths, "MESIC", 12, "month")
+    _check_missing_numeric(df_deaths, "ROK", "year")
+    _print_year_extremes(df_deaths, "ROK", "year")
+    _check_missing_numeric(df_deaths, "ROK NAR", "birth year")
 
     year_logic_errors = df_deaths[
-        (df_deaths["B YR"] > df_deaths["YR"])
-        | ((df_deaths["YR"] - df_deaths["B YR"]) > 105)
+        (df_deaths["ROK NAR"] > df_deaths["ROK"])
+        | ((df_deaths["ROK"] - df_deaths["ROK NAR"]) > 105)
     ]
-    _print_column_report(year_logic_errors, "YEAR LOGIC ERRORS")
+    _print_column_report(year_logic_errors, "year logic errors")
 
     _check_non_numeric_text(df_deaths, "DUM", "DUM")
     _check_non_numeric_text(df_deaths, "VEK R", "VEK R")

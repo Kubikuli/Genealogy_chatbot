@@ -5,7 +5,7 @@ import pandas as pd
 from collections import Counter
 
 
-FILE_NAME = "dataset_preprocessing/prep_std_mappings.xlsx"
+FILE_NAME = "datasets/prep_std_mappings.xlsx"
 
 def make_cols(pair_count: int) -> tuple[list[str], list[str]]:
     raw_cols = [f"{i}RAW" for i in range(1, pair_count + 1)]

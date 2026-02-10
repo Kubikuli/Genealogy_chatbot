@@ -7,8 +7,8 @@ import shutil
 import openpyxl
 from rapidfuzz import distance, process
 
-SOURCE_FILE = "dataset_preprocessing/cleansed_data.xlsm"
-OUTPUT_FILE = "dataset_preprocessing/cleansed_and_standardized_data.xlsm"
+SOURCE_FILE = "datasets/cleansed_data.xlsm"
+OUTPUT_FILE = "datasets/cleansed_and_standardized_data.xlsm"
 
 MAPPINGS_DIR = "std_form_mappings"
 NAME_MAP = f"{MAPPINGS_DIR}/name_mappings_final.csv"
