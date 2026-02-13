@@ -171,9 +171,9 @@ def _render_sidebar() -> None:
     - **Database**: SQLite
     - **LLM**: Google Gemini 2.5 Flash
     - **Total Records**: {db_stats['total']}
-      - Baptism: {db_stats['baptism']}
-      - Marriage: {db_stats['marriage']}
-      - Death: {db_stats['death']}
+      - Births: {db_stats['narozeni']}
+      - Marriage: {db_stats['svatby']}
+      - Death: {db_stats['umrti']}
     """
         )
 

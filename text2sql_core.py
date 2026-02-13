@@ -33,7 +33,7 @@ Generate a SQL query that answers the question `{question}`.
 This query will run on a database whose schema is represented in this string:
 {schema}
 
--- baptism.person_id can be joined with baptism.father_id or baptism.mother_id or marriage.groom_id or marriage.bride_id
+-- narozeni.IDX_osoby can be joined with narozeni.otec_IDX or narozeni.matka_IDX or svatby.zenich_IDX or svatby.nevesta_IDX
 
 ### Response:
 Based on your instructions, here is the SQL query I have generated to answer the question `{question}`:
@@ -122,17 +122,17 @@ def get_db_stats(db_path: str) -> dict:
     """Return counts for the main tables."""
     conn = sqlite3.connect(db_path)
     cursor = conn.cursor()
-    cursor.execute("SELECT COUNT(*) FROM baptism")
-    baptism_count = cursor.fetchone()[0]
-    cursor.execute("SELECT COUNT(*) FROM marriage")
-    marriage_count = cursor.fetchone()[0]
-    cursor.execute("SELECT COUNT(*) FROM death")
-    death_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM narozeni")
+    narozeni_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM svatby")
+    svatby_count = cursor.fetchone()[0]
+    cursor.execute("SELECT COUNT(*) FROM umrti")
+    umrti_count = cursor.fetchone()[0]
     conn.close()
-    total = baptism_count + marriage_count + death_count
+    total = narozeni_count + svatby_count + umrti_count
     return {
         "total": total,
-        "baptism": baptism_count,
-        "marriage": marriage_count,
-        "death": death_count,
+        "narozeni": narozeni_count,
+        "svatby": svatby_count,
+        "umrti": umrti_count,
     }
