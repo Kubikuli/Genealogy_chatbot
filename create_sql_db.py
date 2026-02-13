@@ -17,6 +17,38 @@ SHEET_CONFIG: dict[str, dict[str, str | None]] = {
     "Z": {"pk": None, "table": "umrti"},
 }
 
+# Indexes to speed up common Text2SQL queries.
+INDEX_CONFIG: dict[str, list[tuple[str, ...]]] = {
+    "narozeni": [
+        ("jmeno",),
+        ("prijmeni",),
+        ("rok",),
+        ("obec",),
+        ("otec_IDX",),
+        ("matka_IDX",),
+        ("jmeno", "prijmeni"),
+        ("prijmeni", "rok"),
+        ("obec", "rok"),
+    ],
+    "svatby": [
+        ("rok",),
+        ("zenich_IDX",),
+        ("nevesta_IDX",),
+        ("zenich_prijmeni",),
+        ("nevesta_prijmeni",),
+        ("zenich_prijmeni", "zenich_jmeno"),
+        ("nevesta_prijmeni", "nevesta_jmeno"),
+    ],
+    "umrti": [
+        ("rok_umrti",),
+        ("prijmeni",),
+        ("obec",),
+        ("pricina_umrti",),
+        ("prijmeni", "jmeno"),
+        ("obec", "rok_umrti"),
+    ],
+}
+
 
 def sqlite_type_for_series(series: pd.Series) -> str:
     """Map pandas dtype to a SQLite column type."""
@@ -37,6 +69,18 @@ def build_create_table_sql(table_name: str, df: pd.DataFrame, pk: Optional[str])
 
     columns_sql_joined = ",\n    ".join(columns_sql)
     return f"CREATE TABLE {table_name} (\n    {columns_sql_joined}\n)"
+
+
+def create_indexes(conn: sqlite3.Connection, table_name: str, df: pd.DataFrame) -> None:
+    """Create indexes for a table based on INDEX_CONFIG if the columns exist."""
+    for cols in INDEX_CONFIG.get(table_name, []):
+        if not all(col in df.columns for col in cols):
+            continue
+        index_name = f"idx_{table_name}_" + "_".join(cols)
+        cols_sql = ", ".join(cols)
+        conn.execute(
+            f"CREATE INDEX IF NOT EXISTS {index_name} ON {table_name} ({cols_sql})"
+        )
 
 
 def main() -> None:
@@ -64,6 +108,7 @@ def main() -> None:
             create_sql = build_create_table_sql(table_name, df, pk)
             conn.execute(create_sql)
             df.to_sql(table_name, conn, if_exists="append", index=False)
+            create_indexes(conn, table_name, df)
             print(f"Inserted {len(df)} rows into table '{table_name}'.")
 
         conn.commit()
