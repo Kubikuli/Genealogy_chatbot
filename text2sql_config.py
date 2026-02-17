@@ -2,21 +2,61 @@
 Shared configuration for the Text2SQL chatbot.
 """
 
-# Google Gemini API Key - Replace with your actual API key
+# LLM provider selection: "gemini" or "groq"
+LLM_PROVIDER = "groq"
+
+# API Keys - Replace with your actual API keys
 GEMINI_API_KEY = "YOUR_API_KEY_HERE"
+GROQ_API_KEY = "YOUR_API_KEY_HERE"
+
+# Model names per provider
+GEMINI_MODEL = "gemini-2.5-flash"
+GROQ_MODEL = "llama-3.3-70b-versatile"
 
 # Database path
 DB_PATH = "./databases/matriky_frelichov.db"
 
-# Quick-start examples for one-click prompts
-QUICK_QUESTIONS = [
-    "How many people were born in Frelichov in 18th century?",
-    "What did father of Jan Novak do for a living?",
-    "How many deaths were caused by cholera each ten years?",
-    "Who were the parents of Marie Valentin?",
-    "What do you know about family of Antonin Hubeny born 1741?",
-    "Did any woman marry more than 3 times?",
-]
+SQL_PROMPT_TEMPLATE = """
+### Instructions:
+Your task is to convert a question into an SQL query, given a SQLite database schema.
+Adhere to these rules:
+- **Deliberately go through the question and database schema word by word** to appropriately answer the question
+- **Use Table Aliases** to prevent ambiguity. For example, `SELECT table1.col1, table2.col1 FROM table1 JOIN table2 ON table1.id = table2.id`.
+- Use LIKE with % for partial name matches (e.g., WHERE given_name LIKE '%Jan%')
+- Return only the SQL query, no explanations or markdown
+- When using aggregate functions (AVG, COUNT, etc.), filter out NULL values to get meaningful results
+- Never use JOIN on person's name
+
+### Input:
+Generate a SQL query that answers the question `{question}`.
+This query will run on a database whose schema is represented in this string:
+{schema}
+
+-- narozeni.IDX_osoby can be joined with narozeni.otec_IDX or narozeni.matka_IDX or svatby.zenich_IDX or svatby.nevesta_IDX
+
+### Response:
+Based on your instructions, here is the SQL query I have generated to answer the question `{question}`:
+```sql
+"""
+
+NL_ANSWER_PROMPT_TEMPLATE = """
+You are a Czech genealogy expert but answer in English. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
+
+Guidelines:
+- Answer in natural language, don't mention SQL or technical details
+- If no results found, say so politely
+- Summarize the information clearly
+- For multiple records, organize the information logically
+- Use proper Czech names and terms
+- Be concise but complete
+
+Question: {question}
+
+Database query results:
+{sql_results}
+
+Answer:
+"""
 
 # Database schema for the LLM
 DATABASE_SCHEMA = """

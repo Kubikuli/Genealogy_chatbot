@@ -6,15 +6,32 @@ from __future__ import annotations
 
 import streamlit as st
 
-from text2sql_config import DATABASE_SCHEMA, DB_PATH, GEMINI_API_KEY, QUICK_QUESTIONS
+from text2sql_config import (
+    DATABASE_SCHEMA,
+    DB_PATH,
+    GEMINI_API_KEY,
+    GEMINI_MODEL,
+    GROQ_API_KEY,
+    GROQ_MODEL,
+    LLM_PROVIDER,
+)
 from text2sql_core import (
     execute_sql_query,
     format_results,
     generate_natural_answer,
     generate_sql_query,
     get_db_stats,
-    get_gemini_client,
+    get_llm_client,
 )
+
+QUICK_QUESTIONS = [
+    "How many people were born in Frelichov in 18th century?",
+    "What did father of Jan Novak do for a living?",
+    "How many deaths were caused by psotnik each ten years?",
+    "Who were the parents of Marie Valentin?",
+    "What do you know about family of Antonin Hubeny born 1741?",
+    "Did any woman marry more than 3 times?",
+]
 
 
 def _init_session_state() -> None:
@@ -32,7 +49,17 @@ def _init_session_state() -> None:
 
 @st.cache_resource
 def _cached_client():
-    return get_gemini_client(GEMINI_API_KEY)
+    provider = LLM_PROVIDER.strip().lower()
+    if provider == "groq":
+        return get_llm_client(provider="groq", api_key=GROQ_API_KEY, model=GROQ_MODEL)
+    return get_llm_client(provider="gemini", api_key=GEMINI_API_KEY, model=GEMINI_MODEL)
+
+
+def _current_llm_name() -> str:
+    provider = LLM_PROVIDER.strip().lower()
+    if provider == "groq":
+        return f"Groq ({GROQ_MODEL})"
+    return f"Google Gemini ({GEMINI_MODEL})"
 
 
 @st.cache_data(show_spinner=False)
@@ -169,7 +196,7 @@ def _render_sidebar() -> None:
     This chatbot uses:
     - **Approach**: Text2SQL
     - **Database**: SQLite
-    - **LLM**: Google Gemini 2.5 Flash
+        - **LLM**: {_current_llm_name()}
     - **Total Records**: {db_stats['total']}
       - Births: {db_stats['narozeni']}
       - Marriage: {db_stats['svatby']}

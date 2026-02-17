@@ -5,46 +5,73 @@ Core Text2SQL logic: LLM prompting, SQL execution, and result formatting.
 from __future__ import annotations
 
 import sqlite3
-from typing import Iterable, List, Optional, Sequence, Tuple
+from typing import Iterable, List, Optional, Protocol, Sequence, Tuple
 
 from google import genai
 
-
-def get_gemini_client(api_key: str) -> genai.Client:
-    """Get the Gemini API client."""
-    return genai.Client(api_key=api_key)
+from text2sql_config import NL_ANSWER_PROMPT_TEMPLATE, SQL_PROMPT_TEMPLATE
 
 
-def generate_sql_query(question: str, schema: str, client: genai.Client) -> str:
+class LLMClient(Protocol):
+    """Protocol for pluggable LLM clients."""
+
+    def generate(self, prompt: str) -> str:
+        """Generate a text response for the provided prompt."""
+
+
+class GeminiClientAdapter:
+    """Adapter for Google Gemini client."""
+
+    def __init__(self, api_key: str, model: str) -> None:
+        self._client = genai.Client(api_key=api_key)
+        self._model = model
+
+    def generate(self, prompt: str) -> str:
+        response = self._client.models.generate_content(
+            model=self._model,
+            contents=prompt,
+        )
+        return (response.text or "").strip()
+
+
+class GroqClientAdapter:
+    """Adapter for Groq client."""
+
+    def __init__(self, api_key: str, model: str) -> None:
+        from groq import Groq
+
+        self._client = Groq(api_key=api_key)
+        self._model = model
+
+    def generate(self, prompt: str) -> str:
+        response = self._client.chat.completions.create(
+            model=self._model,
+            messages=[{"role": "user", "content": prompt}],
+        )
+        content = response.choices[0].message.content
+        return (content or "").strip()
+
+
+def get_llm_client(provider: str, api_key: str, model: str) -> LLMClient:
+    """Get a provider-specific LLM client adapter."""
+    normalized_provider = provider.strip().lower()
+    if normalized_provider == "gemini":
+        return GeminiClientAdapter(api_key=api_key, model=model)
+    if normalized_provider == "groq":
+        return GroqClientAdapter(api_key=api_key, model=model)
+    raise ValueError(f"Unsupported LLM provider: {provider}")
+
+
+def get_gemini_client(api_key: str, model: str = "gemini-2.5-flash") -> LLMClient:
+    """Backward-compatible Gemini client constructor."""
+    return GeminiClientAdapter(api_key=api_key, model=model)
+
+
+def generate_sql_query(question: str, schema: str, client: LLMClient) -> str:
     """Generate SQL query from a natural language question."""
-    prompt = f"""
-### Instructions:
-Your task is to convert a question into a SQL query, given a SQLite database schema.
-Adhere to these rules:
-- **Deliberately go through the question and database schema word by word** to appropriately answer the question
-- **Use Table Aliases** to prevent ambiguity. For example, `SELECT table1.col1, table2.col1 FROM table1 JOIN table2 ON table1.id = table2.id`.
-- Use LIKE with % for partial name matches (e.g., WHERE given_name LIKE '%Jan%')
-- Return only the SQL query, no explanations or markdown
-- When using aggregate functions (AVG, COUNT, etc.), filter out NULL values to get meaningful results
-- Never use JOIN on person's name
+    prompt = SQL_PROMPT_TEMPLATE.format(question=question, schema=schema)
 
-### Input:
-Generate a SQL query that answers the question `{question}`.
-This query will run on a database whose schema is represented in this string:
-{schema}
-
--- narozeni.IDX_osoby can be joined with narozeni.otec_IDX or narozeni.matka_IDX or svatby.zenich_IDX or svatby.nevesta_IDX
-
-### Response:
-Based on your instructions, here is the SQL query I have generated to answer the question `{question}`:
-```sql
-"""
-
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
-    )
-    sql_query = response.text
+    sql_query = client.generate(prompt)
 
     # Clean up the response - remove markdown code blocks and special tokens
     sql_query = sql_query.strip()
@@ -90,32 +117,14 @@ def format_results(results: Optional[Iterable[Sequence]], column_names: Sequence
     return formatted_text.strip()
 
 
-def generate_natural_answer(question: str, sql_results: str, client: genai.Client) -> str:
+def generate_natural_answer(question: str, sql_results: str, client: LLMClient) -> str:
     """Generate natural language answer from SQL results."""
-    prompt = f"""
-You are a Czech genealogy expert but answer in English. Based on the database query results, provide a natural, conversational answer to the user's question.
-
-Guidelines:
-- Answer in natural language, don't mention SQL or technical details
-- If no results found, say so politely
-- Summarize the information clearly
-- For multiple records, organize the information logically
-- Use proper Czech names and terms
-- Be concise but complete
-
-Question: {question}
-
-Database Results:
-{sql_results}
-
-Answer:
-"""
-
-    response = client.models.generate_content(
-        model="gemini-2.5-flash",
-        contents=prompt,
+    prompt = NL_ANSWER_PROMPT_TEMPLATE.format(
+        question=question,
+        sql_results=sql_results,
     )
-    return response.text
+
+    return client.generate(prompt)
 
 
 def get_db_stats(db_path: str) -> dict:
