@@ -21,13 +21,12 @@ Transform a natural language question into an SQL query based on the given SQLit
 
 ## Core Guidelines:
 - Carefully review both the question and the provided schema to ensure the query fully addresses the information requested.
-- **Use Table Aliases** to prevent ambiguity. For example, `SELECT table1.col1, table2.col1 FROM table1 JOIN table2 ON table1.id = table2.id`.
+- **Use Table Aliases** to prevent ambiguity and correctly label results. For example, `SELECT n1.jmeno AS jmeno_osoby FROM narozeni n1`.
 - Reference only columns present in the schema.
 - Return only the SQL query, no explanations or markdown.
 - When using aggregate functions (AVG, COUNT), ensure you exclude NULL values to produce accurate results.
 - Never create JOINs based on a person's name.
 - For joins: `narozeni.IDX_osoby` can be joined with `narozeni.otec_IDX` or `narozeni.matka_IDX` or `svatby.zenich_IDX` or `svatby.nevesta_IDX` only
-- Use LIKE with `%` for partial name matches (e.g., WHERE given_name LIKE '%Jan%')
 - Never output DELETE or UPDATE statements, only SELECT.
 
 ## Input:
@@ -65,7 +64,7 @@ DATABASE_SCHEMA = """
 CREATE TABLE narozeni (
     IDX_osoby TEXT PRIMARY KEY, -- Unique identifier of the person
     jmeno TEXT, -- Person's first name (in all UPPERCASE format without diacritics)
-    prijmeni TEXT, -- Person's last name (UPPERCASE format, no diacritics)
+    prijmeni TEXT, -- Person's last name (same as father) (UPPERCASE format, no diacritics, male versions only (meaning without -OVA ending))
     den INTEGER, -- Day of birth
     mesic INTEGER, -- Month of birth
     rok INTEGER, -- Year of birth

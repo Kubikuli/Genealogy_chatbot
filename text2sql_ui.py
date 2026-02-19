@@ -22,6 +22,7 @@ from text2sql_core import (
     generate_sql_query,
     get_db_stats,
     get_llm_client,
+    split_sql_queries,
 )
 
 QUICK_QUESTIONS = [
@@ -32,7 +33,25 @@ QUICK_QUESTIONS = [
     "Co víš o rodině Antonína Hubeného narozeného v roce 1741?",
     "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
     "Kdo patřil mezi nejbohatší obyvatele Frelichova v 18. století (znamená, že jeho povolání bylo láník)?",
+    "Co víš o potomcích Markéty Šalamounové narozeného v roce 1741?",
 ]
+
+
+def _execute_multi_query(sql_query: str) -> tuple[str, str]:
+    split_queries = split_sql_queries(sql_query)
+    if not split_queries:
+        return "", "No SQL statement found to execute."
+
+    query_outputs = []
+    for index, single_query in enumerate(split_queries, start=1):
+        results, column_names, single_error = execute_sql_query(DB_PATH, single_query)
+        if single_error:
+            return "", f"Query {index} failed: {single_error}"
+
+        formatted_result = format_results(results, column_names)
+        query_outputs.append(f"Results {index}:\n{formatted_result}")
+
+    return "\n\n".join(query_outputs), ""
 
 
 def _init_session_state() -> None:
@@ -120,10 +139,10 @@ def _process_current_query() -> None:
     with st.chat_message("assistant"):
         if st.session_state.query_error is None and "retry" not in st.session_state:
             with st.spinner("Provádění SQL dotazu..."):
-                results, column_names, error = execute_sql_query(DB_PATH, sql_query)
+                raw_results, error = _execute_multi_query(sql_query)
                 st.session_state.query_error = error if error else "success"
         else:
-            results, column_names, error = execute_sql_query(DB_PATH, sql_query)
+            raw_results, error = _execute_multi_query(sql_query)
             st.session_state.query_error = error if error else "success"
 
         if error:
@@ -147,8 +166,6 @@ def _process_current_query() -> None:
             with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
                 st.code(sql_query, language="sql")
 
-            raw_results = format_results(results, column_names)
-
             with st.expander("📊 Zobrazit výsledky SQL dotazu", expanded=False):
                 st.text(raw_results)
 
@@ -160,7 +177,6 @@ def _process_current_query() -> None:
             else:
                 answer = (
                     "_Generování odpovědi v přirozeném jazyku je vypnuto. Můžete jej zapnout v nastavení v levém menu._"
-                    "responses._"
                 )
                 st.markdown(answer)
 

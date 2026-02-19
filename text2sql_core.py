@@ -86,6 +86,11 @@ def generate_sql_query(question: str, schema: str, client: LLMClient) -> str:
     return sql_query.strip()
 
 
+def split_sql_queries(query: str) -> List[str]:
+    """Split semicolon-separated SQL text into individual statements."""
+    return [statement.strip() for statement in query.split(";") if statement.strip()]
+
+
 def execute_sql_query(
     db_path: str, query: str
 ) -> Tuple[Optional[List[tuple]], Optional[List[str]], Optional[str]]:
