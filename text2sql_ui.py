@@ -25,12 +25,13 @@ from text2sql_core import (
 )
 
 QUICK_QUESTIONS = [
-    "How many people were born in Frelichov in 18th century?",
-    "What did father of Jan Novak do for a living?",
-    "How many deaths were caused by psotnik each ten years?",
-    "Who were the parents of Marie Valentin?",
-    "What do you know about family of Antonin Hubeny born 1741?",
-    "Did any woman marry more than 3 times?",
+    "Kolik lidí se narodilo ve Frelichově v 18. století?",
+    "Jaké povolání měl otec Jana Nováka?",
+    "Kolik úmrtí bylo způsobeno psotnikem každých deset let?",
+    "Kdo byli rodiče Marie Valentinové?",
+    "Co víš o rodině Antonína Hubeného narozeného v roce 1741?",
+    "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
+    "Kdo patřil mezi nejbohatší obyvatele Frelichova v 18. století (znamená, že jeho povolání bylo láník)?",
 ]
 
 
@@ -72,16 +73,16 @@ def _render_chat_history() -> None:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
             if "sql_query" in message:
-                with st.expander("🔍 View SQL Query"):
+                with st.expander("🔍 Zobrazit SQL dotaz"):
                     st.code(message["sql_query"], language="sql")
             if "raw_results" in message:
-                with st.expander("📊 View Raw Results"):
+                with st.expander("📊 Zobrazit výsledky SQL dotazy"):
                     st.text(message["raw_results"])
 
 
 def _render_quick_asks() -> str | None:
     quick_question = None
-    st.markdown("#### Quick asks")
+    st.markdown("#### Rychlé dotazy:")
     quick_cols = st.columns(3)
     for idx, example in enumerate(QUICK_QUESTIONS):
         if quick_cols[idx % 3].button(example, use_container_width=True):
@@ -100,7 +101,7 @@ def _handle_new_question(question: str) -> None:
         st.markdown(question)
 
     with st.chat_message("assistant"):
-        with st.spinner("Generating SQL query..."):
+        with st.spinner("Generování SQL dotazu..."):
             client = _cached_client()
             st.session_state.current_query = generate_sql_query(
                 question, DATABASE_SCHEMA, client
@@ -118,7 +119,7 @@ def _process_current_query() -> None:
 
     with st.chat_message("assistant"):
         if st.session_state.query_error is None and "retry" not in st.session_state:
-            with st.spinner("Executing query..."):
+            with st.spinner("Provádění SQL dotazu..."):
                 results, column_names, error = execute_sql_query(DB_PATH, sql_query)
                 st.session_state.query_error = error if error else "success"
         else:
@@ -129,9 +130,9 @@ def _process_current_query() -> None:
             st.error(f"SQL Error: {error}")
             st.info("Edit the query below and click 'Retry' to execute it again.")
 
-            with st.expander("🔍 View/Edit SQL Query", expanded=True):
+            with st.expander("🔍 Zobrazit/Upravit SQL dotaz", expanded=True):
                 edited_query = st.text_area(
-                    "SQL Query:",
+                    "SQL dotaz:",
                     value=sql_query,
                     height=400,
                     key="edit_sql_current",
@@ -143,22 +144,22 @@ def _process_current_query() -> None:
                     st.session_state["retry"] = True
                     st.rerun()
         else:
-            with st.expander("🔍 View SQL Query", expanded=False):
+            with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
                 st.code(sql_query, language="sql")
 
             raw_results = format_results(results, column_names)
 
-            with st.expander("📊 View Raw Results", expanded=False):
+            with st.expander("📊 Zobrazit výsledky SQL dotazu", expanded=False):
                 st.text(raw_results)
 
             if st.session_state.generate_answers:
-                with st.spinner("Generating answer..."):
+                with st.spinner("Generování odpovědi..."):
                     client = _cached_client()
                     answer = generate_natural_answer(question, raw_results, client)
                 st.markdown(answer)
             else:
                 answer = (
-                    "_Answer generation disabled. Enable in sidebar to get natural language "
+                    "_Generování odpovědi v přirozeném jazyku je vypnuto. Můžete jej zapnout v nastavení v levém menu._"
                     "responses._"
                 )
                 st.markdown(answer)
@@ -182,55 +183,43 @@ def _process_current_query() -> None:
 def _render_sidebar() -> None:
     db_stats = _cached_db_stats()
     with st.sidebar:
-        st.header("ℹ️ About")
 
         st.session_state.generate_answers = st.checkbox(
-            "Generate natural language answers",
+            "Generovat odpovědi v přirozeném jazyce",
             value=st.session_state.generate_answers,
-            help="Disable to only see SQL results without LLM-generated answers (faster)",
+            help="Vypněte pro zobrazení pouze výsledků SQL dotazů bez generování odpovědí v přirozeném jazyce (rychlejší)",
         )
 
-        st.markdown("---")
-        st.markdown(
-            f"""
-    This chatbot uses:
-    - **Approach**: Text2SQL
-    - **Database**: SQLite
-        - **LLM**: {_current_llm_name()}
-    - **Total Records**: {db_stats['total']}
-      - Births: {db_stats['narozeni']}
-      - Marriage: {db_stats['svatby']}
-      - Death: {db_stats['umrti']}
-    """
-        )
-
-        if st.button("New chat"):
+        if st.button("Nový chat", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
 
         st.markdown("---")
-        st.markdown("### Example Questions:")
+        st.header("ℹ️ Detily systému")
         st.markdown(
-            """
-    - How many people were born in Frelichov in 18th century?
-    - Find all marriages in 1800
-    - What do you know about Jan Novak?
-    - Show me deaths caused by cholera
-    - Who were the parents of Marie Valentin?
-    - Can you tell me who were the parents of Frantisek Zboril and the basic information about them (birth year, job,...) as well as parents of his parents?
-    - Did any woman marry more then 2 times? Who married the most times, how many? Give me their names (maiden surname if possible and all the surnames she married)
+            f"""
+    - **LLM**: {_current_llm_name()}
+    - **Databáze**: SQLite
+    - **Celkový počet záznamů**: {db_stats['total']}
+      - Narození: {db_stats['narozeni']}
+      - Svatby: {db_stats['svatby']}
+      - Úmrtí: {db_stats['umrti']}
     """
         )
+
+        st.markdown("---")
+        st.markdown("### Příklady možných dotazů:")
+        st.markdown("\n".join(f"- {question}" for question in QUICK_QUESTIONS))
 
 
 def main() -> None:
     st.set_page_config(
-        page_title="Genealogy Chatbot (Text2SQL)", page_icon="🔍", layout="wide"
+        page_title="Genealogy Chatbot (Frelichov)", page_icon="🔍", layout="wide"
     )
 
-    st.title("🔍 Frelichov Genealogy Chatbot")
+    st.title("🔍 Historický chatbot pro obec Jevišovka")
     st.caption(
-        "Ask natural language questions about history of Frelichov, Dobré Pole or Nový Přerov villages or about your ancestors."
+        "Zeptejte se na otázky ohledně historie obcí Jevišovka, Dobré Pole a Nový Přerov nebo ohledně předků pocházejích z těchto obcí."
     )
 
     _init_session_state()
@@ -239,7 +228,7 @@ def main() -> None:
     quick_question = _render_quick_asks()
 
     user_question = st.chat_input(
-        "Ask any question about your ancestors or history of the villages..."
+        "Zeptejte se na otázku ohledně historie obcí nebo předků..."
     )
     question = user_question or quick_question
 
