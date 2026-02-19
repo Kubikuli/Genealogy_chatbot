@@ -108,9 +108,7 @@ def check_wedding_data(file_name: str) -> None:
 
     _print_column_report(groom_invalid, "invalid GROOM IDX")
     _print_column_report(bride_invalid, "invalid BRIDE IDX")
-    _check_non_numeric_text(df_wed, "zenich_cislo_domu", "GROOM HOUSE NUMBER")
     _check_non_numeric_text(df_wed, "zenich_vek", "GROOM AGE")
-    _check_non_numeric_text(df_wed, "nevesta_cislo_domu", "BRIDE HOUSE NUMBER")
     _check_non_numeric_text(df_wed, "nevesta_vek", "BRIDE AGE")
 
 
@@ -130,7 +128,6 @@ def check_deaths_data(file_name: str) -> None:
     ]
     _print_column_report(year_logic_errors, "BIRTH/DEATH YEAR LOGIC ERRORS")
 
-    _check_non_numeric_text(df_deaths, "cislo_domu", "HOUSE NUMBER")
     _check_non_numeric_text(df_deaths, "vek_roky", "AGE IN YEARS")
     _check_non_numeric_text(df_deaths, "vek_mesice", "AGE IN MONTHS")
     _check_non_numeric_text(df_deaths, "vek_dny", "AGE IN DAYS")

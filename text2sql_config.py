@@ -7,40 +7,42 @@ LLM_PROVIDER = "groq"
 
 # API Keys - Replace with your actual API keys
 GEMINI_API_KEY = "YOUR_API_KEY_HERE"
-GROQ_API_KEY = "YOUR_API_KEY_HERE"
+GROQ_API_KEY = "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"
 
 # Model names per provider
 GEMINI_MODEL = "gemini-2.5-flash"
 GROQ_MODEL = "llama-3.3-70b-versatile"
 
-# Database path
 DB_PATH = "./databases/matriky_frelichov.db"
 
 SQL_PROMPT_TEMPLATE = """
-### Instructions:
-Your task is to convert a question into an SQL query, given a SQLite database schema.
-Adhere to these rules:
-- **Deliberately go through the question and database schema word by word** to appropriately answer the question
-- **Use Table Aliases** to prevent ambiguity. For example, `SELECT table1.col1, table2.col1 FROM table1 JOIN table2 ON table1.id = table2.id`.
-- Use LIKE with % for partial name matches (e.g., WHERE given_name LIKE '%Jan%')
-- Return only the SQL query, no explanations or markdown
-- When using aggregate functions (AVG, COUNT, etc.), filter out NULL values to get meaningful results
-- Never use JOIN on person's name
+## Task:
+Transform a natural language question into an SQL query based on the given SQLite database schema.
 
-### Input:
-Generate a SQL query that answers the question `{question}`.
-This query will run on a database whose schema is represented in this string:
+## Core Guidelines:
+- Carefully review both the question and the provided schema to ensure the query fully addresses the information requested.
+- **Use Table Aliases** to prevent ambiguity. For example, `SELECT table1.col1, table2.col1 FROM table1 JOIN table2 ON table1.id = table2.id`.
+- Reference only columns present in the schema.
+- Return only the SQL query, no explanations or markdown.
+- When using aggregate functions (AVG, COUNT), ensure you exclude NULL values to produce accurate results.
+- Never create JOINs based on a person's name.
+- For joins: `narozeni.IDX_osoby` can be joined with `narozeni.otec_IDX` or `narozeni.matka_IDX` or `svatby.zenich_IDX` or `svatby.nevesta_IDX` only
+- Use LIKE with `%` for partial name matches (e.g., WHERE given_name LIKE '%Jan%')
+- Never output DELETE or UPDATE statements, only SELECT.
+
+## Input:
+Generate an SQL query that answers the question: `{question}`.
+The query should be based on the following database schema:
 {schema}
 
--- narozeni.IDX_osoby can be joined with narozeni.otec_IDX or narozeni.matka_IDX or svatby.zenich_IDX or svatby.nevesta_IDX
 
-### Response:
+## Output:
 Based on your instructions, here is the SQL query I have generated to answer the question `{question}`:
 ```sql
 """
 
 NL_ANSWER_PROMPT_TEMPLATE = """
-You are a Czech genealogy expert but answer in English. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
+You are a Czech genealogy expert. Answer in language based on input question. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
 
 Guidelines:
 - Answer in natural language, don't mention SQL or technical details
@@ -62,18 +64,18 @@ Answer:
 DATABASE_SCHEMA = """
 CREATE TABLE narozeni (
     IDX_osoby TEXT PRIMARY KEY, -- Unique identifier of the person
-    jmeno TEXT, -- Person's first name (in all UPPERCASE format)
-    prijmeni TEXT, -- Person's last name (in all UPPERCASE format)
+    jmeno TEXT, -- Person's first name (in all UPPERCASE format without diacritics)
+    prijmeni TEXT, -- Person's last name (UPPERCASE format, no diacritics)
     den INTEGER, -- Day of birth
     mesic INTEGER, -- Month of birth
     rok INTEGER, -- Year of birth
-    obec TEXT, -- Place of birth (e.g., \"Frelichov\", \"Nový Přerov\", \"Dobré Pole\")
+    obec TEXT, -- Place of birth (e.g., FRELICHOV, NOVY PREROV, DOBRE POLE)
     otec_IDX TEXT, -- Unique identifier for father
-    otec_jmeno TEXT, -- Father's first name (in all UPPERCASE format)
+    otec_jmeno TEXT, -- Father's first name (UPPERCASE format, no diacritics)
     otec_povolani TEXT, -- Father's profession
     matka_IDX TEXT, -- Unique identifier for mother
-    matka_jmeno TEXT, -- Mother's first name (in all UPPERCASE format)
-    matka_prijmeni TEXT, -- Mother's married surname (in all UPPERCASE format)
+    matka_jmeno TEXT, -- Mother's first name (UPPERCASE format, no diacritics)
+    matka_prijmeni TEXT, -- Mother's married surname (UPPERCASE format, no diacritics)
     kmotr1_jmeno TEXT,
     kmotr1_prijmeni TEXT,
     kmotr2_jmeno TEXT,
@@ -81,27 +83,22 @@ CREATE TABLE narozeni (
 );
 
 CREATE TABLE svatby (
-    ID_svatby TEXT PRIMARY KEY, -- Unique id for each marriage
-    farnost TEXT, -- Place of marriage (FRELICHOV, NOVY PREROV, DOBRE POLE)
+    ID_svatby TEXT PRIMARY KEY, -- Unique id
+    farnost TEXT, -- Place of marriage (one of: FRELICHOV, NOVY PREROV, DOBRE POLE)
     den INTEGER, -- Day of marriage
     mesic INTEGER, -- Month of marriage
     rok INTEGER, -- Year of marriage
-    zenich_IDX TEXT, -- Unique identifier for groom
-    zenich_jmeno TEXT, -- Groom's first name (in all UPPERCASE format)
-    zenich_prijmeni TEXT, -- Groom's last name (in all UPPERCASE format)
-    zenich_cislo_domu TEXT,
+    zenich_IDX TEXT, -- Unique person identifier for groom
+    zenich_jmeno TEXT, -- Groom's first name (UPPERCASE format, no diacritics)
+    zenich_prijmeni TEXT, -- Groom's last name (UPPERCASE format, no diacritics)
     zenich_obec TEXT,
     zenich_povolani TEXT,
     zenich_vek TEXT,
-    zenich_otec_jmeno TEXT, -- Groom's father's name (in all UPPERCASE format)
-    zenich_matka_jmeno TEXT, -- Groom's mother's name (in all UPPERCASE format)
-    nevesta_IDX TEXT, -- Unique identifier for bride
-    nevesta_jmeno TEXT, -- Bride's first name (in all UPPERCASE format)
-    nevesta_prijmeni TEXT, -- Bride's surname (in all UPPERCASE format)
-    nevesta_cislo_domu TEXT,
+    nevesta_IDX TEXT, -- Unique person identifier for bride
+    nevesta_jmeno TEXT, -- Bride's first name (UPPERCASE format, no diacritics)
+    nevesta_prijmeni TEXT, -- Bride's surname (UPPERCASE format, no diacritics)
     nevesta_obec TEXT,
     nevesta_vek TEXT,
-    nevesta_otec_jmeno TEXT,
     svedek1_jmeno TEXT,
     svedek1_prijmeni TEXT,
     svedek2_jmeno TEXT,
@@ -114,14 +111,13 @@ CREATE TABLE umrti (
     rok_umrti INTEGER, -- Year of death
     rok_narozeni INTEGER, -- Year of birth
     IDX_osoby TEXT,
-    jmeno TEXT, -- First name (in all UPPERCASE format)
-    prijmeni TEXT, -- Last name (in all UPPERCASE format)
-    pribuzny_jmeno TEXT,
-    cislo_domu TEXT,
+    jmeno TEXT, -- First name (UPPERCASE, no diacritics)
+    prijmeni TEXT, -- Last name (UPPERCASE format, no diacritics)
+    pribuzny_jmeno TEXT, -- First name of closest family member (UPPERCASE format, no diacritics)
     obec TEXT,
     vek_roky TEXT, -- The age at which the person died (in years)
     vek_mesice TEXT,
     vek_dny TEXT,
-    pricina_umrti TEXT -- Cause of death (UPPERCASE)
+    pricina_umrti TEXT -- Cause of death (UPPERCASE, no diacritics)
 );
 """
