@@ -98,7 +98,11 @@ def main() -> None:
     try:
         for sheet_name, config in SHEET_CONFIG.items():
             print(f"Loading sheet '{sheet_name}'...")
-            df = pd.read_excel(EXCEL_PATH, sheet_name=sheet_name)
+
+            if sheet_name == "Z":
+                df = pd.read_excel(EXCEL_PATH, sheet_name=sheet_name, dtype={'vek_mesice': 'Int64', 'vek_dny': 'Int64'})
+            else:
+                df = pd.read_excel(EXCEL_PATH, sheet_name=sheet_name)
 
             df.columns = [str(c).strip() for c in df.columns]
 
