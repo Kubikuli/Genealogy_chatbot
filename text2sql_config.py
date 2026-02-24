@@ -24,21 +24,40 @@ Transform a natural language question into an SQL query based on the given SQLit
 - **Use Table Aliases** to prevent ambiguity and correctly label results. For example, `SELECT n1.jmeno AS jmeno_osoby FROM narozeni n1`.
 - Reference only columns present in the schema.
 - Return only the SQL query, no explanations or markdown.
-- When using aggregate functions (AVG, COUNT), ensure you exclude NULL values to produce accurate results.
+- When working with pricina_umrti column make sure to exclude NULL values.
 - Never create JOINs based on a person's name.
 - For joins: `narozeni.IDX_osoby` can be joined with `narozeni.otec_IDX` or `narozeni.matka_IDX` or `svatby.zenich_IDX` or `svatby.nevesta_IDX` only
 - Never output DELETE or UPDATE statements, only SELECT.
+- All the names and village names are in UPPERCASE format with no diacritics.
 
 ## Input:
 Generate an SQL query that answers the question: `{question}`.
 The query should be based on the following database schema:
 {schema}
 
+## Few-shot examples:
+{few_shot_block}
+
 
 ## Output:
 Based on your instructions, here is the SQL query I have generated to answer the question `{question}`:
 ```sql
 """
+
+SQL_FEW_SHOT_EXAMPLES = [
+    {
+        "question": "Jak se jmenoval otec Markéty Šalamounové narozené roku 1843?",
+        "sql": "SELECT otec_jmeno, prijmeni AS otec_prijmeni FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1843;",
+    },
+    {
+        "question": "Kolik bylo úmrtí na sněť v 19. století?",
+        "sql": "SELECT COUNT(*) AS pocet FROM umrti WHERE rok_umrti BETWEEN 1801 AND 1900 AND pricina_umrti = 'SNET';",
+    },
+    {
+        "question": "Měla Marie Hubená narozená v roce 1833 nějaké potomky, pokud ano, jak se jmenovaly?.",
+        "sql": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARIE' AND prijmeni = 'HUBENA' AND rok = 1833);",
+    },
+]
 
 NL_ANSWER_PROMPT_TEMPLATE = """
 You are a Czech genealogy expert. Answer in language based on input question. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
@@ -62,19 +81,19 @@ Answer:
 # Database schema for the LLM
 DATABASE_SCHEMA = """
 CREATE TABLE narozeni (
-    IDX_osoby TEXT PRIMARY KEY, -- Unique identifier of the person
+    IDX_osoby TEXT PRIMARY KEY, -- Unique identifier for people
     jmeno TEXT, -- Person's first name (in all UPPERCASE format without diacritics)
-    prijmeni TEXT, -- Person's last name (same as father) (UPPERCASE format, no diacritics, male versions only (meaning without -OVA ending))
+    prijmeni TEXT, -- Person's last name (same as father) (UPPERCASE format, no diacritics, male versions only (meaning without -OVA ending etc.))
     den INTEGER, -- Day of birth
     mesic INTEGER, -- Month of birth
     rok INTEGER, -- Year of birth
     obec TEXT, -- Place of birth (e.g., FRELICHOV, NOVY PREROV, DOBRE POLE)
-    otec_IDX TEXT, -- Unique identifier for father
+    otec_IDX TEXT, -- Unique id, foreign key referencing IDX_osoby
     otec_jmeno TEXT, -- Father's first name (UPPERCASE format, no diacritics)
     otec_povolani TEXT, -- Father's profession
-    matka_IDX TEXT, -- Unique identifier for mother
+    matka_IDX TEXT, -- Unique id, foreign key referencing IDX_osoby
     matka_jmeno TEXT, -- Mother's first name (UPPERCASE format, no diacritics)
-    matka_prijmeni TEXT, -- Mother's married surname (UPPERCASE format, no diacritics)
+    matka_prijmeni TEXT, -- Mother's surname (UPPERCASE format, no diacritics)
     kmotr1_jmeno TEXT,
     kmotr1_prijmeni TEXT,
     kmotr2_jmeno TEXT,
@@ -82,20 +101,20 @@ CREATE TABLE narozeni (
 );
 
 CREATE TABLE svatby (
-    ID_svatby TEXT PRIMARY KEY, -- Unique id
+    ID_svatby TEXT PRIMARY KEY, -- Unique
     farnost TEXT, -- Place of marriage (one of: FRELICHOV, NOVY PREROV, DOBRE POLE)
     den INTEGER, -- Day of marriage
     mesic INTEGER, -- Month of marriage
     rok INTEGER, -- Year of marriage
-    zenich_IDX TEXT, -- Unique person identifier for groom
-    zenich_jmeno TEXT, -- Groom's first name (UPPERCASE format, no diacritics)
-    zenich_prijmeni TEXT, -- Groom's last name (UPPERCASE format, no diacritics)
+    zenich_IDX TEXT, -- Unique id, foreign key referencing IDX_osoby
+    zenich_jmeno TEXT,
+    zenich_prijmeni TEXT,
     zenich_obec TEXT,
     zenich_povolani TEXT,
     zenich_vek TEXT,
     nevesta_IDX TEXT, -- Unique person identifier for bride
-    nevesta_jmeno TEXT, -- Bride's first name (UPPERCASE format, no diacritics)
-    nevesta_prijmeni TEXT, -- Bride's surname (UPPERCASE format, no diacritics)
+    nevesta_jmeno TEXT,
+    nevesta_prijmeni TEXT,
     nevesta_obec TEXT,
     nevesta_vek TEXT,
     svedek1_jmeno TEXT,
@@ -109,9 +128,9 @@ CREATE TABLE umrti (
     mesic INTEGER, -- Month of death
     rok_umrti INTEGER, -- Year of death
     rok_narozeni INTEGER, -- Year of birth
-    IDX_osoby TEXT,
-    jmeno TEXT, -- First name (UPPERCASE, no diacritics)
-    prijmeni TEXT, -- Last name (UPPERCASE format, no diacritics)
+    IDX_osoby TEXT, -- Unique id, foreign key referencing IDX_osoby
+    jmeno TEXT,
+    prijmeni TEXT,
     pribuzny_jmeno TEXT, -- First name of closest family member (UPPERCASE format, no diacritics)
     obec TEXT,
     vek_roky TEXT, -- The age at which the person died (in years)

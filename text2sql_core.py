@@ -9,7 +9,11 @@ from typing import Iterable, List, Optional, Protocol, Sequence, Tuple
 
 from google import genai
 
-from text2sql_config import NL_ANSWER_PROMPT_TEMPLATE, SQL_PROMPT_TEMPLATE
+from text2sql_config import (
+    NL_ANSWER_PROMPT_TEMPLATE,
+    SQL_FEW_SHOT_EXAMPLES,
+    SQL_PROMPT_TEMPLATE,
+)
 
 
 class LLMClient(Protocol):
@@ -67,9 +71,36 @@ def get_gemini_client(api_key: str, model: str = "gemini-2.5-flash") -> LLMClien
     return GeminiClientAdapter(api_key=api_key, model=model)
 
 
+def _format_few_shot_block(examples: Sequence[dict]) -> str:
+    """Format few-shot examples into a stable Question/SQL block."""
+    blocks: List[str] = []
+    for index, example in enumerate(examples, start=1):
+        question = str(example.get("question", "")).strip()
+        sql = str(example.get("sql", "")).strip()
+        if not question or not sql:
+            continue
+
+        blocks.append(
+            "\n".join(
+                [
+                    f"Example {index}:",
+                    f"Question: {question}",
+                    "SQL:",
+                    sql,
+                ]
+            )
+        )
+
+    return "\n\n".join(blocks)
+
+
 def generate_sql_query(question: str, schema: str, client: LLMClient) -> str:
     """Generate SQL query from a natural language question."""
-    prompt = SQL_PROMPT_TEMPLATE.format(question=question, schema=schema)
+    prompt = SQL_PROMPT_TEMPLATE.format(
+        question=question,
+        schema=schema,
+        few_shot_block=_format_few_shot_block(SQL_FEW_SHOT_EXAMPLES),
+    )
 
     sql_query = client.generate(prompt)
 
