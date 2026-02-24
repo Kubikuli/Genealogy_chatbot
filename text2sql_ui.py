@@ -11,6 +11,9 @@ from text2sql_config import (
     DB_PATH,
     GEMINI_API_KEY,
     GEMINI_MODEL,
+    LOCAL_API_KEY,
+    LOCAL_BASE_URL,
+    LOCAL_MODEL,
     GROQ_API_KEY,
     GROQ_MODEL,
     LLM_PROVIDER,
@@ -72,6 +75,8 @@ def _cached_client():
     provider = LLM_PROVIDER.strip().lower()
     if provider == "groq":
         return get_llm_client(provider="groq", api_key=GROQ_API_KEY, model=GROQ_MODEL)
+    if provider == "local":
+        return get_llm_client(provider="local", api_key=LOCAL_API_KEY, model=LOCAL_MODEL, base_url=LOCAL_BASE_URL)
     return get_llm_client(provider="gemini", api_key=GEMINI_API_KEY, model=GEMINI_MODEL)
 
 
@@ -79,6 +84,8 @@ def _current_llm_name() -> str:
     provider = LLM_PROVIDER.strip().lower()
     if provider == "groq":
         return f"Groq ({GROQ_MODEL})"
+    if provider == "local":
+        return f"Local OpenAI-compatible ({LOCAL_MODEL}) @ {LOCAL_BASE_URL}"
     return f"Google Gemini ({GEMINI_MODEL})"
 
 

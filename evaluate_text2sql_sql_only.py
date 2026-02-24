@@ -28,6 +28,9 @@ from text2sql_config import (
     GROQ_API_KEY,
     GROQ_MODEL,
     LLM_PROVIDER,
+    LOCAL_API_KEY,
+    LOCAL_BASE_URL,
+    LOCAL_MODEL,
 )
 from text2sql_core import (
     execute_sql_query,
@@ -91,7 +94,7 @@ def _parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--provider",
         default=LLM_PROVIDER,
-        choices=["gemini", "groq"],
+        choices=["gemini", "groq", "local"],
         help="LLM provider to use.",
     )
     parser.add_argument(
@@ -139,15 +142,19 @@ def _resolve_model_and_key(provider: str) -> tuple[str, str]:
 
     if normalized_provider == "groq":
         model_name = GROQ_MODEL
+    elif normalized_provider == "local":
+        model_name = LOCAL_MODEL
     else:
         model_name = GEMINI_MODEL
 
     if normalized_provider == "groq":
         api_key = GROQ_API_KEY
+    elif normalized_provider == "local":
+        api_key = LOCAL_API_KEY
     else:
         api_key = GEMINI_API_KEY
 
-    if not api_key or api_key == "YOUR_API_KEY_HERE":
+    if normalized_provider != "local" and (not api_key or api_key == "YOUR_API_KEY_HERE"):
         raise ValueError(
             f"Missing API key for provider '{normalized_provider}'. "
             "Set it in text2sql_config.py or pass --api-key."
@@ -369,7 +376,15 @@ def main() -> None:
         raise FileNotFoundError(f"Database not found: {args.db_path}")
 
     model_name, api_key = _resolve_model_and_key(args.provider)
-    client = get_llm_client(provider=args.provider, api_key=api_key, model=model_name)
+    client_kwargs = {
+        "provider": args.provider,
+        "api_key": api_key,
+        "model": model_name,
+    }
+    if args.provider.strip().lower() == "local":
+        client_kwargs["base_url"] = LOCAL_BASE_URL
+
+    client = get_llm_client(**client_kwargs)
 
     cases = _load_cases(args.dataset, args.difficulty)
     if args.max_cases is not None:

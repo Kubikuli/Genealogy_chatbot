@@ -1,5 +1,6 @@
 databases
 env
+gemini_env
 .env
 datasets/
 __pycache__

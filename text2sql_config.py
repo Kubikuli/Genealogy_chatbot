@@ -1,13 +1,18 @@
-# LLM provider selection: "gemini" or "groq"
-LLM_PROVIDER = "groq"
+# LLM provider selection: "gemini", "groq", or "local"
+LLM_PROVIDER = "local"
 
 # API Keys - Replace with your actual API keys
 GEMINI_API_KEY = "YOUR_API_KEY_HERE"
 GROQ_API_KEY = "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"
+LOCAL_API_KEY = ""
 
 # Model names per provider
 GEMINI_MODEL = "gemini-2.5-flash"
 GROQ_MODEL = "llama-3.3-70b-versatile"
+LOCAL_MODEL = "./model-gguf/XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf"
+
+# URL of locally running vLLM server
+LOCAL_BASE_URL = "http://localhost:9876/v1"
 
 DB_PATH = "./databases/matriky_frelichov.db"
 

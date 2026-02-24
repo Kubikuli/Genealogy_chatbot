@@ -8,6 +8,7 @@ import sqlite3
 from typing import Iterable, List, Optional, Protocol, Sequence, Tuple
 
 from google import genai
+from openai import OpenAI
 
 from text2sql_config import (
     NL_ANSWER_PROMPT_TEMPLATE,
@@ -56,13 +57,36 @@ class GroqClientAdapter:
         return (content or "").strip()
 
 
-def get_llm_client(provider: str, api_key: str, model: str) -> LLMClient:
+class LocalVLLMClientAdapter:
+    """Adapter for local vLLM server (OpenAI-compatible)."""
+
+    def __init__(self, model: str, base_url: str) -> None:
+        self._client = OpenAI(api_key="local-server", base_url=base_url)
+        self._model = model
+
+    def generate(self, prompt: str) -> str:
+        response = self._client.chat.completions.create(
+            model=self._model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0,
+        )
+        return (response.choices[0].message.content or "").strip()
+
+
+def get_llm_client(
+    provider: str,
+    api_key: str,
+    model: str,
+    base_url: Optional[str] = None,
+) -> LLMClient:
     """Get a provider-specific LLM client adapter."""
     normalized_provider = provider.strip().lower()
     if normalized_provider == "gemini":
         return GeminiClientAdapter(api_key=api_key, model=model)
     if normalized_provider == "groq":
         return GroqClientAdapter(api_key=api_key, model=model)
+    if normalized_provider == "local":
+        return LocalVLLMClientAdapter(model=model, base_url=base_url)
     raise ValueError(f"Unsupported LLM provider: {provider}")
 
 
