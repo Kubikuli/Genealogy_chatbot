@@ -1,7 +1,3 @@
-"""
-Shared configuration for the Text2SQL chatbot.
-"""
-
 # LLM provider selection: "gemini" or "groq"
 LLM_PROVIDER = "groq"
 
@@ -78,7 +74,6 @@ Database query results:
 Answer:
 """
 
-# Database schema for the LLM
 DATABASE_SCHEMA = """
 CREATE TABLE narozeni (
     IDX_osoby TEXT PRIMARY KEY, -- Unique identifier for people
@@ -131,7 +126,6 @@ CREATE TABLE umrti (
     IDX_osoby TEXT, -- Unique id, foreign key referencing IDX_osoby
     jmeno TEXT,
     prijmeni TEXT,
-    pribuzny_jmeno TEXT, -- First name of closest family member (UPPERCASE format, no diacritics)
     obec TEXT,
     vek_roky TEXT, -- The age at which the person died (in years)
     vek_mesice TEXT,
