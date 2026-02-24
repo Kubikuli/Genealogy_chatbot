@@ -24,7 +24,9 @@ Transform a natural language question into an SQL query based on the given SQLit
 - Never create JOINs based on a person's name.
 - For joins: `narozeni.IDX_osoby` can be joined with `narozeni.otec_IDX` or `narozeni.matka_IDX` or `svatby.zenich_IDX` or `svatby.nevesta_IDX` only
 - Never output DELETE or UPDATE statements, only SELECT.
-- All the names and village names are in UPPERCASE format with no diacritics.
+- If the question asks for someones name, include their full name.
+- If the question asks for answer based on number of occurances, return also the count in the output.
+- All the names and village names are in **UPPERCASE format with no diacritics**.
 
 ## Input:
 Generate an SQL query that answers the question: `{question}`.
@@ -126,10 +128,10 @@ CREATE TABLE umrti (
     IDX_osoby TEXT, -- Unique id, foreign key referencing IDX_osoby
     jmeno TEXT,
     prijmeni TEXT,
-    obec TEXT,
+    obec TEXT, -- Place of death (UPPERCASE, no diacritics)
     vek_roky TEXT, -- The age at which the person died (in years)
     vek_mesice TEXT,
     vek_dny TEXT,
-    pricina_umrti TEXT -- Cause of death (UPPERCASE, no diacritics)
+    pricina_umrti TEXT -- Cause of death (UPPERCASE, no diacritics) [contains a lot of NULL values]
 );
 """
