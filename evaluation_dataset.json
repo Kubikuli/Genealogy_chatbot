@@ -230,7 +230,7 @@
         "difficulty": "Very Hard"
     },
     {
-        "question": "Markéta Andersicova narozená roku 1846 měla nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+        "question": "Měla Markéta Andersicova narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
         "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846) OR matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);",
         "difficulty": "Very Hard"
     },
@@ -245,7 +245,7 @@
         "difficulty": "Very Hard"
     },
     {
-        "question": "Vyskytují se nějaké záznamy o někom s příjmením Valentin? Pokud ano, kolik je takových záznamů a z jakého roku je první z nich?",
+        "question": "Vyskytuje se v nějakém záznamu příjmení Valentin? Pokud ano, kolik je takových záznamů a z jakého roku je první z nich?",
         "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS prvni_rok FROM narozeni WHERE prijmeni = 'VALENTIN' OR matka_prijmeni = 'VALENTIN' OR kmotr1_prijmeni = 'VALENTIN' OR kmotr2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_svatby, MIN(rok) AS prvni_rok FROM svatby WHERE zenich_prijmeni = 'VALENTIN' OR nevesta_prijmeni = 'VALENTIN' OR svedek1_prijmeni = 'VALENTIN' OR svedek2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_umrti, MIN(rok_umrti) AS prvni_rok FROM umrti WHERE prijmeni = 'VALENTIN';",
         "difficulty": "Very Hard"
     }
