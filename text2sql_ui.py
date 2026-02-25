@@ -30,13 +30,14 @@ from text2sql_core import (
 
 QUICK_QUESTIONS = [
     "Kolik lidí se narodilo ve Frelichově v 18. století?",
-    "Jaké povolání měl otec Jana Nováka?",
-    "Kolik úmrtí bylo způsobeno psotnikem každých deset let?",
-    "Kdo byli rodiče Marie Valentinové?",
+    "Jakého povolání byt otec Marie Běhounové narozeného 1798?",
+    "Jaká byla nejčastější příčina úmrtí v jednotlivých stoletích?",
+    "Měla Markéta Andersicova narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+    "Kdo byli rodiče Jana Havlíčka narozeného roku 1813?",
     "Co víš o rodině Antonína Hubeného narozeného v roce 1741?",
     "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
-    "Kdo patřil mezi nejbohatší obyvatele Frelichova v 18. století (znamená, že jeho povolání bylo láník)?",
     "Co víš o potomcích Markéty Šalamounové narozeného v roce 1741?",
+    "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
 ]
 
 
@@ -85,7 +86,7 @@ def _current_llm_name() -> str:
     if provider == "groq":
         return f"Groq ({GROQ_MODEL})"
     if provider == "local":
-        return f"Local OpenAI-compatible ({LOCAL_MODEL}) @ {LOCAL_BASE_URL}"
+        return f"Lokální OpenAI-compatible ({LOCAL_MODEL})"
     return f"Google Gemini ({GEMINI_MODEL})"
 
 
@@ -114,6 +115,28 @@ def _render_quick_asks() -> str | None:
         if quick_cols[idx % 3].button(example, use_container_width=True):
             quick_question = example
     return quick_question
+
+
+@st.dialog("ℹ️ Detailnější popis systému")
+def _show_about_dialog(db_stats: dict[str, int]) -> None:
+    st.markdown(
+        f"""
+- Tento chabot využívá velké jazykové model (LLM) a principu RAG.
+- Využitá data jsou získaná ze starých matričních knih a uložena v SQL databázi.
+
+- **Použitý LLM**: {_current_llm_name()}
+- **Databáze**: SQLite
+- **Celkový počet záznamů**: {db_stats['total']}
+  - Narození: {db_stats['narozeni']}
+  - Svatby: {db_stats['svatby']}
+  - Úmrtí: {db_stats['umrti']}
+
+### Data dostupná v databázi:
+- **NAROZENÍ**: jméno, příjmení, datum narození, místo narození, otec (jméno, povolání), matka (jméno, příjmení), kmotři (jména)
+- **SVATBY**: ženich(jméno, povolání, obec původu, věk), nevěsta(jméno, obec původu), datum svatby, místo svatby, svědci (jména)
+- **ÚMRTÍ**: jméno, příjmení, datum úmrtí, místo úmrtí, věk, příčina úmrtí
+
+""")
 
 
 def _handle_new_question(question: str) -> None:
@@ -203,8 +226,7 @@ def _process_current_query() -> None:
                 del st.session_state["retry"]
 
 
-def _render_sidebar() -> None:
-    db_stats = _cached_db_stats()
+def _render_sidebar(db_stats: dict[str, int]) -> None:
     with st.sidebar:
 
         st.session_state.generate_answers = st.checkbox(
@@ -218,17 +240,30 @@ def _render_sidebar() -> None:
             st.rerun()
 
         st.markdown("---")
-        st.header("ℹ️ Detily systému")
+        st.header("ℹ️ O chatbotu")
+        st.markdown(
+            """
+- Tento chatbot umožňuje klást otázky v přirozeném jazyce ohledně historie obcí a získávat odpovědi založené na datech z matričních knih.
+
+### Co umí
+- Vyhledávání osob, příbuzenských vazeb a událostí (narození, svatby, úmrtí)
+- Souhrnné statistiky historie obcí
+- Dohledávání konkrtních záznamů podle známých informací
+"""
+        )
+
+        st.markdown("### Aktuálně dostupná data")
         st.markdown(
             f"""
-    - **LLM**: {_current_llm_name()}
-    - **Databáze**: SQLite
-    - **Celkový počet záznamů**: {db_stats['total']}
-      - Narození: {db_stats['narozeni']}
-      - Svatby: {db_stats['svatby']}
-      - Úmrtí: {db_stats['umrti']}
-    """
+- Celkový počet záznamů: **{db_stats['total']}**
+- Narození: **{db_stats['narozeni']}**
+- Svatby: **{db_stats['svatby']}**
+- Úmrtí: **{db_stats['umrti']}**
+"""
         )
+
+        if st.button("ℹ️ Detaily systému", use_container_width=True):
+            _show_about_dialog(db_stats)
 
         st.markdown("---")
         st.markdown("### Příklady možných dotazů:")
@@ -240,12 +275,14 @@ def main() -> None:
         page_title="Genealogy Chatbot (Frelichov)", page_icon="🔍", layout="wide"
     )
 
+    _init_session_state()
+    db_stats = _cached_db_stats()
+
     st.title("🔍 Historický chatbot pro obec Jevišovka")
     st.caption(
         "Zeptejte se na otázky ohledně historie obcí Jevišovka, Dobré Pole a Nový Přerov nebo ohledně předků pocházejích z těchto obcí."
     )
 
-    _init_session_state()
     _render_chat_history()
 
     quick_question = _render_quick_asks()
@@ -259,4 +296,4 @@ def main() -> None:
         _handle_new_question(question)
 
     _process_current_query()
-    _render_sidebar()
+    _render_sidebar(db_stats)
