@@ -9,12 +9,18 @@ LOCAL_API_KEY = ""
 # Model names per provider
 GEMINI_MODEL = "gemini-2.5-flash"
 GROQ_MODEL = "llama-3.3-70b-versatile"
-LOCAL_MODEL = "./model-gguf/XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf"
+# LOCAL_MODEL = "./model-gguf/XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf"
+LOCAL_MODEL = "./model-gguf/SiriusAI-Text2SQL-32B-v3.Q4_K_M.gguf"
 
 # URL of locally running vLLM server
 LOCAL_BASE_URL = "http://localhost:9876/v1"
 
 DB_PATH = "./databases/matriky_frelichov.db"
+
+# SQL generation mode:
+# - "sql_only": model should output SQL directly (current behavior)
+# - "reasoning": model may explain reasoning; SQL is extracted from output
+SQL_GENERATION_MODE = "reasoning"
 
 SQL_PROMPT_TEMPLATE = """
 ## Task:
@@ -29,8 +35,9 @@ Transform a natural language question into an SQL query based on the given SQLit
 - Never create JOINs based on a person's name.
 - For joins: `narozeni.IDX_osoby` can be joined with `narozeni.otec_IDX` or `narozeni.matka_IDX` or `svatby.zenich_IDX` or `svatby.nevesta_IDX` only
 - Never output DELETE or UPDATE statements, only SELECT.
-- If the question asks for someones name, include their full name.
+- Always include full name (jmeno and prijmeni).
 - If the question asks for answer based on number of occurances, return also the count in the output.
+- If you can get all the inforamtion from a single table, do not use JOIN.
 - All the names and village names are in **UPPERCASE format with no diacritics**.
 
 ## Input:
@@ -47,6 +54,40 @@ Based on your instructions, here is the SQL query I have generated to answer the
 ```sql
 """
 
+SQL_REASONING_PROMPT_TEMPLATE = """
+## System prompt:
+You are an SQL expert. You will be given an SQLite database schema and a question. First, think step-by-step to analyze the schema, identify the necessary tables and columns, and plan the query logic. Then, provide the final SQL code inside a markdown block.
+
+- **Use Table Aliases** to prevent ambiguity and correctly label results. For example, `SELECT n1.jmeno AS jmeno_osoby FROM narozeni n1`.
+- Never output DELETE or UPDATE statements, only SELECT.
+- Always query full name (both jmeno and prijmeni of the person).
+- If the question asks for answer based on number of occurances, return also the count in the output.
+- If you can get all the inforamtion from a single table, do not use JOIN.
+
+## Evidence:
+- For joins: `narozeni.IDX_osoby` can be joined with `narozeni.otec_IDX` or `narozeni.matka_IDX` or `svatby.zenich_IDX` or `svatby.nevesta_IDX` only.
+- Never create JOINs on a person's name.
+- pricina_umrti column includes many empty values, make sure to exclude NULL values when querying it.
+- All the names and village names are in **UPPERCASE format with no diacritics**.
+- When searching for the surname of father, query column prijmeni (father and his child always have same surnames)
+
+## User prompt:
+Generate an SQL query that answers the question: `{question}`.
+The query should be based on the following database schema:
+{schema}
+
+## Few-shot examples:
+{few_shot_block}
+
+## Response Format:
+<think>
+[Your reasoning process goes here]
+</think>
+```sql
+[Your SQL query goes here]
+```
+"""
+
 SQL_FEW_SHOT_EXAMPLES = [
     {
         "question": "Jak se jmenoval otec Markéty Šalamounové narozené roku 1843?",
@@ -59,6 +100,10 @@ SQL_FEW_SHOT_EXAMPLES = [
     {
         "question": "Měla Marie Hubená narozená v roce 1833 nějaké potomky, pokud ano, jak se jmenovaly?.",
         "sql": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARIE' AND prijmeni = 'HUBENA' AND rok = 1833);",
+    },
+    {
+        "question": "Jak se jmenuje nejstarší sourozenec Jana Jahody narozené 1859?",
+        "sql": "SELECT jmeno, prijmeni FROM narozeni WHERE IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'JAHODA' AND rok = 1859) AND (otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'JAHODA' AND rok = 1859) OR matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'JAHODA' AND rok = 1859)) ORDER BY rok ASC LIMIT 1;",
     },
 ]
 

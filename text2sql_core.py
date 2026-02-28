@@ -4,6 +4,7 @@ Core Text2SQL logic: LLM prompting, SQL execution, and result formatting.
 
 from __future__ import annotations
 
+import re
 import sqlite3
 from typing import Iterable, List, Optional, Protocol, Sequence, Tuple
 
@@ -12,8 +13,10 @@ from openai import OpenAI
 
 from text2sql_config import (
     NL_ANSWER_PROMPT_TEMPLATE,
+    SQL_GENERATION_MODE,
     SQL_FEW_SHOT_EXAMPLES,
     SQL_PROMPT_TEMPLATE,
+    SQL_REASONING_PROMPT_TEMPLATE,
 )
 
 
@@ -118,15 +121,47 @@ def _format_few_shot_block(examples: Sequence[dict]) -> str:
     return "\n\n".join(blocks)
 
 
+def _select_sql_prompt_template() -> str:
+    mode = SQL_GENERATION_MODE.strip().lower()
+    if mode == "reasoning":
+        return SQL_REASONING_PROMPT_TEMPLATE
+    return SQL_PROMPT_TEMPLATE
+
+
+def _extract_sql_from_response(response_text: str) -> str:
+    text = response_text.strip()
+
+    sql_fenced_blocks = re.findall(r"```sql\s*(.*?)\s*```", text, flags=re.IGNORECASE | re.DOTALL)
+    if sql_fenced_blocks:
+        return sql_fenced_blocks[-1].strip()
+
+    generic_fenced_blocks = re.findall(r"```\s*(.*?)\s*```", text, flags=re.DOTALL)
+    for block in reversed(generic_fenced_blocks):
+        candidate = block.strip()
+        if re.search(r"\b(SELECT|WITH)\b", candidate, flags=re.IGNORECASE):
+            return candidate
+
+    statements = [statement.strip() for statement in text.split(";") if statement.strip()]
+    sql_like = [
+        statement
+        for statement in statements
+        if re.search(r"\b(SELECT|WITH)\b", statement, flags=re.IGNORECASE)
+    ]
+    if sql_like:
+        return f"{sql_like[-1]};"
+
+    return text
+
+
 def generate_sql_query(question: str, schema: str, client: LLMClient) -> str:
     """Generate SQL query from a natural language question."""
-    prompt = SQL_PROMPT_TEMPLATE.format(
+    prompt = _select_sql_prompt_template().format(
         question=question,
         schema=schema,
         few_shot_block=_format_few_shot_block(SQL_FEW_SHOT_EXAMPLES),
     )
 
-    sql_query = client.generate(prompt)
+    sql_query = _extract_sql_from_response(client.generate(prompt))
 
     # Clean up the response - remove markdown code blocks and special tokens
     sql_query = sql_query.strip()

@@ -77,10 +77,13 @@ def _parse_args() -> argparse.Namespace:
         help="Path to SQLite database.",
     )
     parser.add_argument(
-        "--max-cases",
-        type=int,
+        "--cases",
+        nargs="*",
         default=None,
-        help="Evaluate at most N cases (after filtering).",
+        help=(
+            "Evaluate only selected dataset case numbers (1-based). "
+            "Supports values like: 3 7 10-15 or comma-separated 3,7,10-15."
+        ),
     )
     parser.add_argument(
         "--difficulty",
@@ -105,7 +108,43 @@ def _parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def _load_cases(dataset_path: str, difficulties: Optional[Sequence[str]]) -> List[EvalCase]:
+def _parse_case_numbers(values: Optional[Sequence[str]]) -> Optional[set[int]]:
+    if not values:
+        return None
+
+    selected: set[int] = set()
+
+    for raw_value in values:
+        for token in raw_value.split(","):
+            item = token.strip()
+            if not item:
+                continue
+
+            if "-" in item:
+                start_text, end_text = item.split("-", 1)
+                start = int(start_text.strip())
+                end = int(end_text.strip())
+                if start <= 0 or end <= 0:
+                    raise ValueError("Case numbers must be positive integers.")
+                if start > end:
+                    raise ValueError(
+                        f"Invalid case range '{item}': range start must be <= end."
+                    )
+                selected.update(range(start, end + 1))
+            else:
+                number = int(item)
+                if number <= 0:
+                    raise ValueError("Case numbers must be positive integers.")
+                selected.add(number)
+
+    return selected
+
+
+def _load_cases(
+    dataset_path: str,
+    difficulties: Optional[Sequence[str]],
+    case_numbers: Optional[set[int]] = None,
+) -> List[EvalCase]:
     with open(dataset_path, "r", encoding="utf-8") as file_handle:
         raw_data = json.load(file_handle)
 
@@ -123,6 +162,9 @@ def _load_cases(dataset_path: str, difficulties: Optional[Sequence[str]]) -> Lis
             continue
 
         if normalized_difficulties and difficulty.lower() not in normalized_difficulties:
+            continue
+
+        if case_numbers and index not in case_numbers:
             continue
 
         cases.append(
@@ -335,7 +377,6 @@ def _save_results_json(
         "config": {
             "dataset": args.dataset,
             "db_path": args.db_path,
-            "max_cases": args.max_cases,
             "difficulty": args.difficulty,
             "provider": args.provider,
             "model": model_name,
@@ -375,6 +416,11 @@ def main() -> None:
     if not os.path.exists(args.db_path):
         raise FileNotFoundError(f"Database not found: {args.db_path}")
 
+    try:
+        selected_case_numbers = _parse_case_numbers(args.cases)
+    except ValueError as parse_error:
+        raise ValueError(f"Invalid --cases value: {parse_error}") from parse_error
+
     model_name, api_key = _resolve_model_and_key(args.provider)
     client_kwargs = {
         "provider": args.provider,
@@ -386,9 +432,7 @@ def main() -> None:
 
     client = get_llm_client(**client_kwargs)
 
-    cases = _load_cases(args.dataset, args.difficulty)
-    if args.max_cases is not None:
-        cases = cases[: args.max_cases]
+    cases = _load_cases(args.dataset, args.difficulty, selected_case_numbers)
 
     if not cases:
         print("No evaluation cases matched filters.")
