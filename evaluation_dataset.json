@@ -35,7 +35,7 @@
         "difficulty": "Easy"
     },
     {
-        "question": "Jak se jmenovali svědci Jakuba Veselého, který se ženil v roce 1760?",
+        "question": "Jak se jmenovali svědci Jakuba Veselého, který se oženil v roce 1760?",
         "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'JAKUB' AND zenich_prijmeni = 'VESELY' AND rok = 1760;",
         "difficulty": "Easy"
     },
@@ -65,7 +65,7 @@
         "difficulty": "Medium"
     },
     {
-        "question": "Alžběta Malíková se narodila roku 1837 v této oblasti, jak se jmenovali její rodiče?",
+        "question": "Alžběta Malíková se narodila roku 1837 někde v této oblasti, jak se jmenovali její rodiče?",
         "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno, prijmeni FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;",
         "difficulty": "Medium"
     },
@@ -110,7 +110,7 @@
         "difficulty": "Medium"
     },
     {
-        "question": "Vypiš základní informace o narození Jana Jurdiče roku 1890.",
+        "question": "Vypiš všechny základní informace, které dokážeš zjistit o narození Jana Jurdiče roku 1890.",
         "query": "SELECT den, mesic, rok, obec, matka_jmeno, otec_jmeno FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'JURDIC' AND rok = 1890;",
         "difficulty": "Medium"
     },
@@ -150,12 +150,12 @@
         "difficulty": "Medium"
     },
     {
-        "question": "Vypiš páry (ženich a nevěsta), které měly svatbu v roce 1830 a oba pocházeli ze stejné obce.",
+        "question": "Vypiš páry (ženich a nevěsta), které měly svatbu v roce 1830 a oba pocházely ze stejné obce.",
         "query": "SELECT zenich_jmeno, zenich_prijmeni, nevesta_jmeno, nevesta_prijmeni FROM svatby WHERE rok = 1830 AND zenich_obec = nevesta_obec;",
         "difficulty": "Medium"
     },
     {
-        "question": "Vypiš manželské páry, které měly stejný věk při sňatku.",
+        "question": "Vypiš manželské páry, kde oba měly stejný věk při sňatku.",
         "query": "SELECT zenich_jmeno, zenich_prijmeni, nevesta_jmeno, nevesta_prijmeni FROM svatby WHERE zenich_vek = nevesta_vek;",
         "difficulty": "Medium"
     },
