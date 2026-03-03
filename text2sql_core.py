@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
-from typing import Iterable, List, Optional, Protocol, Sequence, Tuple
+from typing import Iterable, List, Optional, Protocol, Sequence, Tuple, TypedDict
 
 from google import genai
 from openai import OpenAI
@@ -16,6 +16,7 @@ from text2sql_config import (
     SQL_GENERATION_MODE,
     SQL_FEW_SHOT_EXAMPLES,
     SQL_PROMPT_TEMPLATE,
+    SQL_REPAIR_PROMPT_TEMPLATE,
     SQL_REASONING_PROMPT_TEMPLATE,
 )
 
@@ -25,6 +26,15 @@ class LLMClient(Protocol):
 
     def generate(self, prompt: str) -> str:
         """Generate a text response for the provided prompt."""
+
+
+class SQLExecutionOutcome(TypedDict):
+    """Structured output for SQL execution pipeline with one-time repair."""
+
+    sql_query: str
+    raw_results: str
+    error: str
+    reprompt_used: bool
 
 
 class GeminiClientAdapter:
@@ -153,6 +163,23 @@ def generate_sql_query(question: str, schema: str, client: LLMClient) -> str:
     return _extract_sql_from_response(client.generate(prompt)).strip()
 
 
+def generate_fixed_sql_query(
+    question: str,
+    schema: str,
+    failed_sql_query: str,
+    failure_reason: str,
+    client: LLMClient,
+) -> str:
+    """Generate a repaired SQL query based on a failed/empty-result attempt."""
+    repair_prompt = SQL_REPAIR_PROMPT_TEMPLATE.format(
+        question=question,
+        schema=schema,
+        failed_sql_query=failed_sql_query,
+        failure_reason=failure_reason,
+    )
+    return _extract_sql_from_response(client.generate(repair_prompt)).strip()
+
+
 def split_sql_queries(query: str) -> List[str]:
     """Split semicolon-separated SQL text into individual statements."""
     return [statement.strip() for statement in query.split(";") if statement.strip()]
@@ -167,11 +194,65 @@ def execute_sql_query(
         cursor = conn.cursor()
         cursor.execute(query)
         results = cursor.fetchall()
-        column_names = [description[0] for description in cursor.description]
+        column_names = [description[0] for description in cursor.description] if cursor.description else []
         conn.close()
         return results, column_names, None
     except Exception as exc:
         return None, None, str(exc)
+
+
+def execute_multi_sql_query(db_path: str, sql_query: str) -> Tuple[str, str, int]:
+    """Execute one or more SQL statements and return formatted text, error and row count."""
+    split_queries = split_sql_queries(sql_query)
+    if not split_queries:
+        return "", "No SQL statement found to execute.", 0
+
+    query_outputs: List[str] = []
+    total_rows = 0
+
+    for index, single_query in enumerate(split_queries, start=1):
+        results, column_names, single_error = execute_sql_query(db_path, single_query)
+        if single_error:
+            return "", f"Query {index} failed: {single_error}", 0
+
+        row_count = len(results or [])
+        total_rows += row_count
+        formatted_result = format_results(results, column_names or [])
+        query_outputs.append(f"Results {index}:\n{formatted_result}")
+
+    return "\n\n".join(query_outputs), "", total_rows
+
+
+def execute_with_single_reprompt(
+    question: str,
+    schema: str,
+    db_path: str,
+    sql_query: str,
+    client: LLMClient,
+) -> SQLExecutionOutcome:
+    """Execute SQL and if it fails/returns no rows, repair once and execute again."""
+    final_sql_query = sql_query
+    raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
+    reprompt_used = False
+
+    if error or total_rows == 0:
+        reprompt_used = True
+        failure_reason = error or "Query executed successfully but returned 0 rows."
+        final_sql_query = generate_fixed_sql_query(
+            question=question,
+            schema=schema,
+            failed_sql_query=final_sql_query,
+            failure_reason=failure_reason,
+            client=client,
+        )
+        raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
+
+    return {
+        "sql_query": final_sql_query,
+        "raw_results": raw_results,
+        "error": error,
+        "reprompt_used": reprompt_used,
+    }
 
 
 def format_results(results: Optional[Iterable[Sequence]], column_names: Sequence[str]) -> str:
