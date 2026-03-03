@@ -34,6 +34,7 @@ from text2sql_config import (
 )
 from text2sql_core import (
     execute_sql_query,
+    generate_fixed_sql_query,
     generate_sql_query,
     get_llm_client,
     split_sql_queries,
@@ -60,6 +61,7 @@ class EvalResult:
     predicted_rows: int
     duration_sec: float
     generated_sql_error: Optional[str] = None
+    reprompt_used: bool = False
 
 
 def _parse_args() -> argparse.Namespace:
@@ -289,6 +291,23 @@ def _evaluate_case(case: EvalCase, db_path: str, client, show_sql: bool) -> Eval
     generated_sql = generate_sql_query(case.question, DATABASE_SCHEMA, client)
     predicted_rows_raw, predicted_error = _run_sql_text(db_path, generated_sql)
 
+    reprompt_used = False
+    if predicted_error or not (predicted_rows_raw or []):
+        reprompt_used = True
+        failure_reason = (
+            predicted_error
+            if predicted_error
+            else "Query executed successfully but returned 0 rows."
+        )
+        generated_sql = generate_fixed_sql_query(
+            question=case.question,
+            schema=DATABASE_SCHEMA,
+            failed_sql_query=generated_sql,
+            failure_reason=failure_reason,
+            client=client,
+        )
+        predicted_rows_raw, predicted_error = _run_sql_text(db_path, generated_sql)
+
     gold_rows = _normalize_rows(gold_rows_raw or [])
     predicted_rows = _normalize_rows(predicted_rows_raw or [])
 
@@ -305,6 +324,8 @@ def _evaluate_case(case: EvalCase, db_path: str, client, show_sql: bool) -> Eval
         print("\n" + "=" * 80)
         print(f"Case #{case.index} | {case.difficulty}")
         print(f"Question: {case.question}")
+        if reprompt_used:
+            print("Auto-reprompt used: yes")
         print("Gold SQL:")
         print(case.gold_query)
         print("Generated SQL:")
@@ -321,6 +342,7 @@ def _evaluate_case(case: EvalCase, db_path: str, client, show_sql: bool) -> Eval
         predicted_rows=len(predicted_rows),
         duration_sec=duration,
         generated_sql_error=predicted_error,
+        reprompt_used=reprompt_used,
     )
 
 
@@ -398,6 +420,7 @@ def _save_results_json(
                 "predicted_rows": result.predicted_rows,
                 "duration_sec": result.duration_sec,
                 "generated_sql_error": result.generated_sql_error,
+                "reprompt_used": result.reprompt_used,
             }
             for result in results
         ],
