@@ -126,7 +126,7 @@
     },
     {
         "question": "Od kterého roku se vyskytují záznamy o narození s příjmením Zbořil? Jak se jmenovalo první takové narozené dítě?",
-        "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
+        "query": "SELECT jmeno, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
         "difficulty": "Medium"
     },
     {
@@ -170,7 +170,7 @@
         "difficulty": "Hard"
     },
     {
-        "question": "Kdo patřil mezi hospodské v 70. letech 18. století?",
+        "question": "Kdo se živil jako hospodský v 70. letech 18. století?",
         "query": "SELECT DISTINCT otec_jmeno, prijmeni from narozeni WHERE otec_povolani = 'HOSPODSKY' AND rok BETWEEN 1770 AND 1779;",
         "difficulty": "Hard"
     },
@@ -200,12 +200,12 @@
         "difficulty": "Hard"
     },
     {
-        "question": "Kdy se narodila matka Kateřiny Fialové narozené roku 1791?",
+        "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
         "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;",
         "difficulty": "Hard"
     },
     {
-        "question": "Kateřina Fialová se narodila roku 1791, kdy se narodila její matka?",
+        "question": "Kateřina Fialová se narodila roku 1791, ve který den se narodila její matka?",
         "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;",
         "difficulty": "Hard"
     },
@@ -226,26 +226,26 @@
     },
     {
         "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicove narozené roku 1846.",
-        "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846) OR matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);",
+        "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);",
         "difficulty": "Very Hard"
     },
     {
         "question": "Měla Markéta Andersicova narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
-        "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846) OR matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);",
+        "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);",
         "difficulty": "Very Hard"
     },
     {
-        "question": "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
+        "question": "Jak se jmenují oba prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
         "query": "SELECT matka_osoby.otec_jmeno AS dedecek_jmeno, matka_osoby.prijmeni AS dedecek_prijmeni, matka_osoby.matka_jmeno AS babicka_jmeno, matka_osoby.matka_prijmeni AS babicka_prijmeni FROM narozeni AS dite JOIN narozeni AS matka_osoby ON dite.matka_IDX = matka_osoby.IDX_osoby WHERE dite.jmeno = 'FRANTISEK' AND dite.prijmeni = 'ZBORIL' AND dite.rok BETWEEN 1900 AND 1999;",
         "difficulty": "Very Hard"
     },
     {
-        "question": "Jaké bylo povolání prvního syna Jakuba Slunského narozeného roku 1787?",
-        "query": "WITH OtecJakub AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JAKUB' AND prijmeni = 'SLUNSKY' AND rok = 1787 LIMIT 1), PrvniSyn AS (SELECT n.IDX_osoby, n.jmeno FROM narozeni n JOIN svatby s ON n.IDX_osoby = s.zenich_IDX WHERE n.otec_IDX = (SELECT IDX_osoby FROM OtecJakub) ORDER BY n.rok, n.mesic, n.den LIMIT 1) SELECT  ps.jmeno AS jmeno_syna, s.zenich_povolani AS povolani FROM svatby s JOIN PrvniSyn ps ON s.zenich_IDX = ps.IDX_osoby;",
+        "question": "Jaké bylo povolání prvního narozeného syna Jakuba Slunského, který se narodil roku 1787?",
+        "query": "SELECT otec_povolani FROM narozeni WHERE otec_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JAKUB' AND prijmeni = 'SLUNSKY' AND rok = 1787) ORDER BY rok ASC LIMIT 1;",
         "difficulty": "Very Hard"
     },
     {
-        "question": "Vyskytuje se v nějakém záznamu příjmení Valentin? Pokud ano, kolik je takových záznamů a z jakého roku je první z nich?",
+        "question": "Vyskytuje se někde v nějakém záznamu příjmení Valentin? Pokud ano, kolik je takových záznamů a z jakého roku je první z nich?",
         "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS prvni_rok FROM narozeni WHERE prijmeni = 'VALENTIN' OR matka_prijmeni = 'VALENTIN' OR kmotr1_prijmeni = 'VALENTIN' OR kmotr2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_svatby, MIN(rok) AS prvni_rok FROM svatby WHERE zenich_prijmeni = 'VALENTIN' OR nevesta_prijmeni = 'VALENTIN' OR svedek1_prijmeni = 'VALENTIN' OR svedek2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_umrti, MIN(rok_umrti) AS prvni_rok FROM umrti WHERE prijmeni = 'VALENTIN';",
         "difficulty": "Very Hard"
     }
