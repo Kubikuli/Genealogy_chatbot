@@ -19,13 +19,11 @@ from text2sql_config import (
     LLM_PROVIDER,
 )
 from text2sql_core import (
-    execute_sql_query,
-    format_results,
+    execute_with_single_reprompt,
     generate_natural_answer,
     generate_sql_query,
     get_db_stats,
     get_llm_client,
-    split_sql_queries,
 )
 
 QUICK_QUESTIONS = [
@@ -40,24 +38,6 @@ QUICK_QUESTIONS = [
     "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
 ]
 
-
-def _execute_multi_query(sql_query: str) -> tuple[str, str]:
-    split_queries = split_sql_queries(sql_query)
-    if not split_queries:
-        return "", "No SQL statement found to execute."
-
-    query_outputs = []
-    for index, single_query in enumerate(split_queries, start=1):
-        results, column_names, single_error = execute_sql_query(DB_PATH, single_query)
-        if single_error:
-            return "", f"Query {index} failed: {single_error}"
-
-        formatted_result = format_results(results, column_names)
-        query_outputs.append(f"Results {index}:\n{formatted_result}")
-
-    return "\n\n".join(query_outputs), ""
-
-
 def _init_session_state() -> None:
     if "messages" not in st.session_state:
         st.session_state.messages = []
@@ -67,8 +47,6 @@ def _init_session_state() -> None:
         st.session_state.current_query = None
     if "current_question" not in st.session_state:
         st.session_state.current_question = None
-    if "query_error" not in st.session_state:
-        st.session_state.query_error = None
 
 
 @st.cache_resource
@@ -142,7 +120,6 @@ def _show_about_dialog(db_stats: dict[str, int]) -> None:
 def _handle_new_question(question: str) -> None:
     st.session_state.current_question = question
     st.session_state.current_query = None
-    st.session_state.query_error = None
 
     st.session_state.messages.append({"role": "user", "content": question})
 
@@ -167,31 +144,39 @@ def _process_current_query() -> None:
     sql_query = st.session_state.current_query
 
     with st.chat_message("assistant"):
-        if st.session_state.query_error is None and "retry" not in st.session_state:
-            with st.spinner("Provádění SQL dotazu..."):
-                raw_results, error = _execute_multi_query(sql_query)
-                st.session_state.query_error = error if error else "success"
-        else:
-            raw_results, error = _execute_multi_query(sql_query)
-            st.session_state.query_error = error if error else "success"
+        with st.spinner("Provádění SQL dotazu..."):
+            client = _cached_client()
+            execution_outcome = execute_with_single_reprompt(
+                question=question,
+                schema=DATABASE_SCHEMA,
+                db_path=DB_PATH,
+                sql_query=sql_query,
+                client=client,
+            )
+
+            sql_query = execution_outcome["sql_query"]
+            raw_results = execution_outcome["raw_results"]
+            error = execution_outcome["error"]
+            reprompt_used = execution_outcome["reprompt_used"]
+
+        if reprompt_used:
+            st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
 
         if error:
             st.error(f"SQL Error: {error}")
-            st.info("Edit the query below and click 'Retry' to execute it again.")
+            with st.expander("🔍 Zobrazit SQL dotaz", expanded=True):
+                st.code(sql_query, language="sql")
 
-            with st.expander("🔍 Zobrazit/Upravit SQL dotaz", expanded=True):
-                edited_query = st.text_area(
-                    "SQL dotaz:",
-                    value=sql_query,
-                    height=400,
-                    key="edit_sql_current",
-                )
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": f"SQL dotaz se nepodařilo úspěšně vykonat: {error}",
+                    "sql_query": sql_query,
+                }
+            )
 
-                if st.button("🔄 Retry Query", key="retry_button"):
-                    st.session_state.current_query = edited_query
-                    st.session_state.query_error = None
-                    st.session_state["retry"] = True
-                    st.rerun()
+            st.session_state.current_query = None
+            st.session_state.current_question = None
         else:
             with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
                 st.code(sql_query, language="sql")
@@ -201,7 +186,6 @@ def _process_current_query() -> None:
 
             if st.session_state.generate_answers:
                 with st.spinner("Generování odpovědi..."):
-                    client = _cached_client()
                     answer = generate_natural_answer(question, raw_results, client)
                 st.markdown(answer)
             else:
@@ -221,9 +205,6 @@ def _process_current_query() -> None:
 
             st.session_state.current_query = None
             st.session_state.current_question = None
-            st.session_state.query_error = None
-            if "retry" in st.session_state:
-                del st.session_state["retry"]
 
 
 def _render_sidebar(db_stats: dict[str, int]) -> None:
