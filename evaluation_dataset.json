@@ -61,12 +61,12 @@
     },
     {
         "question": "Jak se jmenují rodiče Alžběty Malíkové, která se narodila v roce 1837?",
-        "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno, prijmeni FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;",
+        "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;",
         "difficulty": "Medium"
     },
     {
         "question": "Alžběta Malíková se narodila roku 1837 někde v této oblasti, jak se jmenovali její rodiče?",
-        "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno, prijmeni FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;",
+        "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;",
         "difficulty": "Medium"
     },
     {
