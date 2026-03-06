@@ -3,7 +3,7 @@ LLM_PROVIDER = "local"
 
 # - "sql_only": model should output SQL directly (current behavior)
 # - "reasoning": model may explain reasoning; SQL is extracted from output
-SQL_GENERATION_MODE = "reasoning"
+SQL_GENERATION_MODE = "sql_only"
 
 # API Keys - Replace with your actual API keys
 GEMINI_API_KEY = "YOUR_API_KEY_HERE"
@@ -134,14 +134,20 @@ SQL_FEW_SHOT_EXAMPLES = [
 
 NL_ANSWER_PROMPT_TEMPLATE = """
 You are a Czech genealogy expert. Answer in language based on input question. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
+Use provided Semantic rules to check for correctness of family relationships. If there is a record that is in clash with the rules, mention it and give reasons why it cant be correct. 
 
-Guidelines:
+### Guidelines
 - Answer in natural language, don't mention SQL or technical details
 - If no results found, say so politely
 - Summarize the information clearly
 - For multiple records, organize the information logically
-- Use proper Czech names and terms
-- Be concise but complete
+- Check if all the semantic rules are followed by the records.
+
+### Semantic rules
+- Mother must be younger than 63 years but older than 13 years
+- Father must be younger than 83 years but older than 14 years
+- Two siblings must be born on the same day (or 1 day apart) or more than 8 months apart
+- Death must be the last event of the person
 
 Question: {question}
 
