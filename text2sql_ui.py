@@ -9,28 +9,28 @@ import streamlit as st
 from text2sql_config import (
     DATABASE_SCHEMA,
     DB_PATH,
-    GEMINI_API_KEY,
     GEMINI_MODEL,
+    GEMINI_API_KEY,
+    GROQ_MODEL,
     LOCAL_API_KEY,
     LOCAL_BASE_URL,
     LOCAL_MODEL,
     GROQ_API_KEY,
-    GROQ_MODEL,
-    LLM_PROVIDER,
+    SQL_LLM_PROVIDER,
+    ROUTER_ANSWER_LLM_PROVIDER,
 )
 from text2sql_core import (
-    execute_with_single_reprompt,
     generate_natural_answer,
-    generate_sql_query,
     get_db_stats,
     get_llm_client,
+    run_routed_pipeline,
 )
 
 QUICK_QUESTIONS = [
     "Kolik lidí se narodilo ve Frelichově v 18. století?",
-    "Jakého povolání byt otec Marie Běhounové narozeného 1798?",
+    "Jakého povolání byl otec Marie Běhounové narozené 1798?",
     "Jaká byla nejčastější příčina úmrtí v jednotlivých stoletích?",
-    "Měla Markéta Andersicova narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+    "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
     "Kdo byli rodiče Jana Havlíčka narozeného roku 1813?",
     "Co víš o rodině Antonína Hubeného narozeného v roce 1741?",
     "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
@@ -49,18 +49,50 @@ def _init_session_state() -> None:
         st.session_state.current_question = None
 
 
+def _create_client_for_provider(provider: str, model: str, base_url: str | None = None):
+    normalized_provider = provider.strip().lower()
+    if normalized_provider == "groq":
+        return get_llm_client(provider="groq", api_key=GROQ_API_KEY, model=model)
+    if normalized_provider == "local":
+        return get_llm_client(provider="local", api_key=LOCAL_API_KEY, model=model, base_url=base_url or LOCAL_BASE_URL)
+    return get_llm_client(provider="gemini", api_key=GEMINI_API_KEY, model=model)
+
+
 @st.cache_resource
-def _cached_client():
-    provider = LLM_PROVIDER.strip().lower()
+def _cached_sql_client():
+    provider = SQL_LLM_PROVIDER.strip().lower()
     if provider == "groq":
-        return get_llm_client(provider="groq", api_key=GROQ_API_KEY, model=GROQ_MODEL)
+        return _create_client_for_provider(provider="groq", model=GROQ_MODEL)
     if provider == "local":
-        return get_llm_client(provider="local", api_key=LOCAL_API_KEY, model=LOCAL_MODEL, base_url=LOCAL_BASE_URL)
-    return get_llm_client(provider="gemini", api_key=GEMINI_API_KEY, model=GEMINI_MODEL)
+        return _create_client_for_provider(provider="local", model=LOCAL_MODEL, base_url=LOCAL_BASE_URL)
+    return _create_client_for_provider(provider="gemini", model=GEMINI_MODEL)
 
 
-def _current_llm_name() -> str:
-    provider = LLM_PROVIDER.strip().lower()
+@st.cache_resource
+def _cached_router_answer_client():
+    provider = ROUTER_ANSWER_LLM_PROVIDER.strip().lower()
+    if provider == "groq":
+        return _create_client_for_provider(provider="groq", model=GROQ_MODEL)
+    if provider == "local":
+        return _create_client_for_provider(
+            provider="local",
+            model=LOCAL_MODEL,
+            base_url=LOCAL_BASE_URL,
+        )
+    return _create_client_for_provider(provider="gemini", model=GEMINI_MODEL)
+
+
+def _current_sql_llm_name() -> str:
+    provider = SQL_LLM_PROVIDER.strip().lower()
+    if provider == "groq":
+        return f"Groq ({GROQ_MODEL})"
+    if provider == "local":
+        return f"Lokální OpenAI-compatible ({LOCAL_MODEL})"
+    return f"Google Gemini ({GEMINI_MODEL})"
+
+
+def _current_router_answer_llm_name() -> str:
+    provider = ROUTER_ANSWER_LLM_PROVIDER.strip().lower()
     if provider == "groq":
         return f"Groq ({GROQ_MODEL})"
     if provider == "local":
@@ -102,7 +134,8 @@ def _show_about_dialog(db_stats: dict[str, int]) -> None:
 - Tento chabot využívá velké jazykové model (LLM) a principu RAG.
 - Využitá data jsou získaná ze starých matričních knih a uložena v SQL databázi.
 
-- **Použitý LLM**: {_current_llm_name()}
+- **LLM pro SQL generování**: {_current_sql_llm_name()}
+- **LLM pro routing + odpovědi**: {_current_router_answer_llm_name()}
 - **Databáze**: SQLite
 - **Celkový počet záznamů**: {db_stats['total']}
   - Narození: {db_stats['narozeni']}
@@ -119,7 +152,7 @@ def _show_about_dialog(db_stats: dict[str, int]) -> None:
 
 def _handle_new_question(question: str) -> None:
     st.session_state.current_question = question
-    st.session_state.current_query = None
+    st.session_state.current_query = "pending"
 
     st.session_state.messages.append({"role": "user", "content": question})
 
@@ -127,11 +160,8 @@ def _handle_new_question(question: str) -> None:
         st.markdown(question)
 
     with st.chat_message("assistant"):
-        with st.spinner("Generování SQL dotazu..."):
-            client = _cached_client()
-            st.session_state.current_query = generate_sql_query(
-                question, DATABASE_SCHEMA, client
-            )
+        with st.spinner("Směrování dotazu na vhodného agenta..."):
+            pass
 
     st.rerun()
 
@@ -141,23 +171,30 @@ def _process_current_query() -> None:
         return
 
     question = st.session_state.current_question
-    sql_query = st.session_state.current_query
 
     with st.chat_message("assistant"):
         with st.spinner("Provádění SQL dotazu..."):
-            client = _cached_client()
-            execution_outcome = execute_with_single_reprompt(
+            sql_client = _cached_sql_client()
+            router_answer_client = _cached_router_answer_client()
+            execution_outcome = run_routed_pipeline(
                 question=question,
                 schema=DATABASE_SCHEMA,
                 db_path=DB_PATH,
-                sql_query=sql_query,
-                client=client,
+                router_client=router_answer_client,
+                sql_client=sql_client,
             )
 
             sql_query = execution_outcome["sql_query"]
             raw_results = execution_outcome["raw_results"]
             error = execution_outcome["error"]
             reprompt_used = execution_outcome["reprompt_used"]
+            agent_used = execution_outcome["agent_used"]
+            fallback_used = execution_outcome["fallback_used"]
+
+        if fallback_used:
+            st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
+
+        st.caption(f"Použitý agent: `{agent_used}`")
 
         if reprompt_used:
             st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
@@ -186,7 +223,7 @@ def _process_current_query() -> None:
 
             if st.session_state.generate_answers:
                 with st.spinner("Generování odpovědi..."):
-                    answer = generate_natural_answer(question, raw_results, client)
+                    answer = generate_natural_answer(question, raw_results, router_answer_client)
                 st.markdown(answer)
             else:
                 answer = (
@@ -200,6 +237,7 @@ def _process_current_query() -> None:
                     "content": answer,
                     "sql_query": sql_query,
                     "raw_results": raw_results,
+                    "agent_used": agent_used,
                 }
             )
 
