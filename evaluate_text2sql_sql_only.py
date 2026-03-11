@@ -18,23 +18,23 @@ import os
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from typing import Any, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Iterable, List, Optional, Sequence
 
 from text2sql_config import (
     DATABASE_SCHEMA,
     DB_PATH,
-    GEMINI_API_KEY,
     GEMINI_MODEL,
-    GROQ_API_KEY,
+    GEMINI_API_KEY,
     GROQ_MODEL,
-    LLM_PROVIDER,
+    GROQ_API_KEY,
     LOCAL_API_KEY,
     LOCAL_BASE_URL,
+    SQL_LLM_PROVIDER,
     LOCAL_MODEL,
 )
 from text2sql_core import (
+    execute_with_single_reprompt,
     execute_sql_query,
-    generate_fixed_sql_query,
     generate_sql_query,
     get_llm_client,
     split_sql_queries,
@@ -62,6 +62,10 @@ class EvalResult:
     duration_sec: float
     generated_sql_error: Optional[str] = None
     reprompt_used: bool = False
+
+
+RESOURCE_RETRY_WAIT_SECONDS = 15
+RESOURCE_RETRY_MAX_ATTEMPTS = 5
 
 
 def _parse_args() -> argparse.Namespace:
@@ -98,7 +102,7 @@ def _parse_args() -> argparse.Namespace:
     )
     parser.add_argument(
         "--provider",
-        default=LLM_PROVIDER,
+        default=SQL_LLM_PROVIDER,
         choices=["gemini", "groq", "local"],
         help="LLM provider to use.",
     )
@@ -223,6 +227,50 @@ def _run_sql_text(db_path: str, sql_text: str) -> tuple[Optional[List[tuple]], O
     return all_rows, None
 
 
+def _is_resource_exhausted_text(error_text: str) -> bool:
+    normalized = error_text.strip().lower()
+    indicators = (
+        "resource exhausted",
+        "429",
+        "too many requests",
+        "rate limit",
+        "quota",
+        "retry later",
+    )
+    return any(indicator in normalized for indicator in indicators)
+
+
+def _call_with_resource_retry(
+    operation: Callable[[], Any],
+    result_error_getter: Optional[Callable[[Any], Optional[str]]] = None,
+    wait_seconds: int = RESOURCE_RETRY_WAIT_SECONDS,
+    max_attempts: int = RESOURCE_RETRY_MAX_ATTEMPTS,
+) -> Any:
+    last_error: Optional[Exception] = None
+
+    for attempt in range(1, max_attempts + 1):
+        try:
+            result = operation()
+            if result_error_getter:
+                result_error = result_error_getter(result) or ""
+                if _is_resource_exhausted_text(result_error):
+                    if attempt == max_attempts:
+                        raise RuntimeError(result_error)
+                    sleep_for = wait_seconds if attempt == 1 else wait_seconds * 2
+                    time.sleep(sleep_for)
+                    continue
+            return result
+        except Exception as error:
+            if _is_resource_exhausted_text(str(error)) and attempt < max_attempts:
+                sleep_for = wait_seconds if attempt == 1 else wait_seconds * 2
+                time.sleep(sleep_for)
+                last_error = error
+                continue
+            raise
+
+    raise RuntimeError(str(last_error) if last_error else "Resource retry attempts exhausted")
+
+
 def _normalize_value(value: Any) -> str:
     if value is None:
         return "<NULL>"
@@ -288,25 +336,46 @@ def _evaluate_case(case: EvalCase, db_path: str, client, show_sql: bool) -> Eval
             generated_sql_error=None,
         )
 
-    generated_sql = generate_sql_query(case.question, DATABASE_SCHEMA, client)
-    predicted_rows_raw, predicted_error = _run_sql_text(db_path, generated_sql)
-
-    reprompt_used = False
-    if predicted_error or not (predicted_rows_raw or []):
-        reprompt_used = True
-        failure_reason = (
-            predicted_error
-            if predicted_error
-            else "Query executed successfully but returned 0 rows."
+    try:
+        initial_sql = _call_with_resource_retry(
+            operation=lambda: generate_sql_query(case.question, DATABASE_SCHEMA, client),
         )
-        generated_sql = generate_fixed_sql_query(
+        execution_outcome = _call_with_resource_retry(
+            operation=lambda: execute_with_single_reprompt(
+                question=case.question,
+                schema=DATABASE_SCHEMA,
+                db_path=db_path,
+                sql_query=initial_sql,
+                client=client,
+            ),
+            result_error_getter=lambda result: (
+                str(result.get("error", "")) if isinstance(result, dict) else None
+            ),
+        )
+    except Exception as llm_error:
+        duration = time.perf_counter() - started_at
+        return EvalResult(
+            index=case.index,
             question=case.question,
-            schema=DATABASE_SCHEMA,
-            failed_sql_query=generated_sql,
-            failure_reason=failure_reason,
-            client=client,
+            difficulty=case.difficulty,
+            passed=False,
+            reason=f"LLM request failed after retries: {llm_error}",
+            generated_sql="",
+            gold_rows=0,
+            predicted_rows=0,
+            duration_sec=duration,
+            generated_sql_error=str(llm_error),
+            reprompt_used=False,
         )
-        predicted_rows_raw, predicted_error = _run_sql_text(db_path, generated_sql)
+    generated_sql = execution_outcome["sql_query"]
+    predicted_error = execution_outcome["error"] or None
+    reprompt_used = execution_outcome["reprompt_used"]
+
+    predicted_rows_raw: Optional[List[tuple]] = []
+    if not predicted_error:
+        predicted_rows_raw, rerun_error = _run_sql_text(db_path, generated_sql)
+        if rerun_error:
+            predicted_error = rerun_error
 
     gold_rows = _normalize_rows(gold_rows_raw or [])
     predicted_rows = _normalize_rows(predicted_rows_raw or [])
