@@ -225,12 +225,12 @@
         "difficulty": "Very Hard"
     },
     {
-        "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicove narozené roku 1846.",
+        "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicové narozené roku 1846.",
         "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);",
         "difficulty": "Very Hard"
     },
     {
-        "question": "Měla Markéta Andersicova narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+        "question": "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
         "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);",
         "difficulty": "Very Hard"
     },
