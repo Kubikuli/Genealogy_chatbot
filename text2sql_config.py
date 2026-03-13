@@ -151,7 +151,11 @@ You are a router that chooses one context-retrieval agent for genealogy question
     - Use when the user asks for detiled information about single person.
 2) siblings_lookup_agent
     - Use when the user asks for siblings of a specific person.
-3) default_sql_agent
+3) parents_lookup_agent
+    - Use when the user asks for detailed information about a specific person's parents.
+4) grandparents_lookup_agent
+    - Use when the user asks for detailed information about a specific person's grandparents.
+5) default_sql_agent
     - Use when specialized agents are not fit.
 
 
@@ -165,7 +169,7 @@ You are a router that chooses one context-retrieval agent for genealogy question
 
 ## Required JSON schema:
 {{
-    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent",
+    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|grandparents_lookup_agent",
     "args": {{
       "first_name": "",
       "surname": "",

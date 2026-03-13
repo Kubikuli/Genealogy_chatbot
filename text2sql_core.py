@@ -438,6 +438,33 @@ def _predefined_siblings_lookup_sql(route_args: Dict[str, str], question: str) -
     )
 
 
+def _predefined_parents_lookup_sql(route_args: Dict[str, str], question: str) -> Optional[str]:
+    target_conditions = _build_arg_conditions(route_args, table_alias="cil", question=question)
+    if not target_conditions:
+        return None
+
+    return (
+        "SELECT rodic.* "
+        "FROM narozeni AS cil "
+        "JOIN narozeni AS rodic ON rodic.IDX_osoby = cil.otec_IDX OR rodic.IDX_osoby = cil.matka_IDX "
+        f"WHERE {' AND '.join(target_conditions)};"
+    )
+
+
+def _predefined_grandparents_lookup_sql(route_args: Dict[str, str], question: str) -> Optional[str]:
+    target_conditions = _build_arg_conditions(route_args, table_alias="cil", question=question)
+    if not target_conditions:
+        return None
+
+    return (
+        "SELECT DISTINCT prarodic.* "
+        "FROM narozeni AS cil "
+        "JOIN narozeni AS rodic ON rodic.IDX_osoby = cil.otec_IDX OR rodic.IDX_osoby = cil.matka_IDX "
+        "JOIN narozeni AS prarodic ON prarodic.IDX_osoby = rodic.otec_IDX OR prarodic.IDX_osoby = rodic.matka_IDX "
+        f"WHERE {' AND '.join(target_conditions)};"
+    )
+
+
 def _run_default_sql_agent(
     question: str,
     schema: str,
@@ -470,8 +497,17 @@ def run_routed_pipeline(
         predefined_sql = _predefined_person_lookup_sql(route["args"], question=question)
     elif selected_agent == "siblings_lookup_agent":
         predefined_sql = _predefined_siblings_lookup_sql(route["args"], question=question)
+    elif selected_agent == "parents_lookup_agent":
+        predefined_sql = _predefined_parents_lookup_sql(route["args"], question=question)
+    elif selected_agent == "grandparents_lookup_agent":
+        predefined_sql = _predefined_grandparents_lookup_sql(route["args"], question=question)
 
-    if selected_agent in {"person_lookup_agent", "siblings_lookup_agent"} and predefined_sql:
+    if selected_agent in {
+        "person_lookup_agent",
+        "siblings_lookup_agent",
+        "parents_lookup_agent",
+        "grandparents_lookup_agent",
+    } and predefined_sql:
         raw_results, error, _ = execute_multi_sql_query(db_path, predefined_sql)
         if not error:
             return {
