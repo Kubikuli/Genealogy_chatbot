@@ -31,6 +31,7 @@ SQL_PROMPT_TEMPLATE = """
 Transform a natural language question into an SQL query based on the given SQLite database schema.
 
 ## System prompt:
+- If the question doesn't specify different work primarily with the 'narozeni' table and prefer not to JOIN tables if not necesarry.
 - Carefully review both the question and the provided schema to ensure the query fully addresses the information requested.
 - **Use Table Aliases** to prevent ambiguity and correctly label results. For example, `SELECT n1.jmeno AS jmeno_osoby FROM narozeni n1`.
 - Reference only columns present in the schema.
@@ -143,50 +144,54 @@ Whole question with name for context:
 Fixed SQL:
 """
 
+SQL_SPECIALIZED_TEMPLATE_PROMPT = """
+You are a SQL assistant. Fill the specialized SQL template for a genealogy query.
+
+Rules:
+- Use only columns from the schema.
+- Keep SELECT/JOIN structure exactly as in the template.
+- Replace only the WHERE placeholder '__FILTERS__' with a valid SQL boolean expression.
+- Return only SQL, no markdown and no explanation.
+
+Schema:
+{schema}
+
+User question:
+{question}
+
+SQL template:
+{sql_template}
+
+Output SQL:
+"""
+
 ROUTER_PROMPT_TEMPLATE = """
 You are a router that chooses one context-retrieval agent for genealogy questions.
 
 ## Available agents:
 1) person_lookup_agent
-    - Use when the user asks for detiled information about single person.
+    - Use when the user asks for detiled information about single person (or his parents names or jobs) with specified filters.
 2) siblings_lookup_agent
-    - Use when the user asks for siblings of a specific person.
+    - Use when the user asks for siblings of a person specified with filters to find him.
 3) parents_lookup_agent
-    - Use when the user asks for detailed information about a specific person's parents.
-4) grandparents_lookup_agent
-    - Use when the user asks for detailed information about a specific person's grandparents.
+    - Use when the user asks for detailed information about a specific person's parents (birth of the parents, grandparents) or his parent's marriage.
+4) children_lookup_agent
+    - Use when the user asks for children/descendants of a specific person.
 5) default_sql_agent
     - Use when specialized agents are not fit.
 
 
 ## Rules:
 - Choose exactly one agent.
-- If you choose a specialized agent, you must extract and fill with all args you can find in the question (arguments being mostly names, places and dates).
-- Fill all the arguments you can from the question, you dont have to include arguments you didnt fill but at least one argument should always be filled.
-- The arguments in JSON have to be in base form (1. pád jednotného čísla)
 - If confidence is low choose default_sql_agent.
 - Return ONLY valid JSON following the schema, no markdown, no code blocks.
 
 ## Required JSON schema:
-{{
-    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|grandparents_lookup_agent",
-    "args": {{
-      "first_name": "",
-      "surname": "",
-      "birth_year": "",
-      "birth_month": "",
-      "birth_day": "",
-      "place": "",
-      "father_first_name": "",
-      "father_profession": "",
-      "mother_first_name": "",
-      "mother_surname": "",
-      "godfather1_first_name": "",
-      "godfather1_surname": "",
-      "godfather2_first_name": "",
-      "godfather2_surname": "",
-    }}
-}}
+{
+    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|children_lookup_agent"
+    "confidence_score": [0-1 float representing confidence in the choice, where 1 is very confident],
+    "reasoning": "Your reasoning behind the chosen agent.",
+}
 
 Question: {question}
 """

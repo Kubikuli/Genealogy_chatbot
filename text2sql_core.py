@@ -6,10 +6,7 @@ from __future__ import annotations
 
 import re
 import sqlite3
-import unicodedata
 import json
-from urllib.parse import urlencode
-from urllib.request import urlopen
 from typing import Dict, Iterable, List, Optional, Protocol, Sequence, Tuple, TypedDict
 
 from google import genai
@@ -25,8 +22,8 @@ from text2sql_config import (
     SQL_PROMPT_TEMPLATE,
     SQL_REPAIR_PROMPT_TEMPLATE,
     SQL_REASONING_PROMPT_TEMPLATE,
+    SQL_SPECIALIZED_TEMPLATE_PROMPT,
     SQL_SURNAME_FIX_PROMPT_TEMPLATE,
-    SURNAME_TRANSFORM_PROMPT_TEMPLATE,
 )
 
 
@@ -113,42 +110,33 @@ class LocalVLLMClientAdapter:
         return (response.choices[0].message.content or "").strip()
 
 
-TEXT_ARG_TO_COLUMN = {
-    "first_name": "jmeno",
-    "surname": "prijmeni",
-    "place": "obec",
-    "father_first_name": "otec_jmeno",
-    "father_profession": "otec_povolani",
-    "mother_first_name": "matka_jmeno",
-    "mother_surname": "matka_prijmeni",
-    "godfather1_first_name": "kmotr1_jmeno",
-    "godfather1_surname": "kmotr1_prijmeni",
-    "godfather2_first_name": "kmotr2_jmeno",
-    "godfather2_surname": "kmotr2_prijmeni",
+SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
+    "person_lookup_agent": (
+        "SELECT * "
+        "FROM narozeni AS cil "
+        "WHERE __FILTERS__;"
+    ),
+    "siblings_lookup_agent": (
+        "SELECT sourozenec.* "
+        "FROM narozeni AS cil "
+        "JOIN narozeni AS sourozenec ON sourozenec.IDX_osoby != cil.IDX_osoby "
+        "AND ((cil.otec_IDX IS NOT NULL AND sourozenec.otec_IDX = cil.otec_IDX) "
+        "OR (cil.matka_IDX IS NOT NULL AND sourozenec.matka_IDX = cil.matka_IDX)) "
+        "WHERE __FILTERS__;"
+    ),
+    "parents_lookup_agent": (
+        "SELECT rodic.* "
+        "FROM narozeni AS cil "
+        "JOIN narozeni AS rodic ON rodic.IDX_osoby = cil.otec_IDX OR rodic.IDX_osoby = cil.matka_IDX "
+        "WHERE __FILTERS__;"
+    ),
+    "children_lookup_agent": (
+        "SELECT dite.* "
+        "FROM narozeni AS cil "
+        "JOIN narozeni AS dite ON dite.otec_IDX = cil.IDX_osoby OR dite.matka_IDX = cil.IDX_osoby "
+        "WHERE __FILTERS__;"
+    ),
 }
-
-INT_ARG_TO_COLUMN = {
-    "birth_year": "rok",
-    "birth_month": "mesic",
-    "birth_day": "den",
-}
-
-NAME_COLUMNS = {
-    "jmeno",
-    "otec_jmeno",
-    "otec_povolani",
-    "matka_jmeno",
-    "kmotr1_jmeno",
-    "kmotr2_jmeno",
-}
-
-SURNAME_COLUMNS = {
-    "prijmeni",
-    "matka_prijmeni",
-    "kmotr1_prijmeni",
-    "kmotr2_prijmeni",
-}
-
 
 def get_llm_client(
     provider: str,
@@ -206,187 +194,84 @@ def _extract_json_from_response(response_text: str) -> str:
     return text
 
 
-def _remove_diacritics(value: str) -> str:
-    normalized = unicodedata.normalize("NFD", value)
-    return "".join(char for char in normalized if unicodedata.category(char) != "Mn")
-
-
-def _normalize_to_db_token(value: str) -> str:
-    return _remove_diacritics(value).upper().strip()
-
-
-MORPHODITA_TAG_URL = "https://lindat.mff.cuni.cz/services/morphodita/api/tag"
-MORPHODITA_TIMEOUT_SECONDS = 3.0
-_MORPHODITA_LEMMA_CACHE: Dict[str, str] = {}
-_GEMINI_SURNAME_CACHE: Dict[str, str] = {}
-_GEMINI_CLIENT: Optional[LLMClient] = None
-
-
-def _extract_primary_lemma(lemma: str) -> str:
-    cleaned = lemma.split("_", 1)[0].strip()
-    return cleaned
-
-
-def _transform_surname_with_gemini(value: str, question: str = "") -> str:
-    cleaned = value.strip()
-    if not cleaned:
-        return ""
-
-    cached = _GEMINI_SURNAME_CACHE.get(cleaned)
-    if cached is not None:
-        return cached
-
-    transformed = cleaned
-    try:
-        global _GEMINI_CLIENT
-        if _GEMINI_CLIENT is None:
-            _GEMINI_CLIENT = get_llm_client(
-                provider="gemini",
-                api_key=GEMINI_API_KEY,
-                model=GEMINI_MODEL,
-            )
-
-        prompt = SURNAME_TRANSFORM_PROMPT_TEMPLATE.format(
-            question=question,
-            surname=cleaned,
-        )
-        transformed = _GEMINI_CLIENT.generate(prompt).strip() or cleaned
-    except Exception:
-        transformed = cleaned
-
-    _GEMINI_SURNAME_CACHE[cleaned] = transformed
-    return transformed
-
-
-def _lemmatize_with_morphodita(value: str) -> str:
-    cleaned_value = value.strip()
-    if not cleaned_value:
-        return ""
-
-    cached = _MORPHODITA_LEMMA_CACHE.get(cleaned_value)
-    if cached is not None:
-        return cached
-
-    query = urlencode(
-        {
-            "data": cleaned_value,
-            "output": "json",
-            "model": "czech",
-            "input": "untokenized",
-            "convert_tagset": "strip_lemma_id",
-        }
-    )
-    request_url = f"{MORPHODITA_TAG_URL}?{query}"
-
-    lemma = cleaned_value
-    try:
-        with urlopen(request_url, timeout=MORPHODITA_TIMEOUT_SECONDS) as response:
-            payload = json.loads(response.read().decode("utf-8"))
-        result = payload.get("result")
-        if isinstance(result, list):
-            lemmas: List[str] = []
-            for sentence in result:
-                if not isinstance(sentence, list):
-                    continue
-                for token_info in sentence:
-                    if not isinstance(token_info, dict):
-                        continue
-                    raw_lemma = str(token_info.get("lemma", "")).strip()
-                    if raw_lemma:
-                        lemmas.append(_extract_primary_lemma(raw_lemma))
-            if lemmas:
-                lemma = " ".join(lemmas)
-    except Exception:
-        lemma = cleaned_value
-
-    _MORPHODITA_LEMMA_CACHE[cleaned_value] = lemma
-    return lemma
-
-
-def _to_czech_male_surname(value: str) -> str:
-    surname = value.strip()
-    if not surname:
-        return surname
-
-    lowered = surname.lower()
-    if lowered.endswith(("ová", "ova")):
-        return surname[:-3]
-    if lowered.endswith("á"):
-        return surname[:-1] + "ý"
-    return surname
-
-
-def _normalize_name_or_surname(value: str, is_surname: bool, question: str = "") -> str:
-    if is_surname:
-        transformed = _transform_surname_with_gemini(value, question=question)
-        male_form = _to_czech_male_surname(transformed)
-        return _normalize_to_db_token(male_form)
-
-    lemmatized = _lemmatize_with_morphodita(value)
-    return _normalize_to_db_token(lemmatized)
-
-
-def _parse_int(value: str) -> Optional[int]:
-    try:
-        return int(value)
-    except (TypeError, ValueError):
-        return None
-
-
-def _escape_sql_literal(value: str) -> str:
-    return value.replace("'", "''")
-
-
-def _build_text_condition(
-    table_alias: str,
-    column_name: str,
-    cleaned_value: str,
-    question: str = "",
+def _generate_specialized_sql_from_template(
+    question: str,
+    schema: str,
+    sql_template: str,
+    client: LLMClient,
 ) -> str:
-    if column_name in NAME_COLUMNS:
-        normalized_value = _escape_sql_literal(
-            _normalize_name_or_surname(cleaned_value, is_surname=False)
+    prompt = SQL_SPECIALIZED_TEMPLATE_PROMPT.format(
+        schema=schema,
+        question=question,
+        sql_template=sql_template,
+    )
+    generated = _extract_sql_from_response(client.generate(prompt)).strip()
+    if not generated:
+        return sql_template.replace("__FILTERS__", "1 = 0")
+
+    if re.search(r"\bselect\b", generated, flags=re.IGNORECASE):
+        sql = generated
+    else:
+        filters = generated.rstrip(";").strip() or "1 = 0"
+        sql = sql_template.replace("__FILTERS__", filters)
+
+    return sql if sql.endswith(";") else f"{sql};"
+
+
+def _run_specialized_sql_agent(
+    agent_name: str,
+    question: str,
+    schema: str,
+    db_path: str,
+    sql_client: LLMClient,
+) -> SQLExecutionOutcome:
+    sql_template = SPECIALIZED_SQL_TEMPLATES[agent_name]
+    final_sql_query = _generate_specialized_sql_from_template(
+        question=question,
+        schema=schema,
+        sql_template=sql_template,
+        client=sql_client,
+    )
+
+    raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
+    reprompt_used = False
+
+    if not error and total_rows == 0:
+        reprompt_used = True
+        retried_sql = generate_surname_fixed_sql_query(
+            question=question,
+            sql_query=final_sql_query,
         )
-        return f"{table_alias}.{column_name} = '{normalized_value}'"
-    if column_name in SURNAME_COLUMNS:
-        normalized_value = _escape_sql_literal(
-            _normalize_name_or_surname(cleaned_value, is_surname=True, question=question)
-        )
-        return f"{table_alias}.{column_name} LIKE '{normalized_value}%'"
+        if retried_sql != final_sql_query:
+            final_sql_query = retried_sql
+            raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
 
-    normalized_value = _escape_sql_literal(_normalize_to_db_token(cleaned_value))
-    return f"{table_alias}.{column_name} = '{normalized_value}'"
+    return {
+        "sql_query": final_sql_query,
+        "raw_results": raw_results,
+        "error": error,
+        "reprompt_used": reprompt_used,
+    }
 
 
-def _build_arg_conditions(
-    route_args: Dict[str, str], table_alias: str, question: str = ""
-) -> Optional[List[str]]:
-    conditions: List[str] = []
-
-    for arg_name, column_name in TEXT_ARG_TO_COLUMN.items():
-        raw_value = route_args.get(arg_name)
-        if raw_value is None:
-            continue
-        cleaned_value = str(raw_value).strip()
-        if not cleaned_value:
-            continue
-        conditions.append(
-            _build_text_condition(table_alias, column_name, cleaned_value, question=question)
-        )
-
-    for arg_name, column_name in INT_ARG_TO_COLUMN.items():
-        raw_value = route_args.get(arg_name)
-        if raw_value is None:
-            continue
-        cleaned_value = str(raw_value).strip()
-        if not cleaned_value:
-            continue
-        numeric_value = _parse_int(cleaned_value)
-        if numeric_value is None:
-            return None
-        conditions.append(f"{table_alias}.{column_name} = {numeric_value}")
-
-    return conditions
+def run_specialized_sql_agent(
+    agent_name: str,
+    question: str,
+    schema: str,
+    db_path: str,
+    sql_client: LLMClient,
+) -> SQLExecutionOutcome:
+    """Run one specialized agent directly, without routing."""
+    normalized_agent = agent_name.strip().lower()
+    if normalized_agent not in SPECIALIZED_SQL_TEMPLATES:
+        raise ValueError(f"Unsupported specialized agent: {agent_name}")
+    return _run_specialized_sql_agent(
+        agent_name=normalized_agent,
+        question=question,
+        schema=schema,
+        db_path=db_path,
+        sql_client=sql_client,
+    )
 
 
 def _route_question_to_agent(question: str, client: LLMClient) -> AgentRouteDecision:
@@ -402,67 +287,15 @@ def _route_question_to_agent(question: str, client: LLMClient) -> AgentRouteDeci
         }
 
     agent = str(parsed.get("agent", "default_sql_agent")).strip() or "default_sql_agent"
-    raw_args = parsed.get("args", {})
-    args: Dict[str, str]
-    if isinstance(raw_args, dict):
-        args = {str(key): str(value) for key, value in raw_args.items() if value is not None}
-    else:
-        args = {}
-
     return {
         "agent": agent,
-        "args": args,
+        "args": {},
     }
 
 
-def _predefined_person_lookup_sql(route_args: Dict[str, str], question: str) -> Optional[str]:
-    target_conditions = _build_arg_conditions(route_args, table_alias="n", question=question)
-    if not target_conditions:
-        return None
-
-    return "SELECT * FROM narozeni AS n WHERE " + " AND ".join(target_conditions) + ";"
-
-
-def _predefined_siblings_lookup_sql(route_args: Dict[str, str], question: str) -> Optional[str]:
-    target_conditions = _build_arg_conditions(route_args, table_alias="cil", question=question)
-    if not target_conditions:
-        return None
-
-    return (
-        "SELECT sourozenec.* "
-        "FROM narozeni AS cil "
-        "JOIN narozeni AS sourozenec ON sourozenec.IDX_osoby != cil.IDX_osoby "
-        "AND ((cil.otec_IDX IS NOT NULL AND sourozenec.otec_IDX = cil.otec_IDX) "
-        "OR (cil.matka_IDX IS NOT NULL AND sourozenec.matka_IDX = cil.matka_IDX)) "
-        f"WHERE {' AND '.join(target_conditions)};"
-    )
-
-
-def _predefined_parents_lookup_sql(route_args: Dict[str, str], question: str) -> Optional[str]:
-    target_conditions = _build_arg_conditions(route_args, table_alias="cil", question=question)
-    if not target_conditions:
-        return None
-
-    return (
-        "SELECT rodic.* "
-        "FROM narozeni AS cil "
-        "JOIN narozeni AS rodic ON rodic.IDX_osoby = cil.otec_IDX OR rodic.IDX_osoby = cil.matka_IDX "
-        f"WHERE {' AND '.join(target_conditions)};"
-    )
-
-
-def _predefined_grandparents_lookup_sql(route_args: Dict[str, str], question: str) -> Optional[str]:
-    target_conditions = _build_arg_conditions(route_args, table_alias="cil", question=question)
-    if not target_conditions:
-        return None
-
-    return (
-        "SELECT DISTINCT prarodic.* "
-        "FROM narozeni AS cil "
-        "JOIN narozeni AS rodic ON rodic.IDX_osoby = cil.otec_IDX OR rodic.IDX_osoby = cil.matka_IDX "
-        "JOIN narozeni AS prarodic ON prarodic.IDX_osoby = rodic.otec_IDX OR prarodic.IDX_osoby = rodic.matka_IDX "
-        f"WHERE {' AND '.join(target_conditions)};"
-    )
+def route_question_to_agent(question: str, client: LLMClient) -> AgentRouteDecision:
+    """Return the router's agent decision for the given question."""
+    return _route_question_to_agent(question=question, client=client)
 
 
 def _run_default_sql_agent(
@@ -492,31 +325,22 @@ def run_routed_pipeline(
     route = _route_question_to_agent(question=question, client=router_client)
     selected_agent = route["agent"].strip().lower()
 
-    predefined_sql: Optional[str] = None
-    if selected_agent == "person_lookup_agent":
-        predefined_sql = _predefined_person_lookup_sql(route["args"], question=question)
-    elif selected_agent == "siblings_lookup_agent":
-        predefined_sql = _predefined_siblings_lookup_sql(route["args"], question=question)
-    elif selected_agent == "parents_lookup_agent":
-        predefined_sql = _predefined_parents_lookup_sql(route["args"], question=question)
-    elif selected_agent == "grandparents_lookup_agent":
-        predefined_sql = _predefined_grandparents_lookup_sql(route["args"], question=question)
-
-    if selected_agent in {
-        "person_lookup_agent",
-        "siblings_lookup_agent",
-        "parents_lookup_agent",
-        "grandparents_lookup_agent",
-    } and predefined_sql:
-        raw_results, error, _ = execute_multi_sql_query(db_path, predefined_sql)
-        if not error:
+    if selected_agent in SPECIALIZED_SQL_TEMPLATES:
+        specialized_outcome = _run_specialized_sql_agent(
+            agent_name=selected_agent,
+            question=question,
+            schema=schema,
+            db_path=db_path,
+            sql_client=sql_client,
+        )
+        if not specialized_outcome["error"]:
             return {
                 "agent_used": selected_agent,
                 "fallback_used": False,
-                "sql_query": predefined_sql,
-                "raw_results": raw_results,
+                "sql_query": specialized_outcome["sql_query"],
+                "raw_results": specialized_outcome["raw_results"],
                 "error": "",
-                "reprompt_used": False,
+                "reprompt_used": specialized_outcome["reprompt_used"],
             }
 
     default_outcome = _run_default_sql_agent(
