@@ -1,0 +1,54 @@
+[
+  {
+    "question": "Kolik lidí zemřelo na psotník?",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1802?",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Jak se jmenují rodiče Alžběty Malíkové, která se narodila v roce 1837?",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Vypiš všechny základní informace, které dokážeš zjistit o narození Jana Jurdiče roku 1890.",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Znáš někoho kdo se jmenoval Simon Hubený? Jak se jmenovala jeho matka. Vím že jeho otec byl sedlákem a Simon se narodil před rokem 1830.",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Měla Markéta Šalamounová narozená v roce 1741 nějaké potomky a případně jak se jmenovali?",
+    "expected_agent": "children_lookup_agent"
+  },
+  {
+    "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
+    "question": "Najdi datumy záznamů o svatbě a pohřbu Jiřího Hrdličky narozeného 1833.",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicové narozené roku 1846.",
+    "expected_agent": "siblings_lookup_agent"
+  },
+  {
+    "question": "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+    "expected_agent": "siblings_lookup_agent"
+  },
+  {
+    "question": "Jak se jmenují oba prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
+    "question": "Jaké bylo povolání prvního narozeného syna Jakuba Slunského, který se narodil roku 1787?",
+    "expected_agent": "default_sql_agent"
+  }
+]

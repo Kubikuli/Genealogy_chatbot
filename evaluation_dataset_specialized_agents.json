@@ -1,0 +1,82 @@
+[
+  {
+    "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1802?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
+  },
+  {
+    "question": "ČÍm se živil otec Jana Příhody narozený r. 1802?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
+  },
+  {
+    "question": "Jak se jmenují rodiče Alžběty Malíkové, která se narodila v roce 1837?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;"
+  },
+  {
+    "question": "Alžběta Malíková se narodila roku 1837 někde v této oblasti, jak se jmenovali její rodiče?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;"
+  },
+  {
+    "question": "Zobraz jméno matky a otce dítěte narozeného 5. 5. 1858.",
+    "agent": "person_lookup_agent",
+    "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno, prijmeni FROM narozeni WHERE den = 5 AND mesic = 5 AND rok = 1858;"
+  },
+  {
+    "question": "Vypiš všechny základní informace, které dokážeš zjistit o narození Jana Jurdiče roku 1890.",
+    "agent": "person_lookup_agent",
+    "query": "SELECT den, mesic, rok, obec, matka_jmeno, otec_jmeno FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'JURDIC' AND rok = 1890;"
+  },
+  {
+    "question": "Znáš někoho kdo se jmenoval Simon Hubený? Jak se jmenovala jeho matka. Vím že jeho otec byl sedlákem a Simon se narodil před rokem 1830.",
+    "agent": "person_lookup_agent",
+    "query": "SELECT matka_jmeno, matka_prijmeni FROM narozeni WHERE jmeno = 'SIMON' AND prijmeni = 'HUBENY' AND rok < 1830 AND otec_povolani = 'SEDLAK';"
+  },
+  {
+    "question": "Je nějaký dochovaný záznam o svatbě a pohřbu Jiřího Hrdličky narozeného 1833? Z jakých dnů jsou tyto záznamy?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT s.den, s.mesic, s.rok FROM svatby AS s WHERE s.zenich_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833) UNION ALL SELECT u.den, u.mesic, u.rok_umrti FROM umrti AS u WHERE u.IDX_osoby = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833);"
+  },
+  {
+    "question": "Najdi datumy záznamů o svatbě a pohřbu Jiřího Hrdličky narozeného 1833.",
+    "agent": "person_lookup_agent",
+    "query": "SELECT s.den, s.mesic, s.rok FROM svatby AS s WHERE s.zenich_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833) UNION ALL SELECT u.den, u.mesic, u.rok_umrti FROM umrti AS u WHERE u.IDX_osoby = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833);"
+  },
+  {
+    "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicové narozené roku 1846.",
+    "agent": "siblings_lookup_agent",
+    "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);"
+  },
+  {
+    "question": "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+    "agent": "siblings_lookup_agent",
+    "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);"
+  },
+  {
+    "question": "Jak se jmenují oba prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
+    "agent": "parents_lookup_agent",
+    "query": "SELECT matka_osoby.otec_jmeno AS dedecek_jmeno, matka_osoby.prijmeni AS dedecek_prijmeni, matka_osoby.matka_jmeno AS babicka_jmeno, matka_osoby.matka_prijmeni AS babicka_prijmeni FROM narozeni AS dite JOIN narozeni AS matka_osoby ON dite.matka_IDX = matka_osoby.IDX_osoby WHERE dite.jmeno = 'FRANTISEK' AND dite.prijmeni = 'ZBORIL' AND dite.rok BETWEEN 1900 AND 1999;"
+  },
+  {
+    "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
+    "agent": "parents_lookup_agent",
+    "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;"
+  },
+  {
+    "question": "Kateřina Fialová se narodila roku 1791, ve který den se narodila její matka?",
+    "agent": "parents_lookup_agent",
+    "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;"
+  },
+  {
+    "question": "Měla Markéta Šalamounová narozená v roce 1741 nějaké potomky a případně jak se jmenovali?",
+    "agent": "children_lookup_agent",
+    "query": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1741);"
+  },
+  {
+    "question": "Jak se jmenovali všichni potomci Markéty Šalamounové, která se narodila v roce 1741?",
+    "agent": "children_lookup_agent",
+    "query": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1741);"
+  }
+]

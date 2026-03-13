@@ -1,0 +1,197 @@
+[
+    {
+        "question": "Kolik lidí zemřelo na psotník?",
+        "query": "SELECT COUNT(*) as pocet FROM umrti WHERE pricina_umrti = 'PSOTNIK';",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Kolik je záznamů o úmrtí na sněť?",
+        "query": "SELECT COUNT(*) as pocet FROM umrti WHERE pricina_umrti = 'SNET';",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Kolik svateb se konalo v obci Dobré Pole v 19. století?",
+        "query": "SELECT COUNT(*) FROM svatby WHERE farnost = 'DOBRE POLE' AND rok BETWEEN 1801 AND 1900;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Kolik manželství bylo uzavřeno během 18. století v obci Nový Přerov?",
+        "query": "SELECT COUNT(*) FROM svatby WHERE farnost = 'NOVY PREROV' AND rok BETWEEN 1701 AND 1800;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Kteří lidé zemřeli ve stejném roce, ve kterém se narodili?",
+        "query": "SELECT jmeno, prijmeni FROM umrti WHERE rok_umrti = rok_narozeni;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Jak se jmenovali svědci Jakuba Veselého, který se oženil v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'JAKUB' AND zenich_prijmeni = 'VESELY' AND rok = 1760;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Kdo šel za svědky na svatbě Jakuba Veselého v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'JAKUB' AND zenich_prijmeni = 'VESELY' AND rok = 1760;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Najdi všechny svatby, které se konaly v listopadu roku 1845.",
+        "query": "SELECT * FROM svatby WHERE mesic = 11 AND rok = 1845;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Kolik svateb se konalo v listopadu roku 1845?",
+        "query": "SELECT COUNT(*) FROM svatby WHERE mesic = 11 AND rok = 1845;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Z jakého roku je nejstarší záznam o narození, který máš k dispozici?",
+        "query": "SELECT MIN(rok) FROM narozeni;",
+        "difficulty": "Easy"
+    },
+    {
+        "question": "Seznam všech dětí narozených v lednu v roce 1820 v obci Frelichov.",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE rok = 1820 AND mesic = 1 AND obec = 'FRELICHOV';",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jaký byl nejčastější věk úmrtí (v letech) v obci Nový Přerov?",
+        "query": "SELECT vek_roky, COUNT(*) FROM umrti WHERE obec = 'NOVY PREROV' GROUP BY vek_roky ORDER BY COUNT(*) DESC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jaký byl průměrný věk dožití obyvatel FRELICHOVA v 19. století pokud nepočítáme úmrtí novorozenců?",
+        "query": "SELECT AVG(vek_roky) FROM umrti WHERE obec = 'FRELICHOV' AND vek_roky > 0 AND rok_umrti BETWEEN 1800 AND 1899;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Uveď jména dětí, jejichž kmotrem byl někdo s příjmením Glatzl.",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE kmotr1_prijmeni = 'GLATZL' OR kmotr2_prijmeni = 'GLATZL';",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Vyjmenuj jména všech dětí, jejichž kmotrem byl člen rodu Glatzlů.",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE kmotr1_prijmeni = 'GLATZL' OR kmotr2_prijmeni = 'GLATZL';",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jaký byl průměrný věk ženichů při svatbě ve farnosti Dobré Pole.",
+        "query": "SELECT AVG(zenich_vek) FROM svatby WHERE farnost = 'DOBRE POLE';",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Průměrně jakého věku byly nevěsty na svatbách v Dobrém Poli?",
+        "query": "SELECT AVG(nevesta_vek) FROM svatby WHERE farnost = 'DOBRE POLE';",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Odkud pochází manželka Josefa Mayera s kterou se oženil roku 1814?",
+        "query": "SELECT nevesta_obec FROM svatby WHERE zenich_jmeno = 'JOSEF' AND zenich_prijmeni = 'MAYER' AND rok = 1814;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jaká byla nejčastější příčina úmrtí v první půlce 19. století?",
+        "query": "SELECT pricina_umrti FROM umrti WHERE pricina_umrti IS NOT NULL AND rok_umrti BETWEEN 1801 AND 1850 GROUP BY pricina_umrti ORDER BY COUNT(*) DESC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Kdy se vyskytuje první záznam o příjmení Zbořil a jak se tento člověk jmenuje celým jménem?",
+        "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Od kterého roku se vyskytují záznamy o narození s příjmením Zbořil? Jak se jmenovalo první takové narozené dítě?",
+        "query": "SELECT jmeno, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Kolika let se nejvíce dožil člověk z obce Frelichov? A jaké bylo jeho jméno?",
+        "query": "SELECT jmeno, prijmeni, vek_roky FROM umrti WHERE obec = 'FRELICHOV' ORDER BY vek_roky DESC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jak se jmenoval člověk s historicky nejvyšším zaznamenaným věkem při úmrtí v obci Frelichov? Kolika let se dožil?",
+        "query": "SELECT jmeno, prijmeni, vek_roky FROM umrti WHERE obec = 'FRELICHOV' ORDER BY vek_roky DESC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jaký je nejdelší evidovaný věk dožití v obci Nový Přerov? A jak se tento člověk jmenoval?",
+        "query": "SELECT jmeno, prijmeni, vek_roky FROM umrti WHERE obec = 'NOVY PREROV' ORDER BY vek_roky DESC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Vypiš páry (ženich a nevěsta), které měly svatbu v roce 1830 a oba pocházely ze stejné obce.",
+        "query": "SELECT zenich_jmeno, zenich_prijmeni, nevesta_jmeno, nevesta_prijmeni FROM svatby WHERE rok = 1830 AND zenich_obec = nevesta_obec;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Vypiš manželské páry, kde oba měly stejný věk při sňatku.",
+        "query": "SELECT zenich_jmeno, zenich_prijmeni, nevesta_jmeno, nevesta_prijmeni FROM svatby WHERE zenich_vek = nevesta_vek;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
+        "query": "SELECT obec, rok FROM narozeni WHERE prijmeni = 'PROCHAZKA' ORDER BY rok ASC LIMIT 1;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "V kolika letech zemřela Uršula Spálená narozená roku 1623?",
+        "query": "SELECT vek_roky FROM umrti WHERE jmeno = 'URSULA' AND prijmeni = 'SPALENA' AND rok_narozeni = 1623;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "V kterém roce zemřel Matěj Taušič narozený 1664?",
+        "query": "SELECT rok_umrti FROM umrti WHERE jmeno = 'MATEJ' AND prijmeni = 'TAUSIC' AND rok_narozeni = 1664;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jaké bylo nejčastější povolání V 18.století v Novém Přerově?",
+        "query": "SELECT otec_povolani, COUNT(*) FROM narozeni WHERE rok BETWEEN 1701 AND 1800 AND obec = 'NOVY PREROV' AND otec_povolani IS NOT NULL GROUP BY otec_povolani ORDER BY COUNT(*) DESC LIMIT 1;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Jaká povolání vykonávali muži z rodiny Orbesů?",
+        "query": "SELECT DISTINCT otec_povolani FROM narozeni WHERE prijmeni = 'ORBES' AND otec_povolani IS NOT NULL;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Jaký byl nejčastější věk úmrtí (v letech) v obci Nový Přerov, pokud nepočítáme úmrtí novorozenců?",
+        "query": "SELECT vek_roky, COUNT(*) FROM umrti WHERE obec = 'NOVY PREROV' AND vek_roky > 0 GROUP BY vek_roky ORDER BY COUNT(*) DESC LIMIT 1;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Kdo se živil jako hospodský v 70. letech 18. století?",
+        "query": "SELECT DISTINCT otec_jmeno, prijmeni from narozeni WHERE otec_povolani = 'HOSPODSKY' AND rok BETWEEN 1770 AND 1779;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "V jakých měsících typicky probíhalo nejvíce svateb v každém století?",
+        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Pro každé století, uveď ve kterém měsíci probíhalo nejvíce svateb.",
+        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Narodil se někdy na území někdo s příjmením Zelinka? Pokud ano, kolik takových osob bylo a kdy byl zaznamenán první člověk s takovým jménem.",
+        "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS první_rok FROM narozeni WHERE prijmeni = 'ZELINKA';",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Vyskytla se na tomto území nějaká epidemie? Pokud ano, epideie jaké nemoci to byla a v jakém roce/letech se to stalo?",
+        "query": "SELECT rok_umrti, pricina_umrti, COUNT(*) AS pocet FROM umrti WHERE pricina_umrti IS NOT NULL GROUP BY rok_umrti, pricina_umrti HAVING COUNT(*) > 10 ORDER BY pocet DESC, rok_umrti ASC;",
+        "difficulty": "Very Hard"
+    },
+    {
+        "question": "Jaké bylo povolání prvního narozeného syna Jakuba Slunského, který se narodil roku 1787?",
+        "query": "SELECT otec_povolani FROM narozeni WHERE otec_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JAKUB' AND prijmeni = 'SLUNSKY' AND rok = 1787) ORDER BY rok ASC LIMIT 1;",
+        "difficulty": "Very Hard"
+    },
+    {
+        "question": "Vyskytuje se někde v nějakém záznamu příjmení Valentin? Pokud ano, kolik je takových záznamů a z jakého roku je první z nich?",
+        "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS prvni_rok FROM narozeni WHERE prijmeni = 'VALENTIN' OR matka_prijmeni = 'VALENTIN' OR kmotr1_prijmeni = 'VALENTIN' OR kmotr2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_svatby, MIN(rok) AS prvni_rok FROM svatby WHERE zenich_prijmeni = 'VALENTIN' OR nevesta_prijmeni = 'VALENTIN' OR svedek1_prijmeni = 'VALENTIN' OR svedek2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_umrti, MIN(rok_umrti) AS prvni_rok FROM umrti WHERE prijmeni = 'VALENTIN';",
+        "difficulty": "Very Hard"
+    }
+]

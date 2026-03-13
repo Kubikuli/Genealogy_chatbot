@@ -1,0 +1,202 @@
+[
+    {
+        "question": "Kolik lidí zemřelo na psotník?",
+        "query": "SELECT COUNT(*) as pocet FROM umrti WHERE pricina_umrti = 'PSOTNIK';"
+    },
+    {
+        "question": "Kolik je záznamů o úmrtí na sněť?",
+        "query": "SELECT COUNT(*) as pocet FROM umrti WHERE pricina_umrti = 'SNET';"
+    },
+    {
+        "question": "Kolik svateb se konalo v obci Dobré Pole v 19. století?",
+        "query": "SELECT COUNT(*) FROM svatby WHERE farnost = 'DOBRE POLE' AND rok BETWEEN 1801 AND 1900;"
+    },
+    {
+        "question": "Kolik manželství bylo uzavřeno během 18. století v obci Nový Přerov?",
+        "query": "SELECT COUNT(*) FROM svatby WHERE farnost = 'NOVY PREROV' AND rok BETWEEN 1701 AND 1800;"
+    },
+    {
+        "question": "Kteří lidé zemřeli ve stejném roce, ve kterém se narodili?",
+        "query": "SELECT jmeno, prijmeni FROM umrti WHERE rok_umrti = rok_narozeni;"
+    },
+    {
+        "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1802?",
+        "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
+    },
+    {
+        "question": "ČÍm se živil otec Jana Příhody narozený r. 1802?",
+        "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
+    },
+    {
+        "question": "Jak se jmenovali svědci Jakuba Veselého, který se oženil v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'JAKUB' AND zenich_prijmeni = 'VESELY' AND rok = 1760;"
+    },
+    {
+        "question": "Kdo šel za svědky na svatbě Jakuba Veselého v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'JAKUB' AND zenich_prijmeni = 'VESELY' AND rok = 1760;"
+    },
+    {
+        "question": "Najdi všechny svatby, které se konaly v listopadu roku 1845.",
+        "query": "SELECT * FROM svatby WHERE mesic = 11 AND rok = 1845;"
+    },
+    {
+        "question": "Kolik svateb se konalo v listopadu roku 1845?",
+        "query": "SELECT COUNT(*) FROM svatby WHERE mesic = 11 AND rok = 1845;"
+    },
+    {
+        "question": "Z jakého roku je nejstarší záznam o narození, který máš k dispozici?",
+        "query": "SELECT MIN(rok) FROM narozeni;"
+    },
+    {
+        "question": "Jak se jmenují rodiče Alžběty Malíkové, která se narodila v roce 1837?",
+        "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;"
+    },
+    {
+        "question": "Alžběta Malíková se narodila roku 1837 někde v této oblasti, jak se jmenovali její rodiče?",
+        "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;"
+    },
+    {
+        "question": "Seznam všech dětí narozených v lednu v roce 1820 v obci Frelichov.",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE rok = 1820 AND mesic = 1 AND obec = 'FRELICHOV';"
+    },
+    {
+        "question": "Jaký byl nejčastější věk úmrtí (v letech) v obci Nový Přerov?",
+        "query": "SELECT vek_roky, COUNT(*) FROM umrti WHERE obec = 'NOVY PREROV' GROUP BY vek_roky ORDER BY COUNT(*) DESC LIMIT 1;"
+    },
+    {
+        "question": "Jaký byl průměrný věk dožití obyvatel FRELICHOVA v 19. století pokud nepočítáme úmrtí novorozenců?",
+        "query": "SELECT AVG(vek_roky) FROM umrti WHERE obec = 'FRELICHOV' AND vek_roky > 0 AND rok_umrti BETWEEN 1800 AND 1899;"
+    },
+    {
+        "question": "Uveď jména dětí, jejichž kmotrem byl někdo s příjmením Glatzl.",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE kmotr1_prijmeni = 'GLATZL' OR kmotr2_prijmeni = 'GLATZL';"
+    },
+    {
+        "question": "Vyjmenuj jména všech dětí, jejichž kmotrem byl člen rodu Glatzlů.",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE kmotr1_prijmeni = 'GLATZL' OR kmotr2_prijmeni = 'GLATZL';"
+    },
+    {
+        "question": "Jaký byl průměrný věk ženichů při svatbě ve farnosti Dobré Pole.",
+        "query": "SELECT AVG(zenich_vek) FROM svatby WHERE farnost = 'DOBRE POLE';"
+    },
+    {
+        "question": "Průměrně jakého věku byly nevěsty na svatbách v Dobrém Poli?",
+        "query": "SELECT AVG(nevesta_vek) FROM svatby WHERE farnost = 'DOBRE POLE';"
+    },
+    {
+        "question": "Zobraz jméno matky a otce dítěte narozeného 5. 5. 1858.",
+        "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno, prijmeni FROM narozeni WHERE den = 5 AND mesic = 5 AND rok = 1858;"
+    },
+    {
+        "question": "Vypiš všechny základní informace, které dokážeš zjistit o narození Jana Jurdiče roku 1890.",
+        "query": "SELECT den, mesic, rok, obec, matka_jmeno, otec_jmeno FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'JURDIC' AND rok = 1890;"
+    },
+    {
+        "question": "Jaká byla nejčastější příčina úmrtí v první půlce 19. století?",
+        "query": "SELECT pricina_umrti FROM umrti WHERE pricina_umrti IS NOT NULL AND rok_umrti BETWEEN 1801 AND 1850 GROUP BY pricina_umrti ORDER BY COUNT(*) DESC LIMIT 1;"
+    },
+    {
+        "question": "Kdy se vyskytuje první záznam o příjmení Zbořil a jak se tento člověk jmenuje celým jménem?",
+        "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;"
+    },
+    {
+        "question": "Od kterého roku se vyskytují záznamy o narození s příjmením Zbořil? Jak se jmenovalo první takové narozené dítě?",
+        "query": "SELECT jmeno, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;"
+    },
+    {
+        "question": "Kolika let se nejvíce dožil člověk z obce Frelichov? A jaké bylo jeho jméno?",
+        "query": "SELECT jmeno, prijmeni, vek_roky FROM umrti WHERE obec = 'FRELICHOV' ORDER BY vek_roky DESC LIMIT 1;"
+    },
+    {
+        "question": "Jak se jmenoval člověk s historicky nejvyšším zaznamenaným věkem při úmrtí v obci Frelichov? Kolika let se dožil?",
+        "query": "SELECT jmeno, prijmeni, vek_roky FROM umrti WHERE obec = 'FRELICHOV' ORDER BY vek_roky DESC LIMIT 1;"
+    },
+    {
+        "question": "Jaký je nejdelší evidovaný věk dožití v obci Nový Přerov? A jak se tento člověk jmenoval?",
+        "query": "SELECT jmeno, prijmeni, vek_roky FROM umrti WHERE obec = 'NOVY PREROV' ORDER BY vek_roky DESC LIMIT 1;"
+    },
+    {
+        "question": "Znáš někoho kdo se jmenoval Simon Hubený? Jak se jmenovala jeho matka. Vím že jeho otec byl sedlákem a Simon se narodil před rokem 1830.",
+        "query": "SELECT matka_jmeno, matka_prijmeni FROM narozeni WHERE jmeno = 'SIMON' AND prijmeni = 'HUBENY' AND rok < 1830 AND otec_povolani = 'SEDLAK';"
+    },
+    {
+        "question": "Vypiš páry (ženich a nevěsta), které měly svatbu v roce 1830 a oba pocházely ze stejné obce.",
+        "query": "SELECT zenich_jmeno, zenich_prijmeni, nevesta_jmeno, nevesta_prijmeni FROM svatby WHERE rok = 1830 AND zenich_obec = nevesta_obec;"
+    },
+    {
+        "question": "Vypiš manželské páry, kde oba měly stejný věk při sňatku.",
+        "query": "SELECT zenich_jmeno, zenich_prijmeni, nevesta_jmeno, nevesta_prijmeni FROM svatby WHERE zenich_vek = nevesta_vek;"
+    },
+    {
+        "question": "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
+        "query": "SELECT obec, rok FROM narozeni WHERE prijmeni = 'PROCHAZKA' ORDER BY rok ASC LIMIT 1;"
+    },
+    {
+        "question": "Jaký byl nejčastější věk úmrtí (v letech) v obci Nový Přerov, pokud nepočítáme úmrtí novorozenců?",
+        "query": "SELECT vek_roky, COUNT(*) FROM umrti WHERE obec = 'NOVY PREROV' AND vek_roky > 0 GROUP BY vek_roky ORDER BY COUNT(*) DESC LIMIT 1;"
+    },
+    {
+        "question": "Kdo se živil jako hospodský v 70. letech 18. století?",
+        "query": "SELECT DISTINCT otec_jmeno, prijmeni from narozeni WHERE otec_povolani = 'HOSPODSKY' AND rok BETWEEN 1770 AND 1779;"
+    },
+    {
+        "question": "V jakých měsících typicky probíhalo nejvíce svateb v každém století?",
+        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;"
+    },
+    {
+        "question": "Pro každé století, uveď ve kterém měsíci probíhalo nejvíce svateb.",
+        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;"
+    },
+    {
+        "question": "Narodil se někdy na území někdo s příjmením Zelinka? Pokud ano, kolik takových osob bylo a kdy byl zaznamenán první člověk s takovým jménem.",
+        "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS první_rok FROM narozeni WHERE prijmeni = 'ZELINKA';"
+    },
+    {
+        "question": "Měla Markéta Šalamounová narozená v roce 1741 nějaké potomky a případně jak se jmenovali?",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1741);"
+    },
+    {
+        "question": "Jak se jmenovali všichni potomci Markéty Šalamounové, která se narodila v roce 1741?",
+        "query": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1741);"
+    },
+    {
+        "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
+        "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;"
+    },
+    {
+        "question": "Kateřina Fialová se narodila roku 1791, ve který den se narodila její matka?",
+        "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;"
+    },
+    {
+        "question": "Je nějaký dochovaný záznam o svatbě a pohřbu Jiřího Hrdličky narozeného 1833? Z jakých dnů jsou tyto záznamy?",
+        "query": "SELECT s.den, s.mesic, s.rok FROM svatby AS s WHERE s.zenich_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833) UNION ALL SELECT u.den, u.mesic, u.rok_umrti FROM umrti AS u WHERE u.IDX_osoby = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833);"
+    },
+    {
+        "question": "Najdi datumy záznamů o svatbě a pohřbu Jiřího Hrdličky narozeného 1833.",
+        "query": "SELECT s.den, s.mesic, s.rok FROM svatby AS s WHERE s.zenich_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833) UNION ALL SELECT u.den, u.mesic, u.rok_umrti FROM umrti AS u WHERE u.IDX_osoby = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833);"
+    },
+    {
+        "question": "Vyskytla se na tomto území nějaká epidemie? Pokud ano, epideie jaké nemoci to byla a v jakém roce/letech se to stalo?",
+        "query": "SELECT rok_umrti, pricina_umrti, COUNT(*) AS pocet FROM umrti WHERE pricina_umrti IS NOT NULL GROUP BY rok_umrti, pricina_umrti HAVING COUNT(*) > 10 ORDER BY pocet DESC, rok_umrti ASC;"
+    },
+    {
+        "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicové narozené roku 1846.",
+        "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);"
+    },
+    {
+        "question": "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+        "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);"
+    },
+    {
+        "question": "Jak se jmenují oba prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
+        "query": "SELECT matka_osoby.otec_jmeno AS dedecek_jmeno, matka_osoby.prijmeni AS dedecek_prijmeni, matka_osoby.matka_jmeno AS babicka_jmeno, matka_osoby.matka_prijmeni AS babicka_prijmeni FROM narozeni AS dite JOIN narozeni AS matka_osoby ON dite.matka_IDX = matka_osoby.IDX_osoby WHERE dite.jmeno = 'FRANTISEK' AND dite.prijmeni = 'ZBORIL' AND dite.rok BETWEEN 1900 AND 1999;"
+    },
+    {
+        "question": "Jaké bylo povolání prvního narozeného syna Jakuba Slunského, který se narodil roku 1787?",
+        "query": "SELECT otec_povolani FROM narozeni WHERE otec_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JAKUB' AND prijmeni = 'SLUNSKY' AND rok = 1787) ORDER BY rok ASC LIMIT 1;"
+    },
+    {
+        "question": "Vyskytuje se někde v nějakém záznamu příjmení Valentin? Pokud ano, kolik je takových záznamů a z jakého roku je první z nich?",
+        "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS prvni_rok FROM narozeni WHERE prijmeni = 'VALENTIN' OR matka_prijmeni = 'VALENTIN' OR kmotr1_prijmeni = 'VALENTIN' OR kmotr2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_svatby, MIN(rok) AS prvni_rok FROM svatby WHERE zenich_prijmeni = 'VALENTIN' OR nevesta_prijmeni = 'VALENTIN' OR svedek1_prijmeni = 'VALENTIN' OR svedek2_prijmeni = 'VALENTIN' UNION ALL SELECT COUNT(*) AS pocet_umrti, MIN(rok_umrti) AS prvni_rok FROM umrti WHERE prijmeni = 'VALENTIN';"
+    }
+]
