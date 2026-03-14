@@ -111,31 +111,54 @@ class LocalVLLMClientAdapter:
 
 
 SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
-    "person_lookup_agent": (
-        "SELECT * "
-        "FROM narozeni AS cil "
-        "WHERE __FILTERS__;"
-    ),
-    "siblings_lookup_agent": (
-        "SELECT sourozenec.* "
-        "FROM narozeni AS cil "
-        "JOIN narozeni AS sourozenec ON sourozenec.IDX_osoby != cil.IDX_osoby "
-        "AND ((cil.otec_IDX IS NOT NULL AND sourozenec.otec_IDX = cil.otec_IDX) "
-        "OR (cil.matka_IDX IS NOT NULL AND sourozenec.matka_IDX = cil.matka_IDX)) "
-        "WHERE __FILTERS__;"
-    ),
-    "parents_lookup_agent": (
-        "SELECT rodic.* "
-        "FROM narozeni AS cil "
-        "JOIN narozeni AS rodic ON rodic.IDX_osoby = cil.otec_IDX OR rodic.IDX_osoby = cil.matka_IDX "
-        "WHERE __FILTERS__;"
-    ),
-    "children_lookup_agent": (
-        "SELECT dite.* "
-        "FROM narozeni AS cil "
-        "JOIN narozeni AS dite ON dite.otec_IDX = cil.IDX_osoby OR dite.matka_IDX = cil.IDX_osoby "
-        "WHERE __FILTERS__;"
-    ),
+    "person_lookup_agent": """
+        SELECT narozeni.*, umrti.*, svatby.* FROM narozeni 
+        LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby 
+        LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby 
+        WHERE __FILTERS__;
+    """,
+
+    "siblings_lookup_agent": """
+        WITH TargetParents AS (
+            SELECT otec_IDX, matka_IDX 
+            FROM narozeni 
+            WHERE __FILTERS__
+        ) 
+        SELECT * FROM narozeni 
+        WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) 
+           OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));
+    """,
+
+    "parents_lookup_agent": """
+        WITH TargetParents AS (
+            SELECT otec_IDX, matka_IDX 
+            FROM narozeni 
+            WHERE __FILTERS__
+        )
+        SELECT * FROM narozeni 
+        WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetParents)
+           OR IDX_osoby IN (SELECT matka_IDX FROM TargetParents);
+
+        WITH TargetParents AS (
+            SELECT otec_IDX, matka_IDX 
+            FROM narozeni 
+            WHERE __FILTERS__
+        )
+        SELECT * FROM svatby 
+        WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetParents)
+          AND nevesta_IDX IN (SELECT matka_IDX FROM TargetParents);
+    """,
+
+    "children_lookup_agent": """
+        WITH TargetParent AS (
+            SELECT IDX_osoby 
+            FROM narozeni 
+            WHERE __FILTERS__
+        ) 
+        SELECT * FROM narozeni 
+        WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) 
+           OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);
+    """,
 }
 
 def get_llm_client(
