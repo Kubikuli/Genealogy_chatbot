@@ -99,7 +99,7 @@ Generate an SQL query that answers the question: "{question}".
 
 SQL_REPAIR_PROMPT_TEMPLATE = """
 You are a SQL Debugger. The previous SQLite query generated failed or returned no results.
-Generate a corrected SQL query for the same user question.
+Generate a corrected or new SQLite query for the same user question.
 
 Rules:
 Analyze the error, double-check the schema, and provide a corrected SQL query.
@@ -123,7 +123,8 @@ Failed SQL query:
 
 Failure reason:
 {failure_reason}
-"""
+
+```sql"""
 
 SQL_SURNAME_FIX_PROMPT_TEMPLATE = """
 You are expert at Czech surname normalization for genealogy records inside SQL.
@@ -145,13 +146,13 @@ Fixed SQL:
 """
 
 SQL_SPECIALIZED_TEMPLATE_PROMPT = """
-You are a SQL assistant. Fill the specialized SQL template for a genealogy query.
+You are an SQLite assistant. Fill the filters in given SQL template based on the user question.
 
 Rules:
 - Use only columns from the schema.
 - Keep SELECT/JOIN structure exactly as in the template.
 - Replace only the WHERE placeholder '__FILTERS__' with a valid SQL boolean expression.
-- Return only SQL, no markdown and no explanation.
+- Return only the full SQL query, no markdown and no explanation.
 
 Schema:
 {schema}
@@ -162,23 +163,22 @@ User question:
 SQL template:
 {sql_template}
 
-Output SQL:
-"""
+```sql"""
 
 ROUTER_PROMPT_TEMPLATE = """
 You are a router that chooses one context-retrieval agent for genealogy questions.
 
 ## Available agents:
 1) person_lookup_agent
-    - Use when the user asks for detiled information about single person (or his parents names or jobs) with specified filters.
+    - Use when the user asks for detailed information about single person (or just his parent's names or jobs) and provides details that can be used for filtering.
 2) siblings_lookup_agent
     - Use when the user asks for siblings of a person specified with filters to find him.
 3) parents_lookup_agent
-    - Use when the user asks for detailed information about a specific person's parents (birth of the parents, grandparents) or his parent's marriage.
+    - Use when the user asks for detailed information about person's parents (birth info of the parents, marriage of his parents, grandparent's names) and provides details that can be used for filtering.
 4) children_lookup_agent
-    - Use when the user asks for children/descendants of a specific person.
+    - Use when the user asks for children/descendants of a specified person.
 5) default_sql_agent
-    - Use when specialized agents are not fit.
+    - Use when none of the specialized agents are fit.
 6) out_of_scope_agent
     - Use when the question is not about genealogy or history. Questions like: "How are you?".
 
@@ -265,8 +265,70 @@ SELECT * FROM narozeni WHERE IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE 
 """.strip()
 
 DATABASE_SCHEMA = """
+【Schema】
+# Table: narozeni
+[
+(IDX_osoby:TEXT, Primary Key, Unique identifier of a person),
+(jmeno:TEXT, Person's first name, Examples: [MARIE, ANTONIN, JOSEF]),
+(prijmeni:TEXT, Person's last name (same as father), Examples: [SVOBODA, HULEK, NOVOTNY]),
+(den:INTEGER, Day of birth),
+(mesic:INTEGER, Month of birth),
+(rok:INTEGER, Year of birth),
+(obec:TEXT, Place of birth, Examples: [FRELICHOV, NOVY PREROV, DOBRE POLE]),
+(otec_IDX:TEXT),
+(otec_jmeno:TEXT),
+(otec_povolani:TEXT),
+(matka_IDX:TEXT),
+(matka_jmeno:TEXT),
+(matka_prijmeni:TEXT),
+(kmotr1_jmeno:TEXT),
+(kmotr1_prijmeni:TEXT),
+(kmotr2_jmeno:TEXT),
+(kmotr2_prijmeni:TEXT)
+]
+# Table: svatby
+[
+(farnost:TEXT, town where the marriage took place, Examples: [FRELICHOV, NOVY PREROV, DOBRE POLE]),
+(den:INTEGER, Day of marriage),
+(mesic:INTEGER, Month of marriage),
+(rok:INTEGER, Year of marriage),
+(zenich_IDX:TEXT),
+(zenich_jmeno:TEXT, Examples: [MARTIN, JAN, ANTONIN]),
+(zenich_prijmeni:TEXT, Examples: [ADAMEK, AMBROZ, ANDERSIC]),
+(zenich_obec:TEXT, Groom's place of origin),
+(zenich_povolani:TEXT, Examples: [LANIK, CELEDIN, DOMKAR]),
+(zenich_vek:TEXT, Groom's age at marriage, Examples: [37.0, 26.0, 42.0]),
+(nevesta_IDX:TEXT, Examples: [N2541_CH1019, N2541_CH1022, N2541_CH1027]),
+(nevesta_jmeno:TEXT, Examples: [AGATA, ALZBETA, ANNA]),
+(nevesta_prijmeni:TEXT, Examples: [BABIC, SCHNEIDER, PAVLATA]),
+(nevesta_obec:TEXT, Bride's place of origin),
+(nevesta_vek:TEXT, Bride's age at marriage, Examples: [28.0, 24.0, 22.0]),
+(svedek1_jmeno:TEXT),
+(svedek1_prijmeni:TEXT),
+(svedek2_jmeno:TEXT),
+(svedek2_prijmeni:TEXT)
+]
+# Table: umrti
+[
+(den:INTEGER, Day of death),
+(mesic:INTEGER, Month of death),
+(rok_umrti:INTEGER, Year of death),
+(rok_narozeni:INTEGER, Year of birth),
+(IDX_osoby:TEXT),
+(jmeno:TEXT, Examples: [ADAM, AGATA, ALZBETA]),
+(prijmeni:TEXT, Examples: [BLASKOVIC, STAVARIC, CZECH]),
+(pribuzny_jmeno:TEXT]),
+(obec:TEXT, Place of death, Examples: [DOBRE POLE, OLOMOUC, FRELICHOV]),
+(vek_roky:INTEGER, Age at death (years)),
+(vek_mesice:INTEGER, Age at death (months)),
+(vek_dny:INTEGER, Age at death (days)),
+(pricina_umrti:TEXT, Cause of death, Examples: [BEZVEDOMI, PSOTNIK, DUSNOST])
+]
+"""
+
+DATABASE_SCHEMA_DDL = """
 CREATE TABLE narozeni (
-    IDX_osoby TEXT PRIMARY KEY, -- Unique identifier for people
+    IDX_osoby TEXT PRIMARY KEY, -- Unique identifier of person
     jmeno TEXT, -- Person's first name (in all UPPERCASE format without diacritics)
     prijmeni TEXT, -- Person's last name (same as father) (UPPERCASE format, no diacritics, male versions only (meaning without -OVA ending etc.))
     den INTEGER, -- Day of birth
