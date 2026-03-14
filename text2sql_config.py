@@ -179,6 +179,8 @@ You are a router that chooses one context-retrieval agent for genealogy question
     - Use when the user asks for children/descendants of a specific person.
 5) default_sql_agent
     - Use when specialized agents are not fit.
+6) out_of_scope_agent
+    - Use when the question is not about genealogy or history. Questions like: "How are you?".
 
 
 ## Rules:
@@ -188,7 +190,7 @@ You are a router that chooses one context-retrieval agent for genealogy question
 
 ## Required JSON schema:
 {
-    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|children_lookup_agent"
+    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|children_lookup_agent|out_of_scope_agent"
     "confidence_score": [0-1 float representing confidence in the choice, where 1 is very confident],
     "reasoning": "Your reasoning behind the chosen agent.",
 }

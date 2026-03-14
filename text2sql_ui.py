@@ -199,6 +199,19 @@ def _process_current_query() -> None:
         if reprompt_used:
             st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
 
+        if agent_used == "out_of_scope_agent":
+            st.markdown(raw_results)
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": raw_results,
+                    "agent_used": agent_used,
+                }
+            )
+            st.session_state.current_query = None
+            st.session_state.current_question = None
+            return
+
         if error:
             st.error(f"SQL Error: {error}")
             with st.expander("🔍 Zobrazit SQL dotaz", expanded=True):

@@ -61,6 +61,13 @@ class RoutedPipelineOutcome(TypedDict):
     reprompt_used: bool
 
 
+OUT_OF_SCOPE_AGENT = "out_of_scope_agent"
+OUT_OF_SCOPE_MESSAGE = (
+    "Omlouvám se, ale umím odpovídat pouze na otázky tykající se genealogie "
+    "a historie obcí na jižní Moravě."
+)
+
+
 class GeminiClientAdapter:
     """Adapter for Google Gemini client."""
 
@@ -347,6 +354,16 @@ def run_routed_pipeline(
     """Run routed context retrieval and fallback to default SQL agent if needed."""
     route = _route_question_to_agent(question=question, client=router_client)
     selected_agent = route["agent"].strip().lower()
+
+    if selected_agent == OUT_OF_SCOPE_AGENT:
+        return {
+            "agent_used": OUT_OF_SCOPE_AGENT,
+            "fallback_used": False,
+            "sql_query": "",
+            "raw_results": OUT_OF_SCOPE_MESSAGE,
+            "error": "",
+            "reprompt_used": False,
+        }
 
     if selected_agent in SPECIALIZED_SQL_TEMPLATES:
         specialized_outcome = _run_specialized_sql_agent(
