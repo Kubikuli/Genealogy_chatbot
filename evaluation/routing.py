@@ -4,15 +4,23 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
+import sys
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import List, Sequence
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from text2sql_config import ROUTER_ANSWER_LLM_PROVIDER
 from text2sql_core import route_question_to_agent
 
-from evaluate_utils import (
+from utils import (
     RoutingEvalCase,
     add_common_filter_args,
     build_client,
@@ -23,8 +31,9 @@ from evaluate_utils import (
 )
 
 
-DEFAULT_OUTPUT_JSON = "results_text2sql_routing_eval.json"
-DEFAULT_DATASET = "evaluation_dataset_routing.json"
+EVALUATION_DIR = Path(__file__).resolve().parent
+DEFAULT_OUTPUT_JSON = str(EVALUATION_DIR / "results" / "routing_eval.json")
+DEFAULT_DATASET = str(EVALUATION_DIR / "routing_dataset.json")
 
 
 @dataclass
@@ -134,6 +143,10 @@ def save_results_json(
     results: Sequence[RoutingEvalResult],
     difficulty_filters,
 ) -> None:
+    output_dir = os.path.dirname(path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
     payload = {
         "config": {
             "evaluation": "routing",

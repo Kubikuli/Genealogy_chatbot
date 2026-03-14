@@ -1,20 +1,27 @@
 from __future__ import annotations
 
 import argparse
+import sys
 import time
+from pathlib import Path
 from typing import List, Optional
 
-from text2sql_config import DATABASE_SCHEMA, DB_PATH, SQL_LLM_PROVIDER
-from text2sql_core import execute_with_single_reprompt, generate_sql_query
 
-from evaluate_utils import (
-    EvalCase,
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+from text2sql_config import DATABASE_SCHEMA, DB_PATH, SQL_LLM_PROVIDER
+from text2sql_core import run_specialized_sql_agent
+
+from utils import (
     EvalResult,
+    SpecializedEvalCase,
     add_common_filter_args,
     build_client,
     call_with_resource_retry,
     gold_subset_of_predicted,
-    load_cases,
+    load_specialized_cases,
     normalize_rows,
     parse_case_numbers,
     print_summary,
@@ -24,19 +31,20 @@ from evaluate_utils import (
 )
 
 
-DEFAULT_OUTPUT_JSON = "results_text2sql_sql_eval.json"
-DEFAULT_DATASET = "evaluation_dataset_sql_generation.json"
+EVALUATION_DIR = Path(__file__).resolve().parent
+DEFAULT_OUTPUT_JSON = str(EVALUATION_DIR / "results" / "specialized_agents_eval.json")
+DEFAULT_DATASET = str(EVALUATION_DIR / "specialized_agents_dataset.json")
 
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Evaluate direct Text2SQL generation and repair only."
+        description="Evaluate specialized agents directly, without routing."
     )
     add_common_filter_args(parser)
     return parser.parse_args()
 
 
-def evaluate_case(case: EvalCase, db_path: str, sql_client) -> EvalResult:
+def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalResult:
     started_at = time.perf_counter()
 
     gold_rows_raw, gold_error = run_sql_text(db_path, case.gold_query)
@@ -54,21 +62,18 @@ def evaluate_case(case: EvalCase, db_path: str, sql_client) -> EvalResult:
             duration_sec=duration,
             generated_sql_error=None,
             reprompt_used=False,
-            agent_used="default_sql_agent",
+            agent_used=case.target_agent,
             fallback_used=False,
         )
 
     try:
-        initial_sql = call_with_resource_retry(
-            operation=lambda: generate_sql_query(case.question, DATABASE_SCHEMA, sql_client),
-        )
         execution_outcome = call_with_resource_retry(
-            operation=lambda: execute_with_single_reprompt(
+            operation=lambda: run_specialized_sql_agent(
+                agent_name=case.target_agent,
                 question=case.question,
                 schema=DATABASE_SCHEMA,
                 db_path=db_path,
-                sql_query=initial_sql,
-                client=sql_client,
+                sql_client=sql_client,
             ),
             result_error_getter=lambda result: (
                 str(result.get("error", "")) if isinstance(result, dict) else None
@@ -81,14 +86,14 @@ def evaluate_case(case: EvalCase, db_path: str, sql_client) -> EvalResult:
             question=case.question,
             difficulty=case.difficulty,
             passed=False,
-            reason=f"LLM request failed after retries: {llm_error}",
+            reason=f"Specialized agent request failed after retries: {llm_error}",
             generated_sql="",
             gold_rows=0,
             predicted_rows=0,
             duration_sec=duration,
             generated_sql_error=str(llm_error),
             reprompt_used=False,
-            agent_used="default_sql_agent",
+            agent_used=case.target_agent,
             fallback_used=False,
         )
 
@@ -125,7 +130,7 @@ def evaluate_case(case: EvalCase, db_path: str, sql_client) -> EvalResult:
         duration_sec=duration,
         generated_sql_error=predicted_error,
         reprompt_used=reprompt_used,
-        agent_used="default_sql_agent",
+        agent_used=case.target_agent,
         fallback_used=False,
     )
 
@@ -140,14 +145,14 @@ def main() -> None:
         raise ValueError(f"Invalid --cases value: {parse_error}") from parse_error
 
     sql_client, sql_model_name = build_client(SQL_LLM_PROVIDER)
-    cases = load_cases(DEFAULT_DATASET, args.difficulty, selected_case_numbers)
+    cases = load_specialized_cases(DEFAULT_DATASET, args.difficulty, selected_case_numbers)
 
     if not cases:
         print("No evaluation cases matched filters.")
         return
 
     print(
-        f"Running sql-only evaluation on {len(cases)} cases "
+        f"Running specialized-agent evaluation on {len(cases)} cases "
         f"from {DEFAULT_DATASET} using SQL={SQL_LLM_PROVIDER}/{sql_model_name} ..."
     )
 
@@ -164,12 +169,12 @@ def main() -> None:
             f"{result.duration_sec:.2f}s"
         )
 
-    print_summary(results, "sql")
+    print_summary(results, "specialized-agents")
 
     output_json_path = args.output or DEFAULT_OUTPUT_JSON
     save_results_json(
         output_json_path,
-        evaluation_name="sql",
+        evaluation_name="specialized-agents",
         dataset_path=DEFAULT_DATASET,
         sql_model_name=sql_model_name,
         router_model_name="n/a",

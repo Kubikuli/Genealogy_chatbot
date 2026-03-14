@@ -3,10 +3,17 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import sys
 import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Any, Callable, Iterable, List, Optional, Sequence
+
+
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
 
 from text2sql_config import (
     DB_PATH,
@@ -459,6 +466,10 @@ def save_results_json(
     results: Sequence[EvalResult],
     difficulty_filters: Optional[Sequence[str]],
 ) -> None:
+    output_dir = os.path.dirname(path)
+    if output_dir:
+        os.makedirs(output_dir, exist_ok=True)
+
     payload = {
         "config": {
             "evaluation": evaluation_name,
