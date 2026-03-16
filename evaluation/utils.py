@@ -437,7 +437,7 @@ def print_summary(results: Sequence[EvalResult], evaluation_name: str) -> None:
     print("\nAgent usage:")
     agent_counts = Counter(result.agent_used for result in results)
     for agent_name, count in sorted(agent_counts.items()):
-        print(f"- {agent_name}: {count}")
+        print(f"- {agent_name}: {count}/{total}")
 
     fallback_count = sum(1 for result in results if result.fallback_used)
     print(f"Fallbacks to default SQL agent: {fallback_count}")

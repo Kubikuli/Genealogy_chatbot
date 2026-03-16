@@ -20,12 +20,12 @@
         "query": "SELECT jmeno, prijmeni FROM umrti WHERE rok_umrti = rok_narozeni;"
     },
     {
-        "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1802?",
-        "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
+        "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1888?",
+        "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1888;"
     },
     {
-        "question": "ČÍm se živil otec Jana Příhody narozený r. 1802?",
-        "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
+        "question": "ČÍm se živil otec Jana Příhody narozený r. 1888?",
+        "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1888;"
     },
     {
         "question": "Jak se jmenovali svědci Jakuba Veselého, který se oženil v roce 1760?",

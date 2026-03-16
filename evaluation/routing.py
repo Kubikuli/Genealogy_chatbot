@@ -111,15 +111,14 @@ def print_summary(results: Sequence[RoutingEvalResult]) -> None:
             f"({difficulty_acc:6.2f}%)"
         )
 
-    print("\nPredicted agent usage:")
+    print("\nAgent usage (Predicted/Expected):")
     predicted_counts = Counter(result.predicted_agent for result in results)
-    for agent_name, count in sorted(predicted_counts.items()):
-        print(f"- {agent_name}: {count}")
-
-    print("\nExpected agent usage:")
     expected_counts = Counter(result.expected_agent for result in results)
-    for agent_name, count in sorted(expected_counts.items()):
-        print(f"- {agent_name}: {count}")
+    all_agent_names = sorted(set(predicted_counts) | set(expected_counts))
+    for agent_name in all_agent_names:
+        predicted = predicted_counts.get(agent_name, 0)
+        expected = expected_counts.get(agent_name, 0)
+        print(f"- {agent_name}: {predicted}/{expected}")
 
     print("\nFailed cases:")
     any_failed = False
@@ -128,8 +127,7 @@ def print_summary(results: Sequence[RoutingEvalResult]) -> None:
             any_failed = True
             print(
                 f"- #{result.index} [{result.difficulty}] {result.question}\n"
-                f"  Expected: {result.expected_agent} | Predicted: {result.predicted_agent}\n"
-                f"  Reason: {result.reason}"
+                f"  Expected: {result.expected_agent} | Predicted: {result.predicted_agent}"
             )
 
     if not any_failed:

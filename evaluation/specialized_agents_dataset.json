@@ -1,82 +1,142 @@
 [
   {
-    "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1802?",
+    "question": "Jak se jmenují kmotři Alžběty Malíkové, která se narodila v roce 1837?",
     "agent": "person_lookup_agent",
-    "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
-  },
-  {
-    "question": "ČÍm se živil otec Jana Příhody narozený r. 1802?",
-    "agent": "person_lookup_agent",
-    "query": "SELECT otec_povolani FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1802;"
-  },
-  {
-    "question": "Jak se jmenují rodiče Alžběty Malíkové, která se narodila v roce 1837?",
-    "agent": "person_lookup_agent",
-    "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;"
-  },
-  {
-    "question": "Alžběta Malíková se narodila roku 1837 někde v této oblasti, jak se jmenovali její rodiče?",
-    "agent": "person_lookup_agent",
-    "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno FROM narozeni WHERE jmeno = 'ALZBETA' AND prijmeni = 'MALIK' AND rok = 1837;"
-  },
-  {
-    "question": "Zobraz jméno matky a otce dítěte narozeného 5. 5. 1858.",
-    "agent": "person_lookup_agent",
-    "query": "SELECT matka_jmeno, matka_prijmeni, otec_jmeno, prijmeni FROM narozeni WHERE den = 5 AND mesic = 5 AND rok = 1858;"
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'ALZBETA' AND narozeni.prijmeni = 'MALIK' AND narozeni.rok = 1837;"
   },
   {
     "question": "Vypiš všechny základní informace, které dokážeš zjistit o narození Jana Jurdiče roku 1890.",
     "agent": "person_lookup_agent",
-    "query": "SELECT den, mesic, rok, obec, matka_jmeno, otec_jmeno FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'JURDIC' AND rok = 1890;"
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JAN' AND narozeni.prijmeni = 'JURDIC' AND narozeni.rok = 1890;"
   },
   {
-    "question": "Znáš někoho kdo se jmenoval Simon Hubený? Jak se jmenovala jeho matka. Vím že jeho otec byl sedlákem a Simon se narodil před rokem 1830.",
+    "question": "Znáš někoho kdo se jmenoval Simon Hubený? Vím že jeho otec byl sedlákem a Simon se narodil před rokem 1830.",
     "agent": "person_lookup_agent",
-    "query": "SELECT matka_jmeno, matka_prijmeni FROM narozeni WHERE jmeno = 'SIMON' AND prijmeni = 'HUBENY' AND rok < 1830 AND otec_povolani = 'SEDLAK';"
-  },
-  {
-    "question": "Je nějaký dochovaný záznam o svatbě a pohřbu Jiřího Hrdličky narozeného 1833? Z jakých dnů jsou tyto záznamy?",
-    "agent": "person_lookup_agent",
-    "query": "SELECT s.den, s.mesic, s.rok FROM svatby AS s WHERE s.zenich_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833) UNION ALL SELECT u.den, u.mesic, u.rok_umrti FROM umrti AS u WHERE u.IDX_osoby = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833);"
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'SIMON' AND narozeni.prijmeni = 'HUBENY' AND narozeni.otec_povolani = 'SEDLAK' AND narozeni.rok < 1830;"
   },
   {
     "question": "Najdi datumy záznamů o svatbě a pohřbu Jiřího Hrdličky narozeného 1833.",
     "agent": "person_lookup_agent",
-    "query": "SELECT s.den, s.mesic, s.rok FROM svatby AS s WHERE s.zenich_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833) UNION ALL SELECT u.den, u.mesic, u.rok_umrti FROM umrti AS u WHERE u.IDX_osoby = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HRDLICKA' AND rok = 1833);"
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JIRI' AND narozeni.prijmeni = 'HRDLICKA' AND narozeni.rok = 1833;"
   },
   {
-    "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicové narozené roku 1846.",
+    "question": "Kdy zemřel Matěj Koch narozený v roce 1711?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'MATEJ' AND narozeni.prijmeni = 'KOCH' AND narozeni.rok = 1711;"
+  },
+  {
+    "question": "Jak se jemnovali svědci na svatbě Tomáše Bradáka v roce 1781?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'TOMAS' AND narozeni.prijmeni = 'BRADAK' AND svatby.rok = 1781;"
+  },
+  {
+    "question": "Vypiš všechny svatby Matěje Knota narozeného v roce 1798.",
+    "agent": "person_lookup_agent",
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'MATEJ' AND narozeni.prijmeni = 'KNOT' AND narozeni.rok = 1798;"
+  },
+  {
+    "question": "Kolikát se oženil Jakub Anderšič narozený roku 1755?",
+    "agent": "person_lookup_agent",
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JAKUB' AND narozeni.prijmeni = 'ANDERSIC' AND narozeni.rok = 1755;"
+  },
+  {
+    "question": "Najdi všechny sourozence a jejich roky narození Markéty Anderšicové narozené roku 1846.",
     "agent": "siblings_lookup_agent",
-    "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);"
+    "query": "WITH TargetParents AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846) SELECT * FROM narozeni WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));"
   },
   {
     "question": "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
     "agent": "siblings_lookup_agent",
-    "query": "SELECT n1.jmeno, n1.prijmeni, n1.rok\nFROM narozeni n1\nWHERE (n1.otec_IDX = (SELECT otec_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846)\n       OR n1.matka_IDX = (SELECT matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846))\n  AND n1.IDX_osoby != (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846);"
+    "query": "WITH TargetParents AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'ANDERSIC' AND rok = 1846) SELECT * FROM narozeni WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));"
   },
   {
-    "question": "Jak se jmenují oba prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
-    "agent": "parents_lookup_agent",
-    "query": "SELECT matka_osoby.otec_jmeno AS dedecek_jmeno, matka_osoby.prijmeni AS dedecek_prijmeni, matka_osoby.matka_jmeno AS babicka_jmeno, matka_osoby.matka_prijmeni AS babicka_prijmeni FROM narozeni AS dite JOIN narozeni AS matka_osoby ON dite.matka_IDX = matka_osoby.IDX_osoby WHERE dite.jmeno = 'FRANTISEK' AND dite.prijmeni = 'ZBORIL' AND dite.rok BETWEEN 1900 AND 1999;"
+    "question": "Byla Tereza Langová narozená 1850, dcera Václava a Magdaleny, jedináček?",
+    "agent": "siblings_lookup_agent",
+    "query": "WITH TargetParents AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'TEREZA' AND prijmeni = 'LANG' AND rok = 1850) SELECT * FROM narozeni WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));"
   },
   {
-    "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
-    "agent": "parents_lookup_agent",
-    "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;"
+    "question": "Kolik sourozenců měl Jan Haimel narozený roku 1850?",
+    "agent": "siblings_lookup_agent",
+    "query": "WITH TargetParents AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'HAIMEL' AND rok = 1850) SELECT * FROM narozeni WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));"
   },
   {
-    "question": "Kateřina Fialová se narodila roku 1791, ve který den se narodila její matka?",
-    "agent": "parents_lookup_agent",
-    "query": "SELECT matka.den, matka.mesic, matka.rok FROM narozeni AS dite JOIN narozeni AS matka ON dite.matka_IDX = matka.IDX_osoby WHERE dite.jmeno = 'KATERINA' AND dite.prijmeni = 'FIALA' AND dite.rok = 1791;"
+    "question": "Jak se jmenoval nejstarší bratr Kateřiny Taušičové narozené 23. září v Dobrém Poli, ale nevím v jakém roce?",
+    "agent": "siblings_lookup_agent",
+    "query": "WITH TargetParents AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'TAUSIC' AND den = 23 AND mesic = 9) SELECT * FROM narozeni WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));"
+  },
+  {
+    "question": "Z kolika sourozenců byla Helena Kuzmičová jejíž otec byl Matěj Kuzmič a narodila se v Dobrém Poli?",
+    "agent": "siblings_lookup_agent",
+    "query": "WITH TargetParents AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'HELENA' AND prijmeni = 'KUZMIC' AND obec = 'DOBRE POLE' AND otec_jmeno = 'MATEJ') SELECT * FROM narozeni WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));"
+  },
+  {
+    "question": "Byla Uršula Kuzmičová narozená 1715 v Dobrém Poli nejstarší z dětí rodičů Matěje a Heleny?",
+    "agent": "siblings_lookup_agent",
+    "query": "WITH TargetParents AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'URSULA' AND prijmeni = 'KUZMIC' AND obec = 'DOBRE POLE' AND rok = 1715 AND otec_jmeno = 'MATEJ') SELECT * FROM narozeni WHERE (otec_IDX IN (SELECT otec_IDX FROM TargetParents WHERE otec_IDX IS NOT NULL)) OR (matka_IDX IN (SELECT matka_IDX FROM TargetParents WHERE matka_IDX IS NOT NULL));"
+  },
+  {
+    "question": "Byl Josef nejstarší z dětí Jiřího Wolfa narozeného 1713 ve Frelichově?",
+    "agent": "children_lookup_agent",
+    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'WOLF' AND rok = 1713 AND obec = 'FRELICHOV' AND otec_jmeno = 'JIRI') SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
   },
   {
     "question": "Měla Markéta Šalamounová narozená v roce 1741 nějaké potomky a případně jak se jmenovali?",
     "agent": "children_lookup_agent",
-    "query": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1741);"
+    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1741) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
   },
   {
-    "question": "Jak se jmenovali všichni potomci Markéty Šalamounové, která se narodila v roce 1741?",
+    "question": "Kolik dětí měl Jiří Koch narozený 1717 s Marií?",
     "agent": "children_lookup_agent",
-    "query": "SELECT jmeno, prijmeni FROM narozeni WHERE matka_IDX = (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'MARKETA' AND prijmeni = 'SALAMOUN' AND rok = 1741);"
+    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'KOCH' AND rok = 1717) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
+  },
+  {
+    "question": "Měli Jiří Hubený a Kateřina, rozená Jurdičová roku 1794 spolu nějaké děti?",
+    "agent": "children_lookup_agent",
+    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'JURDIC' AND rok = 1794) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
+  },
+  {
+    "question": "Jak se jmenoval nejstarší potomek Josefa Síče narozeného 1823 a Heleny Čechovské?",
+    "agent": "children_lookup_agent",
+    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JOSEF' AND prijmeni = 'SIC' AND rok = 1823) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
+  },
+  {
+    "question": "Jak se jmenovaly děti Ondřeje Procházky a Kateřiny Gregorové narozené 8.4.1794?",
+    "agent": "children_lookup_agent",
+    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'GREGOR' AND den = 8 AND mesic = 4 AND rok = 1794) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
+  },
+  {
+    "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1888?",
+    "agent": "parents_lookup_agent",
+    "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1888) SELECT * FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild); WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'PRIHODA' AND rok = 1888) SELECT * FROM svatby WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);"
+  },
+  {
+    "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
+    "agent": "parents_lookup_agent",
+    "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'FIALA' AND rok = 1791) SELECT * FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild); WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'FIALA' AND rok = 1791) SELECT * FROM svatby WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);"
+  },
+  {
+    "question": "Jak se jmenují oba prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
+    "agent": "parents_lookup_agent",
+    "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'FRANTISEK' AND prijmeni = 'ZBORIL' AND rok >= 1900 AND rok < 2000) SELECT * FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild); WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'FRANTISEK' AND prijmeni = 'ZBORIL' AND rok >= 1900 AND rok < 2000) SELECT * FROM svatby WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);"
+  },
+  {
+    "question": "Kdy se narodili rodiče Marie Slunské, která se narodila v roce 1873?",
+    "agent": "parents_lookup_agent",
+    "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'MARIE' AND prijmeni = 'SLUNSKY' AND rok = 1873) SELECT * FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild); WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'MARIE' AND prijmeni = 'SLUNSKY' AND rok = 1873) SELECT * FROM svatby WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);"
+  },
+  {
+    "question": "Kdy měli svatbu rodiče Jana Havlíčka narozeného 1860 v Dobrém Poli?",
+    "agent": "parents_lookup_agent",
+    "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'HAVLICEK' AND rok = 1860 AND obec = 'DOBRE POLE') SELECT * FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild); WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'JAN' AND prijmeni = 'HAVLICEK' AND rok = 1860 AND obec = 'DOBRE POLE') SELECT * FROM svatby WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);"
+  },
+  {
+    "question": "Co víš o rodičích Marie Anderšičové narozené 30.8. 1863?",
+    "agent": "parents_lookup_agent",
+    "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'MARIE' AND prijmeni = 'ANDERSIC' AND den = 30 AND mesic = 8 AND rok = 1863) SELECT * FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild); WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'MARIE' AND prijmeni = 'ANDERSIC' AND den = 30 AND mesic = 8 AND rok = 1863) SELECT * FROM svatby WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);"
+  },
+  {
+    "question": "Dokážeš najít nějaké informace o prarodičích Barbory Angelmahrové narozeného v roce 1884 v Dobrém Poli?",
+    "agent": "parents_lookup_agent",
+    "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'BARBORA' AND prijmeni = 'ANGELMAHR' AND rok = 1884 AND obec = 'DOBRE POLE') SELECT * FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild); WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'BARBORA' AND prijmeni = 'ANGELMAHR' AND rok = 1884 AND obec = 'DOBRE POLE') SELECT * FROM svatby WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);"
   }
 ]

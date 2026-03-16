@@ -4,11 +4,35 @@
     "expected_agent": "default_sql_agent"
   },
   {
-    "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1802?",
-    "expected_agent": "person_lookup_agent"
+    "question": "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
+    "expected_agent": "default_sql_agent"
   },
   {
-    "question": "Jak se jmenují rodiče Alžběty Malíkové, která se narodila v roce 1837?",
+    "question": "Kolik svateb se konalo v obci Dobré Pole v 19. století?",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Kteří lidé zemřeli ve stejném roce, ve kterém se narodili?",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Jaký byl nejčastější věk úmrtí (v letech) v obci Nový Přerov?",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Seznam všech dětí narozených v lednu v roce 1820 v obci Frelichov.",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Jaká povolání vykonávali muži z rodiny Orbesů?",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Jaký je nejdelší evidovaný věk dožití v obci Nový Přerov? A jak se tento člověk jmenoval?",
+    "expected_agent": "default_sql_agent"
+  },
+  {
+    "question": "Jak se jmenují kmotři Alžběty Malíkové, která se narodila v roce 1837?",
     "expected_agent": "person_lookup_agent"
   },
   {
@@ -16,27 +40,31 @@
     "expected_agent": "person_lookup_agent"
   },
   {
-    "question": "Znáš někoho kdo se jmenoval Simon Hubený? Jak se jmenovala jeho matka. Vím že jeho otec byl sedlákem a Simon se narodil před rokem 1830.",
+    "question": "Znáš někoho kdo se jmenoval Simon Hubený? Vím že jeho otec byl sedlákem a Simon se narodil před rokem 1830.",
     "expected_agent": "person_lookup_agent"
-  },
-  {
-    "question": "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
-    "expected_agent": "default_sql_agent"
-  },
-  {
-    "question": "Měla Markéta Šalamounová narozená v roce 1741 nějaké potomky a případně jak se jmenovali?",
-    "expected_agent": "children_lookup_agent"
-  },
-  {
-    "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
-    "expected_agent": "parents_lookup_agent"
   },
   {
     "question": "Najdi datumy záznamů o svatbě a pohřbu Jiřího Hrdličky narozeného 1833.",
     "expected_agent": "person_lookup_agent"
   },
   {
-    "question": "Najdi všechny sourozence a jejich roky narození Markéty Andersicové narozené roku 1846.",
+    "question": "Kdy zemřel Matěj Koch narozený v roce 1713?",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Jak se jemnovali svědci na svatbě Tomáše Bradáka v roce 1781?",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Vypiš všechny svatby Matěje Knota narozeného v roce 1798.",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Kolikát se oženil Jakub Anderšič narozený roku 1755?",
+    "expected_agent": "person_lookup_agent"
+  },
+  {
+    "question": "Najdi všechny sourozence a jejich roky narození Markéty Anderšicové narozené roku 1846.",
     "expected_agent": "siblings_lookup_agent"
   },
   {
@@ -44,11 +72,91 @@
     "expected_agent": "siblings_lookup_agent"
   },
   {
+    "question": "Byla Tereza Langová narozená 1850, dcera Václava a Magdaleny, jedináček?",
+    "expected_agent": "siblings_lookup_agent"
+  },
+  {
+    "question": "Kolik sourozenců měl Jan Haimel narozený roku 1850?",
+    "expected_agent": "siblings_lookup_agent"
+  },
+  {
+    "question": "Jak se jmenoval nejstarší bratr Kateřiny Taušičové narozené 23. září v Dobrém Poli, ale nevím v jakém roce?",
+    "expected_agent": "siblings_lookup_agent"
+  },
+  {
+    "question": "Z kolika sourozenců byla Helena Kuzmičová jejíž otec byl Matěj Kuzmič a narodila se v Dobrém Poli?",
+    "expected_agent": "siblings_lookup_agent"
+  },
+  {
+    "question": "Byla Uršula Kuzmičová narozená 1715 v Dobrém Poli nejstarší z dětí rodičů Matěje a Heleny?",
+    "expected_agent": "siblings_lookup_agent"
+  },
+  {
+    "question": "Byl Josef nejstarší z dětí Jiřího Wolfa narozeného 1713 ve Frelichově?",
+    "expected_agent": "children_lookup_agent"
+  },
+  {
+    "question": "Měla Markéta Šalamounová narozená v roce 1741 nějaké potomky a případně jak se jmenovali?",
+    "expected_agent": "children_lookup_agent"
+  },
+  {
+    "question": "Kolik dětí měl Jiří Koch narozený 1717 s Marií?",
+    "expected_agent": "children_lookup_agent"
+  },
+  {
+    "question": "Měli Jiří Hubený a Kateřina, rozená Jurdičová roku 1794 spolu nějaké děti?",
+    "expected_agent": "children_lookup_agent"
+  },
+  {
+    "question": "Jak se jmenoval nejstarší potomek Josefa Síče narozeného 1823 a Heleny Čechovské?",
+    "expected_agent": "children_lookup_agent"
+  },
+  {
+    "question": "Jak se jmenovaly děti Ondřeje Procházky a Kateřiny Gregorové narozené 8.4.1794?",
+    "expected_agent": "children_lookup_agent"
+  },
+  {
+    "question": "Jaké bylo povolání otce Jana Příhody, který se narodil v roce 1888?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
+    "question": "Kdy přesně se narodila matka Kateřiny Fialové narozené roku 1791?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
     "question": "Jak se jmenují oba prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
     "expected_agent": "parents_lookup_agent"
   },
   {
-    "question": "Jaké bylo povolání prvního narozeného syna Jakuba Slunského, který se narodil roku 1787?",
-    "expected_agent": "default_sql_agent"
+    "question": "Kdy se narodili rodiče Marie Slunské, která se narodila v roce 1873?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
+    "question": "Kdy měli svatbu rodiče Jana Havlíčka narozeného 1860 v Dobrém Poli?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
+    "question": "Co víš o rodičích Marie Anderšičové narozené 30.8. 1863?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
+    "question": "Dokážeš najít nějaké informace o prarodičích Barbory Angelmahrové narozeného v roce 1884 v Dobrém Poli?",
+    "expected_agent": "parents_lookup_agent"
+  },
+  {
+    "question": "Kolik je 2+9?",
+    "expected_agent": "out_of_scope_agent"
+  },
+  {
+    "question": "Kdo získal Nobelovu cenu za literaturu v roce 2020?",
+    "expected_agent": "out_of_scope_agent"
+  },
+  {
+    "question": "Kdo vyhrál hokej na olympiádě v roce 1998?",
+    "expected_agent": "out_of_scope_agent"
+  },
+  {
+    "question": "Jak se dneska máš?",
+    "expected_agent": "out_of_scope_agent"
   }
 ]
