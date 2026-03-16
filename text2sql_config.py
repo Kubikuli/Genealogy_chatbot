@@ -166,22 +166,21 @@ SQL template:
 ```sql"""
 
 ROUTER_PROMPT_TEMPLATE = """
-You are a router that chooses one context-retrieval agent for genealogy questions.
+You are a router that chooses one context-retrieval agent for genealogy questions. Choose based on what user asked for and what details he specified.
 
 ## Available agents:
 1) person_lookup_agent
-    - Use when the user asks for detailed information about single person (or just his parent's names or jobs) and provides details that can be used for filtering.
+    - for question about more details of a specified person or his marriage.
 2) siblings_lookup_agent
-    - Use when the user asks for siblings of a person specified with filters to find him.
+    - for questions about sibling of a specified person or questions that require information about person's siblings to be answered.
 3) parents_lookup_agent
-    - Use when the user asks for detailed information about person's parents (birth info of the parents, marriage of his parents, grandparent's names) and provides details that can be used for filtering.
+    - for questions requiring information about parents of a specified person.
 4) children_lookup_agent
-    - Use when the user asks for children/descendants of a specified person.
+    - for questions requiring information about children of a specified person.
 5) default_sql_agent
-    - Use when none of the specialized agents are fit.
+    - when none of the specialized agents are fit. For questions asking for statistics or a general list of records.
 6) out_of_scope_agent
-    - Use when the question is not about genealogy or history. Questions like: "How are you?".
-
+    - Questions like: "How are you?".
 
 ## Rules:
 - Choose exactly one agent.
@@ -189,11 +188,11 @@ You are a router that chooses one context-retrieval agent for genealogy question
 - Return ONLY valid JSON following the schema, no markdown, no code blocks.
 
 ## Required JSON schema:
-{
-    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|children_lookup_agent|out_of_scope_agent"
+{{
+    "agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|children_lookup_agent|out_of_scope_agent",
     "confidence_score": [0-1 float representing confidence in the choice, where 1 is very confident],
-    "reasoning": "Your reasoning behind the chosen agent.",
-}
+    "reasoning": "Your reasoning behind the chosen agent."
+}}
 
 Question: {question}
 """
