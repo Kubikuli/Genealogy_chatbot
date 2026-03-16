@@ -137,23 +137,23 @@ SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
     """,
 
     "parents_lookup_agent": """
-        WITH TargetParents AS (
+        WITH TargetChild AS (
             SELECT otec_IDX, matka_IDX 
             FROM narozeni 
             WHERE __FILTERS__
-        )
+        ) 
         SELECT * FROM narozeni 
-        WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetParents)
-           OR IDX_osoby IN (SELECT matka_IDX FROM TargetParents);
+        WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) 
+           OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild);
 
-        WITH TargetParents AS (
+        WITH TargetChild AS (
             SELECT otec_IDX, matka_IDX 
             FROM narozeni 
             WHERE __FILTERS__
-        )
+        ) 
         SELECT * FROM svatby 
-        WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetParents)
-          AND nevesta_IDX IN (SELECT matka_IDX FROM TargetParents);
+        WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) 
+          AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);
     """,
 
     "children_lookup_agent": """
