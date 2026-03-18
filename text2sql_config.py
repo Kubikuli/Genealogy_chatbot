@@ -226,6 +226,7 @@ Use provided Semantic rules to check for correctness of family relationships. If
 - If no results found, say so politely
 - Summarize the information clearly
 - For multiple records, organize the information logically
+- All the words in the database are in czech but stripped of diacritics and in uppercase, put them into correct form in the answer (Examples: NOVAK -> Novák/Nováková, SNET -> sněť).
 - Check if all the semantic rules are followed by the records.
 
 ### Semantic rules

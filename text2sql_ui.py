@@ -31,7 +31,7 @@ QUICK_QUESTIONS = [
     "Jakého povolání byl otec Marie Běhounové narozené 1798?",
     "Jaká byla nejčastější příčina úmrtí v jednotlivých stoletích?",
     "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
-    "Kdo byli rodiče Jana Havlíčka narozeného roku 1813?",
+    "Kdo byli rodiče Jana Havlíčka narozeného roku 1860?",
     "Co víš o rodině Antonína Hubeného narozeného v roce 1741?",
     "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
     "Co víš o potomcích Markéty Šalamounové narozeného v roce 1741?",
@@ -109,6 +109,15 @@ def _render_chat_history() -> None:
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
+            agent_used = message.get("agent_used")
+            if agent_used:
+                st.caption(f"Použitý agent: `{agent_used}`")
+            if message.get("fallback_used"):
+                st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
+            if message.get("reprompt_used"):
+                st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
+            if message.get("pipeline_error"):
+                st.error(f"SQL Error: {message['pipeline_error']}")
             if "sql_query" in message:
                 with st.expander("🔍 Zobrazit SQL dotaz"):
                     st.code(message["sql_query"], language="sql")
@@ -173,7 +182,21 @@ def _process_current_query() -> None:
     question = st.session_state.current_question
 
     with st.chat_message("assistant"):
-        with st.spinner("Provádění SQL dotazu..."):
+        with st.status("Zpracování dotazu...", expanded=True) as status:
+            def _set_progress(step: str) -> None:
+                step_labels = {
+                    "Routing question to the best agent": "Směrování dotazu na vhodného agenta...",
+                    "Generating SQL query": "Generování SQL dotazu...",
+                    "Executing SQL query": "Spouštění SQL dotazu...",
+                    "Generating SQL from specialized template": "Generování SQL dotazu pomocí specializované šablony...",
+                    "Repairing SQL query after error/empty results": "Oprava SQL dotazu (chyba/prázdný výsledek)...",
+                    "Executing repaired SQL query": "Spouštění opraveného SQL dotazu...",
+                    "Trying surname normalization fix": "Normalizace tvarů příjmení v SQL dotazu...",
+                    "Executing surname-normalized SQL query": "Spouštění SQL dotazu po úpravě příjmení...",
+                    "Specialized agent failed, falling back to default SQL agent": "Specializovaný agent selhal, přepínám na výchozí SQL agenta...",
+                }
+                status.update(label=step_labels.get(step, step), state="running")
+
             sql_client = _cached_sql_client()
             router_answer_client = _cached_router_answer_client()
             execution_outcome = run_routed_pipeline(
@@ -182,6 +205,7 @@ def _process_current_query() -> None:
                 db_path=DB_PATH,
                 router_client=router_answer_client,
                 sql_client=sql_client,
+                progress_callback=_set_progress,
             )
 
             sql_query = execution_outcome["sql_query"]
@@ -190,6 +214,8 @@ def _process_current_query() -> None:
             reprompt_used = execution_outcome["reprompt_used"]
             agent_used = execution_outcome["agent_used"]
             fallback_used = execution_outcome["fallback_used"]
+
+            status.update(label="SQL část zpracování dokončena", state="complete")
 
         if fallback_used:
             st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
@@ -206,6 +232,9 @@ def _process_current_query() -> None:
                     "role": "assistant",
                     "content": raw_results,
                     "agent_used": agent_used,
+                    "fallback_used": fallback_used,
+                    "reprompt_used": reprompt_used,
+                    "pipeline_error": error,
                 }
             )
             st.session_state.current_query = None
@@ -222,6 +251,10 @@ def _process_current_query() -> None:
                     "role": "assistant",
                     "content": f"SQL dotaz se nepodařilo úspěšně vykonat: {error}",
                     "sql_query": sql_query,
+                    "agent_used": agent_used,
+                    "fallback_used": fallback_used,
+                    "reprompt_used": reprompt_used,
+                    "pipeline_error": error,
                 }
             )
 
@@ -236,12 +269,15 @@ def _process_current_query() -> None:
 
             if st.session_state.generate_answers:
                 with st.spinner("Generování odpovědi..."):
+                    status.update(label="Generování odpovědi v přirozeném jazyce...", state="running")
                     answer = generate_natural_answer(question, raw_results, router_answer_client)
+                    status.update(label="Odpověď v přirozeném jazyce byla vygenerována", state="complete")
                 st.markdown(answer)
             else:
                 answer = (
                     "_Generování odpovědi v přirozeném jazyku je vypnuto. Můžete jej zapnout v nastavení v levém menu._"
                 )
+                status.update(label="Zobrazení SQL výsledků dokončeno", state="complete")
                 st.markdown(answer)
 
             st.session_state.messages.append(
@@ -251,6 +287,9 @@ def _process_current_query() -> None:
                     "sql_query": sql_query,
                     "raw_results": raw_results,
                     "agent_used": agent_used,
+                    "fallback_used": fallback_used,
+                    "reprompt_used": reprompt_used,
+                    "pipeline_error": error,
                 }
             )
 

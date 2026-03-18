@@ -7,7 +7,7 @@ from __future__ import annotations
 import re
 import sqlite3
 import json
-from typing import Dict, Iterable, List, Optional, Protocol, Sequence, Tuple, TypedDict
+from typing import Callable, Dict, Iterable, List, Optional, Protocol, Sequence, Tuple, TypedDict
 
 from google import genai
 from openai import OpenAI
@@ -59,6 +59,9 @@ class RoutedPipelineOutcome(TypedDict):
     raw_results: str
     error: str
     reprompt_used: bool
+
+
+ProgressCallback = Optional[Callable[[str], None]]
 
 
 OUT_OF_SCOPE_AGENT = "out_of_scope_agent"
@@ -254,8 +257,14 @@ def _run_specialized_sql_agent(
     schema: str,
     db_path: str,
     sql_client: LLMClient,
+    progress_callback: ProgressCallback = None,
 ) -> SQLExecutionOutcome:
+    if progress_callback:
+        progress_callback(f"Specialized agent selected: {agent_name}")
+
     sql_template = SPECIALIZED_SQL_TEMPLATES[agent_name]
+    if progress_callback:
+        progress_callback("Generating SQL from specialized template")
     final_sql_query = _generate_specialized_sql_from_template(
         question=question,
         schema=schema,
@@ -263,11 +272,15 @@ def _run_specialized_sql_agent(
         client=sql_client,
     )
 
+    if progress_callback:
+        progress_callback("Executing SQL query")
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
     reprompt_used = False
 
     if error or total_rows == 0:
         reprompt_used = True
+        if progress_callback:
+            progress_callback("Repairing SQL query after error/empty results")
         failure_reason = error or "Query executed successfully but returned 0 rows."
         final_sql_query = generate_fixed_sql_query(
             question=question,
@@ -276,15 +289,21 @@ def _run_specialized_sql_agent(
             failure_reason=failure_reason,
             client=sql_client,
         )
+        if progress_callback:
+            progress_callback("Executing repaired SQL query")
         raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
 
         if not error and total_rows == 0:
+            if progress_callback:
+                progress_callback("Trying surname normalization fix")
             surname_fixed_sql_query = generate_surname_fixed_sql_query(
                 question=question,
                 sql_query=final_sql_query,
             )
             if surname_fixed_sql_query:
                 final_sql_query = surname_fixed_sql_query
+                if progress_callback:
+                    progress_callback("Executing surname-normalized SQL query")
                 raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
 
     return {
@@ -301,6 +320,7 @@ def run_specialized_sql_agent(
     schema: str,
     db_path: str,
     sql_client: LLMClient,
+    progress_callback: ProgressCallback = None,
 ) -> SQLExecutionOutcome:
     """Run one specialized agent directly, without routing."""
     normalized_agent = agent_name.strip().lower()
@@ -312,6 +332,7 @@ def run_specialized_sql_agent(
         schema=schema,
         db_path=db_path,
         sql_client=sql_client,
+        progress_callback=progress_callback,
     )
 
 
@@ -344,14 +365,20 @@ def _run_default_sql_agent(
     schema: str,
     db_path: str,
     sql_client: LLMClient,
+    progress_callback: ProgressCallback = None,
 ) -> SQLExecutionOutcome:
+    if progress_callback:
+        progress_callback("Generating SQL query")
     initial_sql = generate_sql_query(question, schema, sql_client)
+    if progress_callback:
+        progress_callback("Executing SQL query")
     return execute_with_single_reprompt(
         question=question,
         schema=schema,
         db_path=db_path,
         sql_query=initial_sql,
         client=sql_client,
+        progress_callback=progress_callback,
     )
 
 
@@ -361,8 +388,11 @@ def run_routed_pipeline(
     db_path: str,
     router_client: LLMClient,
     sql_client: LLMClient,
+    progress_callback: ProgressCallback = None,
 ) -> RoutedPipelineOutcome:
     """Run routed context retrieval and fallback to default SQL agent if needed."""
+    if progress_callback:
+        progress_callback("Routing question to the best agent")
     route = _route_question_to_agent(question=question, client=router_client)
     selected_agent = route["agent"].strip().lower()
 
@@ -383,6 +413,7 @@ def run_routed_pipeline(
             schema=schema,
             db_path=db_path,
             sql_client=sql_client,
+            progress_callback=progress_callback,
         )
         if not specialized_outcome["error"]:
             return {
@@ -394,11 +425,15 @@ def run_routed_pipeline(
                 "reprompt_used": specialized_outcome["reprompt_used"],
             }
 
+    if progress_callback and selected_agent in SPECIALIZED_SQL_TEMPLATES:
+        progress_callback("Specialized agent failed, falling back to default SQL agent")
+
     default_outcome = _run_default_sql_agent(
         question=question,
         schema=schema,
         db_path=db_path,
         sql_client=sql_client,
+        progress_callback=progress_callback,
     )
     return {
         "agent_used": "default_sql_agent",
@@ -500,14 +535,19 @@ def execute_with_single_reprompt(
     db_path: str,
     sql_query: str,
     client: LLMClient,
+    progress_callback: ProgressCallback = None,
 ) -> SQLExecutionOutcome:
     """Execute SQL, then on fail/empty perform one repair retry."""
     final_sql_query = sql_query
+    if progress_callback:
+        progress_callback("Executing SQL query")
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
     reprompt_used = False
 
     if error or total_rows == 0:
         reprompt_used = True
+        if progress_callback:
+            progress_callback("Repairing SQL query after error/empty results")
         failure_reason = error or "Query executed successfully but returned 0 rows."
         final_sql_query = generate_fixed_sql_query(
             question=question,
@@ -516,15 +556,21 @@ def execute_with_single_reprompt(
             failure_reason=failure_reason,
             client=client,
         )
+        if progress_callback:
+            progress_callback("Executing repaired SQL query")
         raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
 
         if not error and total_rows == 0:
+            if progress_callback:
+                progress_callback("Trying surname normalization fix")
             surname_fixed_sql_query = generate_surname_fixed_sql_query(
                 question=question,
                 sql_query=final_sql_query,
             )
             if surname_fixed_sql_query:
                 final_sql_query = surname_fixed_sql_query
+                if progress_callback:
+                    progress_callback("Executing surname-normalized SQL query")
                 raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
 
     return {
