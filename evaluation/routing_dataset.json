@@ -92,7 +92,7 @@
     "expected_agent": "siblings_lookup_agent"
   },
   {
-    "question": "Byl Josef nejstarší z dětí Jiřího Wolfa narozeného 1713 ve Frelichově?",
+    "question": "Byl Josef nejstarší z dětí Jiřího Wolfa, který se narodil 1713 ve Frelichově?",
     "expected_agent": "children_lookup_agent"
   },
   {
