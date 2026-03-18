@@ -20,9 +20,9 @@
     "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JIRI' AND narozeni.prijmeni = 'HRDLICKA' AND narozeni.rok = 1833;"
   },
   {
-    "question": "Kdy zemřel Matěj Koch narozený v roce 1711?",
+    "question": "Kdy zemřel Matěj Koch narozený v roce 1713?",
     "agent": "person_lookup_agent",
-    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'MATEJ' AND narozeni.prijmeni = 'KOCH' AND narozeni.rok = 1711;"
+    "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'MATEJ' AND narozeni.prijmeni = 'KOCH' AND narozeni.rok = 1713;"
   },
   {
     "question": "Jak se jemnovali svědci na svatbě Tomáše Bradáka v roce 1781?",
@@ -77,7 +77,7 @@
   {
     "question": "Byl Josef nejstarší z dětí Jiřího Wolfa narozeného 1713 ve Frelichově?",
     "agent": "children_lookup_agent",
-    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'WOLF' AND rok = 1713 AND obec = 'FRELICHOV' AND otec_jmeno = 'JIRI') SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
+    "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'WOLF' AND rok = 1713 AND obec = 'FRELICHOV') SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
   },
   {
     "question": "Měla Markéta Šalamounová narozená v roce 1741 nějaké potomky a případně jak se jmenovali?",

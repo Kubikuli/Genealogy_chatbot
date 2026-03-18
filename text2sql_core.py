@@ -137,23 +137,23 @@ SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
     """,
 
     "parents_lookup_agent": """
-        WITH TargetChild AS (
+        WITH TargetParents AS (
             SELECT otec_IDX, matka_IDX 
             FROM narozeni 
             WHERE __FILTERS__
         ) 
         SELECT * FROM narozeni 
-        WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) 
-           OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild);
+        WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetParents) 
+           OR IDX_osoby IN (SELECT matka_IDX FROM TargetParents);
 
-        WITH TargetChild AS (
+        WITH TargetParents AS (
             SELECT otec_IDX, matka_IDX 
             FROM narozeni 
             WHERE __FILTERS__
         ) 
         SELECT * FROM svatby 
-        WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetChild) 
-          AND nevesta_IDX IN (SELECT matka_IDX FROM TargetChild);
+        WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetParents) 
+          AND nevesta_IDX IN (SELECT matka_IDX FROM TargetParents);
     """,
 
     "children_lookup_agent": """
@@ -266,15 +266,26 @@ def _run_specialized_sql_agent(
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
     reprompt_used = False
 
-    if not error and total_rows == 0:
+    if error or total_rows == 0:
         reprompt_used = True
-        retried_sql = generate_surname_fixed_sql_query(
+        failure_reason = error or "Query executed successfully but returned 0 rows."
+        final_sql_query = generate_fixed_sql_query(
             question=question,
-            sql_query=final_sql_query,
+            schema=schema,
+            failed_sql_query=final_sql_query,
+            failure_reason=failure_reason,
+            client=sql_client,
         )
-        if retried_sql != final_sql_query:
-            final_sql_query = retried_sql
-            raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
+        raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
+
+        if not error and total_rows == 0:
+            surname_fixed_sql_query = generate_surname_fixed_sql_query(
+                question=question,
+                sql_query=final_sql_query,
+            )
+            if surname_fixed_sql_query:
+                final_sql_query = surname_fixed_sql_query
+                raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
 
     return {
         "sql_query": final_sql_query,

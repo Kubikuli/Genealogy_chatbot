@@ -1,4 +1,4 @@
-# LLM provider selection: "gemini", "groq", or "local"
+# SQL creation provider: "gemini", "groq", or "local"
 SQL_LLM_PROVIDER = "local"
 
 # Router + natural language answer
@@ -105,9 +105,10 @@ Rules:
 Analyze the error, double-check the schema, and provide a corrected SQL query.
 - If previous query used 'otec_prijmeni', use 'prijmeni' instead.
 - Queries should always include full names, both 'jmeno' and 'prijmeni' or 'matka_jmeno' and 'matka_prijmeni' or 'otec_jmeno' and 'prijmeni' (child and father have always same names).
-- Check for correct forms of searched names (all the names in the database are in base form, male version ALL UPPERCASE and without diacritics (eg. eg. Kotásková -> KOTASEK, Lůčná -> LUCNY)).
+- It's better the query for more information then required by the question.
+- Check for correct forms of searched names (all the names in the database are in czech base form, male version ALL UPPERCASE and without diacritics (eg. eg. Kotásková -> KOTASEK, Lůčná -> LUCNY)).
 - The name filters used are based on User question.
-- Use 'LIKE SURNAME%' operator instead of '=' and '!=' for surname searches along with shortened name to account for potential discrepancies in names (eg. = TRNITA -> LIKE TRNIT%).
+- Use 'LIKE SURNAME%' operator instead of '=' and '!=' for surname searches along with shortened name to account for potential discrepancies in names (eg. = TRNITA -> LIKE 'TRNIT%').
 
 Surname transformation examples:
 Novákovou -> NOVAK, Svobodovou -> SVOBODA, Rychlého -> RYCHLY, Mlátičku -> MLATICKA
@@ -130,11 +131,16 @@ SQL_SURNAME_FIX_PROMPT_TEMPLATE = """
 You are expert at Czech surname normalization for genealogy records inside SQL.
 
 Task:
-- Convert the surnames inside the input SQL to its Czech base lemma (1. pad jednotneho cisla) and to its male form.
+- Convert the surnames inside the input SQL to its male form and its Czech base lemma (1. pád jednotného čísla).
+- The names are based on the User question, don't look at the incorrect form of surname in the SQL, fix it based on your own knowledge and the User question.
 - Do not change anything else in the SQL, only the surname values inside WHERE conditions.
 - Do not add explanation, punctuation, markdown, quotes, or extra words.
 - Keep the surnames in UPPERCASE format and without diacritics.
-- Examples: Novákovou -> Novák, Svobodovou -> Svoboda, Rychlého -> Rychlý, Mlátičku -> Mlátička
+- Use 'LIKE SURNAME%' operator instead of '=' and '!=' for surname searches along with shortened name to account for potential discrepancies in names (eg. = TRNITA -> LIKE 'TRNIT%').
+
+
+## Examples:
+- Novákovou -> NOVAK, Svobodovou -> SVOBODA, Rychlého -> RYCHLY, Mlátičku -> MLATICKA, Kotásková -> KOTASEK, Lůčná -> LUCNY, Ševčíka -> SEVCIK, Doležalovou -> DOLEZAL, Brajdičovou -> BRAJDIC
 
 Target SQL:
 {sql}
@@ -146,21 +152,31 @@ Fixed SQL:
 """
 
 SQL_SPECIALIZED_TEMPLATE_PROMPT = """
-You are an SQLite assistant. Fill the filters in given SQL template based on the user question.
+You are an SQLite assistant. Fill the filters in given SQL template based on the user question and database schema.
 
-Rules:
-- Use only columns from the schema.
+## System prompt:
+- ALWAYS fill all __FILTERS__ placeholders and return all generated SQL queries.
+- Return the whole completed query template but nothing else.  
+- Use column names from the schema with specific table prefixes (Examples: 'narozeni.jmeno', 'umrti.rok').
 - Keep SELECT/JOIN structure exactly as in the template.
-- Replace only the WHERE placeholder '__FILTERS__' with a valid SQL boolean expression.
+- Replace only the '__FILTERS__' placeholder after WHERE keyword with a valid SQL expression.
+- Names, surnames, village names and causes of death are in **UPPERCASE format with no diacritics**.
+- Put names and surnames into base form (czech 1. pád jednotného čísla v mužské formě), Examples: Novákovou -> NOVAK, Rychlého -> RYCHLY, Svobodovou -> SVOBODA.
 - Return only the full SQL query, no markdown and no explanation.
 
-Schema:
+## Few-shot examples:
+Example 1:
+Question: Co víš o dětech Jana Veselého a Terezy Brajdičové narozené 15.10.1838?
+SQL:
+WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'TEREZA' AND prijmeni = 'BRAJDIC' AND den = 15 AND mesic = 10 AND rok = 1838) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);
+
+## Schema:
 {schema}
 
-User question:
+## User question:
 {question}
 
-SQL template:
+## SQL template:
 {sql_template}
 
 ```sql"""
@@ -221,24 +237,6 @@ Database query results:
 {sql_results}
 
 Answer:
-"""
-
-SURNAME_TRANSFORM_PROMPT_TEMPLATE = """
-You are expert at Czech surname normalization for genealogy records.
-
-Task:
-- Convert the input surname to its Czech base lemma (1. pad jednotneho cisla) and to its male form.
-- Keep only the transformed surname as plain text.
-- Do not add explanation, punctuation, markdown, quotes, or extra words.
-- Answer with just the surname.
-- Examples: Novákovou -> Novák, Svobodovou -> Svoboda, Rychlého -> Rychlý, Mlátičku -> Mlátička
-
-Whole question with name for context:
-{question}
-
-Target surname: {surname}
-
-Output:
 """
 
 SQL_FEW_SHOT_BLOCK = """
@@ -383,4 +381,23 @@ CREATE TABLE umrti (
     vek_dny TEXT,
     pricina_umrti TEXT -- Cause of death (UPPERCASE, no diacritics) [contains a lot of NULL values]
 );
+"""
+
+# Prompt used only for testing which approach is better at fixing forms of surnames
+SURNAME_TRANSFORM_PROMPT_TEMPLATE = """
+You are expert at Czech surname normalization for genealogy records.
+
+Task:
+- Convert the input surname to its Czech base lemma (1. pad jednotneho cisla) and to its male form.
+- Keep only the transformed surname as plain text.
+- Do not add explanation, punctuation, markdown, quotes, or extra words.
+- Answer with just the surname.
+- Examples: Novákovou -> Novák, Svobodovou -> Svoboda, Rychlého -> Rychlý, Mlátičku -> Mlátička
+
+Whole question with name for context:
+{question}
+
+Target surname: {surname}
+
+Output:
 """
