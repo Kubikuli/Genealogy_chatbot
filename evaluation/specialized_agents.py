@@ -102,6 +102,7 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
     reprompt_used = execution_outcome["reprompt_used"]
 
     predicted_rows_raw: Optional[List[tuple]] = []
+
     if not predicted_error:
         predicted_rows_raw, rerun_error = run_sql_text(db_path, generated_sql)
         if rerun_error:
