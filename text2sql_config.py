@@ -134,7 +134,7 @@ Task:
 - Convert the surnames inside the input SQL to its male form and its Czech base lemma (1. pád jednotného čísla).
 - The names are based on the User question, don't look at the incorrect form of surname in the SQL, fix it based on your own knowledge and the User question.
 - Do not change anything else in the SQL, only the surname values inside WHERE conditions.
-- Do not add explanation, punctuation, markdown, quotes, or extra words.
+- Do not add explanation, markdown block, quotes, or extra words.
 - Keep the surnames in UPPERCASE format and without diacritics.
 - Use 'LIKE SURNAME%' operator instead of '=' and '!=' for surname searches along with shortened name to account for potential discrepancies in names (eg. = TRNITA -> LIKE 'TRNIT%').
 
@@ -148,27 +148,34 @@ Target SQL:
 Whole question with name for context:
 {question}
 
-Fixed SQL:
-"""
+```sql"""
 
 SQL_SPECIALIZED_TEMPLATE_PROMPT = """
-You are an SQLite assistant. Fill the filters in given SQL template based on the user question and database schema.
+You are an SQLite assistant. Based on the database schema and user question return filters that will be used in the SQL query.
 
-## System prompt:
-- ALWAYS fill all __FILTERS__ placeholders and return all generated SQL queries.
-- Return the whole completed query template but nothing else.  
+## System prompt:  
 - Use column names from the schema with specific table prefixes (Examples: 'narozeni.jmeno', 'umrti.rok').
-- Keep SELECT/JOIN structure exactly as in the template.
-- Replace only the '__FILTERS__' placeholder after WHERE keyword with a valid SQL expression.
+- Always write the filters for the 'narozeni' table, even if the question is about marriages or deaths.
+- Always query for base narozeni.jmeno/prijmeni even if the question includes info about parents.
 - Names, surnames, village names and causes of death are in **UPPERCASE format with no diacritics**.
 - Put names and surnames into base form (czech 1. pád jednotného čísla v mužské formě), Examples: Novákovou -> NOVAK, Rychlého -> RYCHLY, Svobodovou -> SVOBODA.
-- Return only the full SQL query, no markdown and no explanation.
+- Return ONLY one WHERE-clause expression, not a full SQL query.
+- The application will replace '__FILTERS__' in the template with your expression.
+- The filters will be used in the SQL template, use the template only as a reference, DO NOT include it in your answer.
+- Choose only one person to include in the filters, the one with most information specified in the question.
+- Return only the filter expression, no markdown and no explanation.
 
 ## Few-shot examples:
 Example 1:
 Question: Co víš o dětech Jana Veselého a Terezy Brajdičové narozené 15.10.1838?
-SQL:
-WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'TEREZA' AND prijmeni = 'BRAJDIC' AND den = 15 AND mesic = 10 AND rok = 1838) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);
+Output:
+WHERE narozeni.jmeno = 'TEREZA' AND narozeni.prijmeni = 'BRAJDIC' AND narozeni.den = 15 AND narozeni.mesic = 10 AND narozeni.rok = 1838
+
+Example 2:
+Question: Jak se jmenovaly děti Františka Kulešiče narozeného 1712?
+Output:
+WHERE narozeni.jmeno = 'FRANTISEK' AND narozeni.prijmeni = 'KULESIC' AND narozeni.rok = 1712
+
 
 ## Schema:
 {schema}
@@ -179,7 +186,34 @@ WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'TEREZA' AND 
 ## SQL template:
 {sql_template}
 
-```sql"""
+## Output Filters:
+"""
+
+SQL_SPECIALIZED_FILTER_REPAIR_PROMPT_TEMPLATE = """
+You are a SQL expert filter debugger.
+The previous WHERE filters failed or returned no rows.
+
+Rules:
+- Return only corrected WHERE filters no markdown and no explanation.
+- Put or keep names/surnames/villages/causes in UPPERCASE and without diacritics.
+- Put names and surnames into Czech base male form (examples: Novákovou -> NOVAK, Svobodovou -> SVOBODA, Rychlého -> RYCHLY).
+- If previous filters used a strict surname equality (= or !=), prefer LIKE 'SURNAME%' form.
+- Replace all 'narozeni.otec_prijmeni', with 'narozeni.prijmeni'.
+
+Database schema:
+{schema}
+
+User question:
+{question}
+
+Failed filters:
+{failed_filters}
+
+Failure reason:
+{failure_reason}
+
+Fixed filters:
+"""
 
 ROUTER_PROMPT_TEMPLATE = """
 You are a router that chooses one context-retrieval agent for genealogy questions. Choose based on what user asked for and what details he specified.

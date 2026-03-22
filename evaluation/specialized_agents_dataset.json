@@ -95,7 +95,7 @@
     "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'JURDIC' AND rok = 1794) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
   },
   {
-    "question": "Jak se jmenoval nejstarší potomek Josefa Síče narozeného 1823 a Heleny Čechovské?",
+    "question": "Jak se jmenoval nejstarší potomek Heleny Čechovské a Josefa Síče narozeného 1823?",
     "agent": "children_lookup_agent",
     "query": "WITH TargetParent AS (SELECT IDX_osoby FROM narozeni WHERE jmeno = 'JOSEF' AND prijmeni = 'SIC' AND rok = 1823) SELECT * FROM narozeni WHERE otec_IDX IN (SELECT IDX_osoby FROM TargetParent) OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);"
   },

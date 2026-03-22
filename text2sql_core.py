@@ -22,6 +22,7 @@ from text2sql_config import (
     SQL_PROMPT_TEMPLATE,
     SQL_REPAIR_PROMPT_TEMPLATE,
     SQL_REASONING_PROMPT_TEMPLATE,
+    SQL_SPECIALIZED_FILTER_REPAIR_PROMPT_TEMPLATE,
     SQL_SPECIALIZED_TEMPLATE_PROMPT,
     SQL_SURNAME_FIX_PROMPT_TEMPLATE,
 )
@@ -210,7 +211,18 @@ def _extract_fenced_block(response_text: str, language: str) -> Optional[str]:
 def _extract_sql_from_response(response_text: str) -> str:
     text = response_text.strip()
     fenced_sql = _extract_fenced_block(text, "sql")
-    return fenced_sql if fenced_sql is not None else text
+    if fenced_sql is not None:
+        return fenced_sql
+
+    # Robust fallback for malformed markdown fences.
+    # Strip a leading fence (```sql / ```SQL / ```) even if closing fence is missing.
+    text = re.sub(r"^\s*```\s*sql\b\s*", "", text, flags=re.IGNORECASE)
+    text = re.sub(r"^\s*```\s*", "", text)
+
+    # Strip a trailing fence (```) even if opening fence is missing.
+    text = re.sub(r"\s*```\s*$", "", text)
+
+    return text.strip()
 
 
 def _extract_json_from_response(response_text: str) -> str:
@@ -227,28 +239,72 @@ def _extract_json_from_response(response_text: str) -> str:
     return text
 
 
+def _extract_where_filters(sql_or_filters: str) -> str:
+    """Extract a pure WHERE filter expression from model output."""
+    text = sql_or_filters.strip().rstrip(";").strip()
+    if not text:
+        return "1 = 0"
+
+    # Handles outputs like: WHERE x = 1 AND y = 2
+    direct_where = re.sub(r"^\s*where\b", "", text, flags=re.IGNORECASE).strip()
+    if direct_where != text:
+        return direct_where or "1 = 0"
+
+    # Handles full SQL outputs by extracting text after first WHERE.
+    where_match = re.search(r"\bwhere\b(.*)", text, flags=re.IGNORECASE | re.DOTALL)
+    if where_match:
+        filters = where_match.group(1).strip()
+        cutoff_match = re.search(
+            r"\b(group\s+by|order\s+by|limit|having|union|intersect|except)\b",
+            filters,
+            flags=re.IGNORECASE,
+        )
+        if cutoff_match:
+            filters = filters[:cutoff_match.start()].strip()
+        return filters or "1 = 0"
+
+    # If there are SQL statement keywords but no WHERE, avoid injecting invalid template content.
+    if re.search(r"\b(select|from|join|with)\b", text, flags=re.IGNORECASE):
+        return "1 = 0"
+
+    # Assume model returned only a filter expression.
+    return text
+
+
 def _generate_specialized_sql_from_template(
     question: str,
     schema: str,
     sql_template: str,
     client: LLMClient,
-) -> str:
+) -> Tuple[str, str]:
     prompt = SQL_SPECIALIZED_TEMPLATE_PROMPT.format(
         schema=schema,
         question=question,
         sql_template=sql_template,
     )
     generated = _extract_sql_from_response(client.generate(prompt)).strip()
-    if not generated:
-        return sql_template.replace("__FILTERS__", "1 = 0")
+    filters = _extract_where_filters(generated)
 
-    if re.search(r"\bselect\b", generated, flags=re.IGNORECASE):
-        sql = generated
-    else:
-        filters = generated.rstrip(";").strip() or "1 = 0"
-        sql = sql_template.replace("__FILTERS__", filters)
+    final_sql = sql_template.replace("__FILTERS__", filters)
+    return final_sql, filters
 
-    return sql if sql.endswith(";") else f"{sql};"
+
+def generate_fixed_specialized_filters(
+    question: str,
+    schema: str,
+    failed_filters: str,
+    failure_reason: str,
+    client: LLMClient,
+) -> str:
+    """Repair specialized-agent WHERE filters only."""
+    repair_prompt = SQL_SPECIALIZED_FILTER_REPAIR_PROMPT_TEMPLATE.format(
+        question=question,
+        schema=schema,
+        failed_filters=failed_filters,
+        failure_reason=failure_reason,
+    )
+    generated = _extract_sql_from_response(client.generate(repair_prompt)).strip()
+    return _extract_where_filters(generated)
 
 
 def _run_specialized_sql_agent(
@@ -265,7 +321,7 @@ def _run_specialized_sql_agent(
     sql_template = SPECIALIZED_SQL_TEMPLATES[agent_name]
     if progress_callback:
         progress_callback("Generating SQL from specialized template")
-    final_sql_query = _generate_specialized_sql_from_template(
+    final_sql_query, current_filters = _generate_specialized_sql_from_template(
         question=question,
         schema=schema,
         sql_template=sql_template,
@@ -280,15 +336,18 @@ def _run_specialized_sql_agent(
     if error or total_rows == 0:
         reprompt_used = True
         if progress_callback:
-            progress_callback("Repairing SQL query after error/empty results")
+            progress_callback("Repairing specialized WHERE filters after error/empty results")
         failure_reason = error or "Query executed successfully but returned 0 rows."
-        final_sql_query = generate_fixed_sql_query(
+        current_filters = generate_fixed_specialized_filters(
             question=question,
             schema=schema,
-            failed_sql_query=final_sql_query,
+            failed_filters=current_filters,
             failure_reason=failure_reason,
             client=sql_client,
         )
+        final_sql_query = sql_template.replace("__FILTERS__", current_filters)
+        if not final_sql_query.endswith(";"):
+            final_sql_query = f"{final_sql_query};"
         if progress_callback:
             progress_callback("Executing repaired SQL query")
         raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
@@ -301,7 +360,7 @@ def _run_specialized_sql_agent(
                 sql_query=final_sql_query,
             )
             if surname_fixed_sql_query:
-                final_sql_query = surname_fixed_sql_query
+                final_sql_query = _extract_sql_from_response(surname_fixed_sql_query).strip()
                 if progress_callback:
                     progress_callback("Executing surname-normalized SQL query")
                 raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
@@ -568,7 +627,7 @@ def execute_with_single_reprompt(
                 sql_query=final_sql_query,
             )
             if surname_fixed_sql_query:
-                final_sql_query = surname_fixed_sql_query
+                final_sql_query = _extract_sql_from_response(surname_fixed_sql_query).strip()
                 if progress_callback:
                     progress_callback("Executing surname-normalized SQL query")
                 raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
