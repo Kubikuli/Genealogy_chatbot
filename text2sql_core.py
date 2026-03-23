@@ -34,6 +34,9 @@ class LLMClient(Protocol):
     def generate(self, prompt: str) -> str:
         """Generate a text response for the provided prompt."""
 
+    def generate_stream(self, prompt: str) -> Iterable[str]:
+        """Stream response chunks for the provided prompt."""
+
 
 class SQLExecutionOutcome(TypedDict):
     """Structured output for SQL execution pipeline with one-time repair."""
@@ -98,6 +101,16 @@ class GeminiClientAdapter:
         )
         return (response.text or "").strip()
 
+    def generate_stream(self, prompt: str) -> Iterable[str]:
+        stream = self._client.models.generate_content_stream(
+            model=self._model,
+            contents=prompt,
+        )
+        for chunk in stream:
+            text = getattr(chunk, "text", None)
+            if text:
+                yield text
+
 
 class GroqClientAdapter:
     """Adapter for Groq client."""
@@ -116,6 +129,19 @@ class GroqClientAdapter:
         content = response.choices[0].message.content
         return (content or "").strip()
 
+    def generate_stream(self, prompt: str) -> Iterable[str]:
+        response = self._client.chat.completions.create(
+            model=self._model,
+            messages=[{"role": "user", "content": prompt}],
+            stream=True,
+        )
+        for chunk in response:
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield delta
+
 
 class LocalVLLMClientAdapter:
     """Adapter for local vLLM server (OpenAI-compatible)."""
@@ -131,6 +157,20 @@ class LocalVLLMClientAdapter:
             temperature=0,
         )
         return (response.choices[0].message.content or "").strip()
+
+    def generate_stream(self, prompt: str) -> Iterable[str]:
+        response = self._client.chat.completions.create(
+            model=self._model,
+            messages=[{"role": "user", "content": prompt}],
+            temperature=0,
+            stream=True,
+        )
+        for chunk in response:
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield delta
 
 
 SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
@@ -186,6 +226,32 @@ SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
     "rodokmen_lookup_agent": """
         SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni 
         WHERE __FILTERS__;""",
+}
+
+SPECIALIZED_AGENT_RESULT_DESCRIPTIONS: Dict[str, str] = {
+    "person_lookup_agent": (
+        "The output contains records describing the target person and any linked marriage/death details "
+        "for the same IDX_osoby."
+    ),
+    "siblings_lookup_agent": (
+        "The output contains records of people sharing at least one parent (otec_IDX or matka_IDX) with the target person."
+    ),
+    "parents_lookup_agent": (
+        "The output contains records of the target person's parents and, when available, their marriage record."
+    ),
+    "children_lookup_agent": (
+        "The output contains records of the target person's children."
+    ),
+    "rodokmen_lookup_agent": (
+        "The output is a male-line ancestry chain: starting person match and then ancestor steps in paternal order."
+    ),
+}
+
+SPECIALIZED_AGENT_SECTION_LABELS: Dict[str, Dict[int, str]] = {
+    "parents_lookup_agent": {
+        1: "Parent person records",
+        2: "Parent marriage records",
+    },
 }
 
 def get_llm_client(
@@ -285,6 +351,38 @@ def _extract_where_filters(sql_or_filters: str) -> str:
 
     # Assume model returned only a filter expression.
     return text
+
+
+def _rename_specialized_result_sections(agent_name: str, raw_results: str) -> str:
+    """Rename generic multi-query section headers to agent-aware labels."""
+    section_labels = SPECIALIZED_AGENT_SECTION_LABELS.get(agent_name)
+    if not section_labels:
+        return raw_results
+
+    def _replace_header(match: re.Match[str]) -> str:
+        section_index = int(match.group(1))
+        section_label = section_labels.get(section_index, f"Results {section_index}")
+        return f"{section_label}:"
+
+    return re.sub(r"^Results\s+(\d+):\s*$", _replace_header, raw_results, flags=re.MULTILINE)
+
+
+def _format_specialized_results(agent_name: str, raw_results: str) -> str:
+    """Attach semantic context so answer generation understands specialized retrieval intent."""
+    cleaned_results = raw_results.strip()
+    if not cleaned_results:
+        return raw_results
+
+    labeled_results = _rename_specialized_result_sections(agent_name, cleaned_results)
+    description = SPECIALIZED_AGENT_RESULT_DESCRIPTIONS.get(
+        agent_name,
+        "The output contains records retrieved by a specialized genealogy agent.",
+    )
+    return (
+        f"Specialized retrieval agent: {agent_name}\n"
+        f"What the retrieved data represents: {description}\n\n"
+        f"{labeled_results}"
+    )
 
 
 def _generate_specialized_sql_from_template(
@@ -520,7 +618,7 @@ def _run_specialized_sql_agent(
         return {
             "sql_query": rodokmen_outcome["sql_query"],
             "executed_sql_trace": rodokmen_outcome["executed_sql_trace"],
-            "raw_results": rodokmen_outcome["raw_results"],
+            "raw_results": _format_specialized_results(agent_name, rodokmen_outcome["raw_results"]),
             "error": rodokmen_outcome["error"],
             "reprompt_used": rodokmen_outcome["reprompt_used"],
         }
@@ -575,7 +673,7 @@ def _run_specialized_sql_agent(
     return {
         "sql_query": final_sql_query,
         "executed_sql_trace": final_sql_query,
-        "raw_results": raw_results,
+        "raw_results": _format_specialized_results(agent_name, raw_results),
         "error": error,
         "reprompt_used": reprompt_used,
     }
@@ -875,6 +973,28 @@ def generate_natural_answer(question: str, sql_results: str, client: LLMClient) 
     )
 
     return client.generate(prompt)
+
+
+def generate_natural_answer_stream(
+    question: str,
+    sql_results: str,
+    client: LLMClient,
+) -> Iterable[str]:
+    """Stream natural-language answer chunks from SQL results."""
+    prompt = NL_ANSWER_PROMPT_TEMPLATE.format(
+        question=question,
+        sql_results=sql_results,
+    )
+
+    generate_stream = getattr(client, "generate_stream", None)
+    if callable(generate_stream):
+        yield from generate_stream(prompt)
+        return
+
+    # Fallback keeps progressive UI updates even without provider-level streaming.
+    full_answer = client.generate(prompt)
+    for word_with_space in re.findall(r"\S+\s*", full_answer):
+        yield word_with_space
 
 
 def get_db_stats(db_path: str) -> dict:

@@ -20,7 +20,7 @@ from text2sql_config import (
     ROUTER_ANSWER_LLM_PROVIDER,
 )
 from text2sql_core import (
-    generate_natural_answer,
+    generate_natural_answer_stream,
     get_db_stats,
     get_llm_client,
     run_routed_pipeline,
@@ -288,11 +288,16 @@ def _process_current_query() -> None:
                 st.text(raw_results)
 
             if st.session_state.generate_answers:
-                with st.spinner("Generování odpovědi..."):
-                    status.update(label="Generování odpovědi v přirozeném jazyce...", state="running")
-                    answer = generate_natural_answer(question, raw_results, router_answer_client)
-                    status.update(label="Odpověď v přirozeném jazyce byla vygenerována", state="complete")
-                st.markdown(answer)
+                status.update(label="Generování odpovědi v přirozeném jazyce...", state="running")
+                answer_stream = generate_natural_answer_stream(
+                    question=question,
+                    sql_results=raw_results,
+                    client=router_answer_client,
+                )
+                answer = st.write_stream(answer_stream)
+                if not isinstance(answer, str):
+                    answer = str(answer)
+                status.update(label="Odpověď v přirozeném jazyce byla vygenerována", state="complete")
             else:
                 answer = (
                     "_Generování odpovědi v přirozeném jazyku je vypnuto. Můžete jej zapnout v nastavení v levém menu._"
