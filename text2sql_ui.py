@@ -26,7 +26,7 @@ from text2sql_core import (
     run_routed_pipeline,
 )
 
-QUICK_QUESTIONS = [
+SIDEBAR_QUICK_QUESTIONS = [
     "Kolik lidí se narodilo ve Frelichově v 18. století?",
     "Jakého povolání byl otec Marie Běhounové narozené 1798?",
     "Jaká byla nejčastější příčina úmrtí v jednotlivých stoletích?",
@@ -38,6 +38,15 @@ QUICK_QUESTIONS = [
     "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
 ]
 
+MAIN_PAGE_QUICK_QUESTIONS = [
+    "Kolik dětí se narodilo ve Frelichově mezi lety 1850 a 1900?",
+    "Co víš o rodičích osoby <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
+    "Najdi všechny sourozence osoby <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>.",
+    "Jaké máš všechny informace o osobě jménem <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
+    "Jaké informace máš o potomcích osoby <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
+    "Vysleduj celou mužskou linii předků osoby jménem <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>.",
+]
+
 def _init_session_state() -> None:
     if "messages" not in st.session_state:
         st.session_state.messages = []
@@ -47,6 +56,8 @@ def _init_session_state() -> None:
         st.session_state.current_query = None
     if "current_question" not in st.session_state:
         st.session_state.current_question = None
+    if "main_chat_input" not in st.session_state:
+        st.session_state.main_chat_input = ""
 
 
 def _create_client_for_provider(provider: str, model: str, base_url: str | None = None):
@@ -126,11 +137,12 @@ def _render_chat_history() -> None:
                     st.text(message["raw_results"])
 
 
-def _render_quick_asks() -> str | None:
+def _render_quick_asks(questions: list[str]) -> str | None:
     quick_question = None
-    st.markdown("#### Rychlé dotazy:")
+    st.markdown("#### Doporučená struktura dotazů")
+    st.caption("Pro maximální přesnost odpovědí pokládejte dotazy v doporučeném formátu:")
     quick_cols = st.columns(3)
-    for idx, example in enumerate(QUICK_QUESTIONS):
+    for idx, example in enumerate(questions):
         if quick_cols[idx % 3].button(example, use_container_width=True):
             quick_question = example
     return quick_question
@@ -140,10 +152,10 @@ def _render_quick_asks() -> str | None:
 def _show_about_dialog(db_stats: dict[str, int]) -> None:
     st.markdown(
         f"""
-- Tento chabot využívá velké jazykové model (LLM) a principu RAG.
+- Tento chabot využívá velké jazykové modely (LLM) a principu RAG.
 - Využitá data jsou získaná ze starých matričních knih a uložena v SQL databázi.
 
-- **LLM pro SQL generování**: {_current_sql_llm_name()}
+- **LLM pro SQL generování**: XiYanSQL-32B ({_current_sql_llm_name()})
 - **LLM pro routing + odpovědi**: {_current_router_answer_llm_name()}
 - **Databáze**: SQLite
 - **Celkový počet záznamů**: {db_stats['total']}
@@ -155,6 +167,14 @@ def _show_about_dialog(db_stats: dict[str, int]) -> None:
 - **NAROZENÍ**: jméno, příjmení, datum narození, místo narození, otec (jméno, povolání), matka (jméno, příjmení), kmotři (jména)
 - **SVATBY**: ženich(jméno, povolání, obec původu, věk), nevěsta(jméno, obec původu), datum svatby, místo svatby, svědci (jména)
 - **ÚMRTÍ**: jméno, příjmení, datum úmrtí, místo úmrtí, věk, příčina úmrtí
+
+### Zaměřený na:
+- Souhrnné historické statistiky obcí
+- Vyhledávání konkrétních záznamů osob podle známých informací
+- Vyhledávání informací o rodičích dané osoby
+- Vyhledávání informací o potomcích dané osoby
+- Vyhledávání sourozenců dané osoby
+- Vysledování mužské linie předků dané osoby
 
 """)
 
@@ -314,18 +334,20 @@ def _render_sidebar(db_stats: dict[str, int]) -> None:
         st.header("ℹ️ O chatbotu")
         st.markdown(
             """
-- Tento chatbot umožňuje klást otázky v přirozeném jazyce ohledně historie obcí a získávat odpovědi založené na datech z matričních knih.
+- Tento chatbot umožňuje klást otázky v přirozeném jazyce ohledně historie obcí a jejich obyvatel a získávat odpovědi založené na datech z matričních knih.
 
 ### Co umí
-- Vyhledávání osob, příbuzenských vazeb a událostí (narození, svatby, úmrtí)
+- Vyhledávat osoby, příbuzenské vazby a události (narození, svatby, úmrtí)
 - Souhrnné statistiky historie obcí
-- Dohledávání konkrtních záznamů podle známých informací
+- Dohledávat konkrétní záznamy osob podle známých informací
+- Kontrolovat získané záznamy před zodpovězením otázky
 """
         )
 
         st.markdown("### Aktuálně dostupná data")
         st.markdown(
             f"""
+- pro obce Frelichov (Jevišovka), Dobré Pole a Nový Přerov
 - Celkový počet záznamů: **{db_stats['total']}**
 - Narození: **{db_stats['narozeni']}**
 - Svatby: **{db_stats['svatby']}**
@@ -338,7 +360,7 @@ def _render_sidebar(db_stats: dict[str, int]) -> None:
 
         st.markdown("---")
         st.markdown("### Příklady možných dotazů:")
-        st.markdown("\n".join(f"- {question}" for question in QUICK_QUESTIONS))
+        st.markdown("\n".join(f"- {question}" for question in SIDEBAR_QUICK_QUESTIONS))
 
 
 def main() -> None:
@@ -356,12 +378,15 @@ def main() -> None:
 
     _render_chat_history()
 
-    quick_question = _render_quick_asks()
+    quick_question = _render_quick_asks(MAIN_PAGE_QUICK_QUESTIONS)
+    if quick_question:
+        st.session_state.main_chat_input = quick_question
 
     user_question = st.chat_input(
-        "Zeptejte se na otázku ohledně historie obcí nebo předků..."
+        "Zeptejte se na otázku ohledně historie obcí nebo předků...",
+        key="main_chat_input",
     )
-    question = user_question or quick_question
+    question = user_question
 
     if question:
         _handle_new_question(question)
