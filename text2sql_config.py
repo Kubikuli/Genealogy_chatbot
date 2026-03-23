@@ -267,11 +267,14 @@ Use provided Semantic rules to check for correctness of family relationships. If
 - Check if all the semantic rules are followed by the records.
 
 ### Semantic rules
+- Mentioned years must make logic sense
 - Mother must be younger than 63 years but older than 13 years
 - Father must be younger than 83 years but older than 14 years
-- Two siblings must be born on the same day (or 1 day apart) or more than 8 months apart
+- Death date of parents must be after birth of their children (father can die max 9 months before his child is born)
+- Two siblings must be born on the same day (or 1 day apart) or more than 8 months apart but not more than 50 years apart
 - Siblings must have both the same father and the same mother
 - Death must be the last event of the person
+- Person can marry only after his spouse have died
 
 Question: {question}
 
