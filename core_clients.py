@@ -2,12 +2,51 @@
 
 from __future__ import annotations
 
-from typing import Optional
+import time
+from typing import Callable, Optional, TypeVar
 
 from google import genai
 from openai import OpenAI
 
 from core_types import LLMClient
+
+
+T = TypeVar("T")
+
+RESOURCE_RETRY_WAIT_SECONDS = 10
+RESOURCE_RETRY_MAX_ATTEMPTS = 5
+
+
+def _is_resource_exhausted_text(error_text: str) -> bool:
+    normalized = error_text.strip().lower()
+    indicators = (
+        "resource exhausted",
+        "429",
+        "too many requests",
+        "rate limit",
+        "quota",
+        "retry later",
+    )
+    return any(indicator in normalized for indicator in indicators)
+
+
+def _call_with_resource_retry(operation: Callable[[], T]) -> T:
+    for attempt in range(1, RESOURCE_RETRY_MAX_ATTEMPTS + 1):
+        try:
+            return operation()
+        except Exception as error:
+            if (
+                _is_resource_exhausted_text(str(error))
+                and attempt < RESOURCE_RETRY_MAX_ATTEMPTS
+            ):
+                sleep_for = (
+                    RESOURCE_RETRY_WAIT_SECONDS
+                    if attempt == 1
+                    else RESOURCE_RETRY_WAIT_SECONDS * 2
+                )
+                time.sleep(sleep_for)
+                continue
+            raise
 
 
 class GeminiClientAdapter:
@@ -18,16 +57,20 @@ class GeminiClientAdapter:
         self._model = model
 
     def generate(self, prompt: str) -> str:
-        response = self._client.models.generate_content(
-            model=self._model,
-            contents=prompt,
+        response = _call_with_resource_retry(
+            lambda: self._client.models.generate_content(
+                model=self._model,
+                contents=prompt,
+            )
         )
         return (response.text or "").strip()
 
     def generate_stream(self, prompt: str):
-        stream = self._client.models.generate_content_stream(
-            model=self._model,
-            contents=prompt,
+        stream = _call_with_resource_retry(
+            lambda: self._client.models.generate_content_stream(
+                model=self._model,
+                contents=prompt,
+            )
         )
         for chunk in stream:
             text = getattr(chunk, "text", None)
@@ -45,18 +88,22 @@ class GroqClientAdapter:
         self._model = model
 
     def generate(self, prompt: str) -> str:
-        response = self._client.chat.completions.create(
-            model=self._model,
-            messages=[{"role": "user", "content": prompt}],
+        response = _call_with_resource_retry(
+            lambda: self._client.chat.completions.create(
+                model=self._model,
+                messages=[{"role": "user", "content": prompt}],
+            )
         )
         content = response.choices[0].message.content
         return (content or "").strip()
 
     def generate_stream(self, prompt: str):
-        response = self._client.chat.completions.create(
-            model=self._model,
-            messages=[{"role": "user", "content": prompt}],
-            stream=True,
+        response = _call_with_resource_retry(
+            lambda: self._client.chat.completions.create(
+                model=self._model,
+                messages=[{"role": "user", "content": prompt}],
+                stream=True,
+            )
         )
         for chunk in response:
             if not chunk.choices:
@@ -74,19 +121,23 @@ class LocalVLLMClientAdapter:
         self._model = model
 
     def generate(self, prompt: str) -> str:
-        response = self._client.chat.completions.create(
-            model=self._model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0,
+        response = _call_with_resource_retry(
+            lambda: self._client.chat.completions.create(
+                model=self._model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0,
+            )
         )
         return (response.choices[0].message.content or "").strip()
 
     def generate_stream(self, prompt: str):
-        response = self._client.chat.completions.create(
-            model=self._model,
-            messages=[{"role": "user", "content": prompt}],
-            temperature=0,
-            stream=True,
+        response = _call_with_resource_retry(
+            lambda: self._client.chat.completions.create(
+                model=self._model,
+                messages=[{"role": "user", "content": prompt}],
+                temperature=0,
+                stream=True,
+            )
         )
         for chunk in response:
             if not chunk.choices:

@@ -4,11 +4,10 @@ import argparse
 import json
 import os
 import sys
-import time
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Iterable, List, Optional, Sequence
+from typing import Any, Iterable, List, Optional, Sequence
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -30,10 +29,6 @@ from config_runtime import (
 from core_clients import get_llm_client
 from core_parsing import split_sql_queries
 from core_sql import execute_sql_query
-
-
-RESOURCE_RETRY_WAIT_SECONDS = 15
-RESOURCE_RETRY_MAX_ATTEMPTS = 5
 
 
 @dataclass
@@ -307,50 +302,6 @@ def run_sql_text(db_path: str, sql_text: str) -> tuple[Optional[List[tuple]], Op
             all_rows.extend(rows)
 
     return all_rows, None
-
-
-def is_resource_exhausted_text(error_text: str) -> bool:
-    normalized = error_text.strip().lower()
-    indicators = (
-        "resource exhausted",
-        "429",
-        "too many requests",
-        "rate limit",
-        "quota",
-        "retry later",
-    )
-    return any(indicator in normalized for indicator in indicators)
-
-
-def call_with_resource_retry(
-    operation: Callable[[], Any],
-    result_error_getter: Optional[Callable[[Any], Optional[str]]] = None,
-    wait_seconds: int = RESOURCE_RETRY_WAIT_SECONDS,
-    max_attempts: int = RESOURCE_RETRY_MAX_ATTEMPTS,
-) -> Any:
-    last_error: Optional[Exception] = None
-
-    for attempt in range(1, max_attempts + 1):
-        try:
-            result = operation()
-            if result_error_getter:
-                result_error = result_error_getter(result) or ""
-                if is_resource_exhausted_text(result_error):
-                    if attempt == max_attempts:
-                        raise RuntimeError(result_error)
-                    sleep_for = wait_seconds if attempt == 1 else wait_seconds * 2
-                    time.sleep(sleep_for)
-                    continue
-            return result
-        except Exception as error:
-            if is_resource_exhausted_text(str(error)) and attempt < max_attempts:
-                sleep_for = wait_seconds if attempt == 1 else wait_seconds * 2
-                time.sleep(sleep_for)
-                last_error = error
-                continue
-            raise
-
-    raise RuntimeError(str(last_error) if last_error else "Resource retry attempts exhausted")
 
 
 def normalize_value(value: Any) -> str:

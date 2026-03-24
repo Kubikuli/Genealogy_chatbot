@@ -20,7 +20,6 @@ from utils import (
     SpecializedEvalCase,
     add_common_filter_args,
     build_client,
-    call_with_resource_retry,
     gold_subset_of_predicted,
     load_specialized_cases,
     normalize_rows,
@@ -68,17 +67,12 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
         )
 
     try:
-        execution_outcome = call_with_resource_retry(
-            operation=lambda: run_specialized_sql_agent(
-                agent_name=case.target_agent,
-                question=case.question,
-                schema=DATABASE_SCHEMA,
-                db_path=db_path,
-                sql_client=sql_client,
-            ),
-            result_error_getter=lambda result: (
-                str(result.get("error", "")) if isinstance(result, dict) else None
-            ),
+        execution_outcome = run_specialized_sql_agent(
+            agent_name=case.target_agent,
+            question=case.question,
+            schema=DATABASE_SCHEMA,
+            db_path=db_path,
+            sql_client=sql_client,
         )
     except Exception as llm_error:
         duration = time.perf_counter() - started_at
@@ -87,7 +81,7 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
             question=case.question,
             difficulty=case.difficulty,
             passed=False,
-            reason=f"Specialized agent request failed after retries: {llm_error}",
+            reason=f"Specialized agent request failed: {llm_error}",
             generated_sql="",
             gold_rows=0,
             predicted_rows=0,

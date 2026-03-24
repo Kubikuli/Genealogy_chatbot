@@ -24,7 +24,6 @@ from utils import (
     RoutingEvalCase,
     add_common_filter_args,
     build_client,
-    call_with_resource_retry,
     load_routing_cases,
     parse_case_numbers,
     validate_inputs,
@@ -58,16 +57,14 @@ def evaluate_case(case: RoutingEvalCase, router_client) -> RoutingEvalResult:
     started_at = time.perf_counter()
 
     try:
-        route = call_with_resource_retry(
-            operation=lambda: route_question_to_agent(case.question, router_client),
-        )
+        route = route_question_to_agent(case.question, router_client)
         predicted_agent = str(route.get("agent", "default_sql_agent")).strip() or "default_sql_agent"
         passed = predicted_agent == case.expected_agent
         reason = "PASS" if passed else f"Expected {case.expected_agent}, got {predicted_agent}"
     except Exception as error:
         predicted_agent = "<error>"
         passed = False
-        reason = f"Routing request failed after retries: {error}"
+        reason = f"Routing request failed: {error}"
 
     duration = time.perf_counter() - started_at
     return RoutingEvalResult(
