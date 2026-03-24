@@ -17,8 +17,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from text2sql_config import ROUTER_ANSWER_LLM_PROVIDER
-from text2sql_core import route_question_to_agent
+from config_runtime import NLP_LLM_PROVIDER
+from core_pipeline import route_question_to_agent
 
 from utils import (
     RoutingEvalCase,
@@ -150,7 +150,7 @@ def save_results_json(
             "evaluation": "routing",
             "dataset": dataset_path,
             "difficulty": difficulty_filters,
-            "router_provider": ROUTER_ANSWER_LLM_PROVIDER,
+            "router_provider": NLP_LLM_PROVIDER,
             "router_model": router_model_name,
         },
         "summary": {
@@ -186,7 +186,7 @@ def main() -> None:
     except ValueError as parse_error:
         raise ValueError(f"Invalid --cases value: {parse_error}") from parse_error
 
-    router_client, router_model_name = build_client(ROUTER_ANSWER_LLM_PROVIDER)
+    router_client, router_model_name = build_client(NLP_LLM_PROVIDER)
     cases = load_routing_cases(DEFAULT_DATASET, args.difficulty, selected_case_numbers)
 
     if not cases:
@@ -195,7 +195,7 @@ def main() -> None:
 
     print(
         f"Running routing-only evaluation on {len(cases)} cases "
-        f"from {DEFAULT_DATASET} using Router={ROUTER_ANSWER_LLM_PROVIDER}/{router_model_name} ..."
+        f"from {DEFAULT_DATASET} using Router={NLP_LLM_PROVIDER}/{router_model_name} ..."
     )
 
     results: List[RoutingEvalResult] = []

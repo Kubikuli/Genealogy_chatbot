@@ -15,19 +15,21 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from text2sql_config import (
+from config_runtime import (
     DB_PATH,
     GEMINI_API_KEY,
     GEMINI_MODEL,
     GROQ_API_KEY,
     GROQ_MODEL,
-    LOCAL_BASE_URL,
+    LOCAL_LLM_URL,
     LOCAL_API_KEY,
     LOCAL_MODEL,
-    ROUTER_ANSWER_LLM_PROVIDER,
+    NLP_LLM_PROVIDER,
     SQL_LLM_PROVIDER,
 )
-from text2sql_core import execute_sql_query, get_llm_client, split_sql_queries
+from core_clients import get_llm_client
+from core_parsing import split_sql_queries
+from core_sql import execute_sql_query
 
 
 RESOURCE_RETRY_WAIT_SECONDS = 15
@@ -273,7 +275,7 @@ def resolve_model_and_key(provider: str) -> tuple[str, str]:
     if normalized_provider != "local" and (not api_key or api_key == "YOUR_API_KEY_HERE"):
         raise ValueError(
             f"Missing API key for provider '{normalized_provider}'. "
-            "Set it in text2sql_config.py or pass --api-key."
+            "Set it in config_runtime.py or pass --api-key."
         )
 
     return model_name, api_key
@@ -287,7 +289,7 @@ def build_client(provider: str):
         "model": model_name,
     }
     if provider.strip().lower() == "local":
-        client_kwargs["base_url"] = LOCAL_BASE_URL
+        client_kwargs["base_url"] = LOCAL_LLM_URL
     return get_llm_client(**client_kwargs), model_name
 
 
@@ -478,7 +480,7 @@ def save_results_json(
             "difficulty": difficulty_filters,
             "sql_provider": SQL_LLM_PROVIDER,
             "sql_model": sql_model_name,
-            "router_provider": ROUTER_ANSWER_LLM_PROVIDER,
+            "router_provider": NLP_LLM_PROVIDER,
             "router_model": router_model_name,
         },
         "summary": {

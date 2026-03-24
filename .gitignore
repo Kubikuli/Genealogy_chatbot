@@ -4,5 +4,4 @@ gemini_env
 .env
 datasets/
 __pycache__
-results.json
 evaluation/results

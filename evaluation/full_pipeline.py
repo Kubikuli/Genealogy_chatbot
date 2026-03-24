@@ -13,15 +13,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from text2sql_config import (
-    DATABASE_SCHEMA,
-    DB_PATH,
-    ROUTER_ANSWER_LLM_PROVIDER,
-    SQL_LLM_PROVIDER,
-)
-from text2sql_core import (
-    run_routed_pipeline,
-)
+from config_runtime import DB_PATH, NLP_LLM_PROVIDER, SQL_LLM_PROVIDER
+from config_schema import DATABASE_SCHEMA
+from core_pipeline import run_routed_pipeline
 
 from utils import (
     EvalCase,
@@ -160,7 +154,7 @@ def main() -> None:
         raise ValueError(f"Invalid --cases value: {parse_error}") from parse_error
 
     sql_client, sql_model_name = build_client(SQL_LLM_PROVIDER)
-    router_client, router_model_name = build_client(ROUTER_ANSWER_LLM_PROVIDER)
+    router_client, router_model_name = build_client(NLP_LLM_PROVIDER)
     cases = load_cases(DEFAULT_DATASET, args.difficulty, selected_case_numbers)
 
     if not cases:
@@ -170,7 +164,7 @@ def main() -> None:
     print(
         f"Running full-pipeline evaluation on {len(cases)} cases "
         f"from {DEFAULT_DATASET} using SQL={SQL_LLM_PROVIDER}/{sql_model_name}"
-        + f" and Router={ROUTER_ANSWER_LLM_PROVIDER}/{router_model_name}"
+        + f" and Router={NLP_LLM_PROVIDER}/{router_model_name}"
         + " ..."
     )
 
