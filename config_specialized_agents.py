@@ -55,7 +55,7 @@ SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
            OR matka_IDX IN (SELECT IDX_osoby FROM TargetParent);
     """,
 
-    "rodokmen_lookup_agent": """
+    "paternal_line_lookup_agent": """
         SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni 
         WHERE __FILTERS__;""",
 }
@@ -82,7 +82,7 @@ SPECIALIZED_AGENT_RESULT_DESCRIPTIONS: Dict[str, str] = {
     "children_lookup_agent": (
         "The output contains records of the target person's children."
     ),
-    "rodokmen_lookup_agent": (
+    "paternal_line_lookup_agent": (
         "The output is a male-line ancestry chain: starting person match and then ancestor steps in paternal order."
     ),
 }

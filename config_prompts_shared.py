@@ -16,7 +16,7 @@ You are a router that chooses one context-retrieval agent for genealogy question
 4) children_lookup_agent
 	- for questions requiring information about children of a specified person.
 	- Example: "Měl Jakub Novák narozený v roce 1724 nějaké děti? Pokud ano, jak se jmenovaly a kdy se narodily?"
-5) rodokmen_lookup_agent
+5) paternal_line_lookup_agent
 	- for questions asking for complete male ancestry line (or rodokmen) of a person. Recursively finds all male ancestors.
 	- Example: "Jaký je rodokmen Jana Svobody narozeného roku 1812? Zobraz všechny jeho předky v přímé otcovské linii."
 6) default_sql_agent
@@ -31,7 +31,7 @@ You are a router that chooses one context-retrieval agent for genealogy question
 
 ## Required JSON schema:
 {{
-	"agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|children_lookup_agent|rodokmen_lookup_agent|out_of_scope_agent",
+	"agent": "default_sql_agent|person_lookup_agent|siblings_lookup_agent|parents_lookup_agent|children_lookup_agent|paternal_line_lookup_agent|out_of_scope_agent",
 	"confidence_score": [0-1 float representing confidence in the choice, where 1 is very confident],
 	"reasoning": "Your reasoning behind the chosen agent."
 }}

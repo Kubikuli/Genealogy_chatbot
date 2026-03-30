@@ -115,7 +115,7 @@ def generate_rodokmen_initial_lookup(
 ) -> SQLExecutionOutcome:
     """Generate and execute initial rodokmen lookup with repair and surname fix.
     Necessary mainly for testing purposes."""
-    sql_template = SPECIALIZED_SQL_TEMPLATES["rodokmen_lookup_agent"]
+    sql_template = SPECIALIZED_SQL_TEMPLATES["paternal_line_lookup_agent"]
     initial_sql, current_filters = _generate_specialized_sql_from_template(
         question=question,
         schema=schema,
@@ -285,8 +285,8 @@ def _run_specialized_sql_agent(
     if progress_callback:
         progress_callback(f"Specialized agent selected: {agent_name}")
 
-    # Special handling for rodokmen_lookup_agent (recursive ancestor search)
-    if agent_name == "rodokmen_lookup_agent":
+    # Special handling for paternal_line_lookup_agent (recursive ancestor search)
+    if agent_name == "paternal_line_lookup_agent":
         if progress_callback:
             progress_callback("Rekurzivně vyhledávám všechny předky...")
         rodokmen_outcome = _generate_rodokmen_lineage(
