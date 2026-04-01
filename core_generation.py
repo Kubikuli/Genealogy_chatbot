@@ -126,16 +126,6 @@ def execute_with_single_reprompt(
     }
 
 
-def generate_natural_answer(question: str, sql_results: str, client: LLMClient) -> str:
-    """Generate natural language answer from SQL results."""
-    prompt = NL_ANSWER_PROMPT_TEMPLATE.format(
-        question=question,
-        sql_results=sql_results,
-    )
-
-    return client.generate(prompt)
-
-
 def generate_natural_answer_stream(
     question: str,
     sql_results: str,

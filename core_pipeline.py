@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import re
-from typing import List, Tuple
+from typing import Tuple
 
 from config_prompts_shared import ROUTER_PROMPT_TEMPLATE
 from config_prompts_specialized import (
@@ -20,9 +20,8 @@ from core_parsing import (
     extract_json_from_response,
     extract_sql_from_response,
     extract_where_filters,
-    split_sql_queries,
 )
-from core_sql import execute_multi_sql_query, execute_sql_query, format_results
+from core_sql import execute_multi_sql_query
 from config_specialized_agents import (
     OUT_OF_SCOPE_AGENT,
     OUT_OF_SCOPE_MESSAGE,
@@ -107,173 +106,6 @@ def generate_fixed_specialized_filters(
     return extract_where_filters(generated)
 
 
-def generate_rodokmen_initial_lookup(
-    question: str,
-    schema: str,
-    db_path: str,
-    client: LLMClient,
-) -> SQLExecutionOutcome:
-    """Generate and execute initial rodokmen lookup with repair and surname fix.
-    Necessary mainly for testing purposes."""
-    sql_template = SPECIALIZED_SQL_TEMPLATES["paternal_line_lookup_agent"]
-    initial_sql, current_filters = _generate_specialized_sql_from_template(
-        question=question,
-        schema=schema,
-        sql_template=sql_template,
-        client=client,
-    )
-
-    queries_used = [initial_sql]
-    reprompt_used = False
-
-    results, column_names, error = execute_sql_query(db_path, initial_sql)
-
-    if error or not results:
-        reprompt_used = True
-        failure_reason = error or "Query executed successfully but returned 0 rows."
-        current_filters = generate_fixed_specialized_filters(
-            question=question,
-            schema=schema,
-            failed_filters=current_filters,
-            failure_reason=failure_reason,
-            client=client,
-        )
-        repaired_sql = sql_template.replace("__FILTERS__", current_filters)
-        if not repaired_sql.endswith(";"):
-            repaired_sql = f"{repaired_sql};"
-        queries_used.append(repaired_sql)
-        results, column_names, error = execute_sql_query(db_path, repaired_sql)
-        initial_sql = repaired_sql
-
-        if not error and not results:
-            surname_fixed_sql = generate_surname_fixed_sql_query(
-                question=question,
-                sql_query=repaired_sql,
-            )
-            if surname_fixed_sql:
-                surname_filters = extract_where_filters(surname_fixed_sql)
-                surname_fixed_sql = sql_template.replace("__FILTERS__", surname_filters)
-                if not surname_fixed_sql.endswith(";"):
-                    surname_fixed_sql = f"{surname_fixed_sql};"
-                queries_used.append(surname_fixed_sql)
-                results, column_names, error = execute_sql_query(db_path, surname_fixed_sql)
-                initial_sql = surname_fixed_sql
-
-    if error or not results:
-        return {
-            "sql_query": initial_sql,
-            "executed_sql_trace": "\n".join(queries_used),
-            "raw_results": "",
-            "error": f"Failed to find person: {error or 'No results'}",
-            "reprompt_used": reprompt_used,
-        }
-
-    column_names_result = list(column_names) if column_names else []
-    return {
-        "sql_query": initial_sql,
-        "executed_sql_trace": "\n".join(queries_used),
-        "raw_results": format_results(results, column_names_result),
-        "error": "",
-        "reprompt_used": reprompt_used,
-        "initial_rows": list(results),
-        "initial_columns": column_names_result,
-    }
-
-
-def _generate_rodokmen_lineage(
-    question: str,
-    schema: str,
-    db_path: str,
-    client: LLMClient,
-) -> SQLExecutionOutcome:
-    """Recursively find male-line ancestors using IDX_osoby = otec_IDX links."""
-    initial_outcome = generate_rodokmen_initial_lookup(
-        question=question,
-        schema=schema,
-        db_path=db_path,
-        client=client,
-    )
-    if initial_outcome["error"]:
-        return initial_outcome
-
-    initial_results = initial_outcome.get("initial_rows", [])
-    initial_columns = initial_outcome.get("initial_columns", [])
-    if not initial_results:
-        return {
-            "sql_query": initial_outcome["sql_query"],
-            "executed_sql_trace": initial_outcome["executed_sql_trace"],
-            "raw_results": "",
-            "error": "Failed to find person: No results",
-            "reprompt_used": initial_outcome["reprompt_used"],
-        }
-
-    executed_queries = split_sql_queries(initial_outcome["executed_sql_trace"])
-    result_sections: List[str] = [
-        f"Starting person match:\n{initial_outcome['raw_results']}"
-    ]
-
-    if "otec_IDX" not in initial_columns:
-        return {
-            "sql_query": initial_outcome["sql_query"],
-            "executed_sql_trace": "\n".join(executed_queries),
-            "raw_results": "\n\n".join(result_sections),
-            "error": "",
-            "reprompt_used": initial_outcome["reprompt_used"],
-        }
-
-    father_idx_position = initial_columns.index("otec_IDX")
-    current_idx_list = [
-        row[father_idx_position]
-        for row in initial_results
-        if row[father_idx_position] is not None
-    ]
-
-    visited_idx: set[str] = set()
-    max_depth = 25
-    depth = 0
-    while current_idx_list and depth < max_depth:
-        depth += 1
-        next_idx_list: List[str] = []
-
-        for idx in current_idx_list:
-            idx_text = str(idx).strip()
-            if not idx_text or idx_text in visited_idx:
-                continue
-            visited_idx.add(idx_text)
-
-            ancestor_query = f"SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni WHERE IDX_osoby = '{idx_text}';"
-            executed_queries.append(ancestor_query)
-            ancestor_results, ancestor_columns, ancestor_error = execute_sql_query(db_path, ancestor_query)
-            if ancestor_error or not ancestor_results:
-                continue
-
-            ancestor_column_names = list(ancestor_columns) if ancestor_columns else []
-            result_sections.append(
-                f"Ancestor step {depth} (IDX_osoby = {idx_text}):\n"
-                f"{format_results(ancestor_results, ancestor_column_names)}"
-            )
-
-            if "otec_IDX" in ancestor_column_names:
-                parent_idx_position = ancestor_column_names.index("otec_IDX")
-                for row in ancestor_results:
-                    father_idx = row[parent_idx_position]
-                    if father_idx is not None and str(father_idx).strip() not in visited_idx:
-                        next_idx_list.append(str(father_idx).strip())
-
-        current_idx_list = next_idx_list
-
-    if len(result_sections) == 1:
-        result_sections.append("Male-line ancestors: No records found.")
-
-    return {
-        "sql_query": initial_outcome["sql_query"],
-        "executed_sql_trace": "\n".join(executed_queries),
-        "raw_results": "\n\n".join(result_sections),
-        "error": "",
-        "reprompt_used": initial_outcome["reprompt_used"],
-    }
-
-
 def _run_specialized_sql_agent(
     agent_name: str,
     question: str,
@@ -284,21 +116,6 @@ def _run_specialized_sql_agent(
 ) -> SQLExecutionOutcome:
     if progress_callback:
         progress_callback(f"Specialized agent selected: {agent_name}")
-
-    # Special handling for paternal_line_lookup_agent (recursive ancestor search)
-    if agent_name == "paternal_line_lookup_agent":
-        if progress_callback:
-            progress_callback("Rekurzivně vyhledávám všechny předky...")
-        rodokmen_outcome = _generate_rodokmen_lineage(
-            question=question,
-            schema=schema,
-            db_path=db_path,
-            client=sql_client,
-        )
-        return {
-            **rodokmen_outcome,
-            "raw_results": _format_specialized_results(agent_name, rodokmen_outcome["raw_results"]),
-        }
 
     sql_template = SPECIALIZED_SQL_TEMPLATES[agent_name]
     if progress_callback:

@@ -56,8 +56,31 @@ SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
     """,
 
     "paternal_line_lookup_agent": """
-        SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni 
-        WHERE __FILTERS__;""",
+        WITH RECURSIVE rodokmen AS (
+            SELECT 
+                otec_IDX, 
+                otec_jmeno, 
+                prijmeni, 
+                otec_povolani, 
+                rok,
+                1 AS generace
+            FROM narozeni 
+            WHERE __FILTERS__
+
+            UNION ALL
+
+            SELECT 
+                n.otec_IDX, 
+                n.otec_jmeno, 
+                n.prijmeni, 
+                n.otec_povolani, 
+                n.rok,
+                r.generace + 1
+            FROM narozeni n
+            INNER JOIN rodokmen r ON n.IDX_osoby = r.otec_IDX
+        )
+        SELECT * FROM rodokmen;
+    """,
 }
 
 
@@ -83,7 +106,7 @@ SPECIALIZED_AGENT_RESULT_DESCRIPTIONS: Dict[str, str] = {
         "The output contains records of the target person's children."
     ),
     "paternal_line_lookup_agent": (
-        "The output is a male-line ancestry chain: starting person match and then ancestor steps in paternal order."
+        "The output is a recursive male-line ancestry chain with one row per ancestor level in paternal order."
     ),
 }
 

@@ -142,26 +142,26 @@
   {
     "question": "Jaký je rodokmen Jiřího Hubeného narozeného roku 1787?",
     "agent": "paternal_line_lookup_agent",
-    "query": "SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HUBENY' AND rok = 1787;"
+    "query": "WITH RECURSIVE rodokmen AS (SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok, 1 AS generace FROM narozeni WHERE jmeno = 'JIRI' AND prijmeni = 'HUBENY' AND rok = 1787 UNION ALL SELECT n.otec_IDX, n.otec_jmeno, n.prijmeni, n.otec_povolani, n.rok, r.generace + 1 FROM narozeni n INNER JOIN rodokmen r ON n.IDX_osoby = r.otec_IDX) SELECT * FROM rodokmen;"
   },
   {
     "question": "Vypiš všechny mužské předky Filipa Skokaniče narozeného 1828.",
     "agent": "paternal_line_lookup_agent",
-    "query": "SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni WHERE jmeno = 'FILIP' AND prijmeni = 'SKOKANIC' AND rok = 1828;"
+    "query": "WITH RECURSIVE rodokmen AS (SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok, 1 AS generace FROM narozeni WHERE jmeno = 'FILIP' AND prijmeni = 'SKOKANIC' AND rok = 1828 UNION ALL SELECT n.otec_IDX, n.otec_jmeno, n.prijmeni, n.otec_povolani, n.rok, r.generace + 1 FROM narozeni n INNER JOIN rodokmen r ON n.IDX_osoby = r.otec_IDX) SELECT * FROM rodokmen;"
   },
   {
     "question": "Jaké máš informace o rodokmenu rodiny Valentů? Začni od Magdaleny Valentové narozené 1883.",
     "agent": "paternal_line_lookup_agent",
-    "query": "SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni WHERE jmeno = 'MAGDALENA' AND prijmeni = 'VALENTA' AND rok = 1883;"
+    "query": "WITH RECURSIVE rodokmen AS (SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok, 1 AS generace FROM narozeni WHERE jmeno = 'MAGDALENA' AND prijmeni = 'VALENTA' AND rok = 1883 UNION ALL SELECT n.otec_IDX, n.otec_jmeno, n.prijmeni, n.otec_povolani, n.rok, r.generace + 1 FROM narozeni n INNER JOIN rodokmen r ON n.IDX_osoby = r.otec_IDX) SELECT * FROM rodokmen;"
   },
   {
     "question": "Kdo byli všichni mužští předci Kateřiny Willmanové narozené 1831.",
     "agent": "paternal_line_lookup_agent",
-    "query": "SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'WILLMAN' AND rok = 1831;"
+    "query": "WITH RECURSIVE rodokmen AS (SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok, 1 AS generace FROM narozeni WHERE jmeno = 'KATERINA' AND prijmeni = 'WILLMAN' AND rok = 1831 UNION ALL SELECT n.otec_IDX, n.otec_jmeno, n.prijmeni, n.otec_povolani, n.rok, r.generace + 1 FROM narozeni n INNER JOIN rodokmen r ON n.IDX_osoby = r.otec_IDX) SELECT * FROM rodokmen;"
   },
   {
     "question": "Vypiš rodokmen Františka Pavlaty, který se narodil v roce 1813.",
     "agent": "paternal_line_lookup_agent",
-    "query": "SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok FROM narozeni WHERE jmeno = 'FRANTISEK' AND prijmeni = 'PAVLATA' AND rok = 1813;"
+    "query": "WITH RECURSIVE rodokmen AS (SELECT otec_IDX, otec_jmeno, prijmeni, otec_povolani, rok, 1 AS generace FROM narozeni WHERE jmeno = 'FRANTISEK' AND prijmeni = 'PAVLATA' AND rok = 1813 UNION ALL SELECT n.otec_IDX, n.otec_jmeno, n.prijmeni, n.otec_povolani, n.rok, r.generace + 1 FROM narozeni n INNER JOIN rodokmen r ON n.IDX_osoby = r.otec_IDX) SELECT * FROM rodokmen;"
   }
 ]
