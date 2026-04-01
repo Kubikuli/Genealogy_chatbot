@@ -1,13 +1,22 @@
 """General runtime settings for chatbot providers and data sources."""
 
+import os
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+
+# Load variables from .env in the project root, regardless of current working directory.
+load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"))
+
 # Choose providers: "gemini", "groq", or "local"
 SQL_LLM_PROVIDER = "local"  # for SQL generation
 NLP_LLM_PROVIDER = "gemini"   # for router and final answer generation
 
-# API Keys - Replace with your actual API keys
-GEMINI_API_KEY = "AIzaSyDJCTLMOGPSn8NvG1Dx06d1oQwBMeLiyEE"
-GROQ_API_KEY = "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"
-LOCAL_API_KEY = ""
+# API Keys are loaded from environment variables (.env)
+GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
+LOCAL_API_KEY = os.getenv("LOCAL_API_KEY", "")
 
 # Choose model name for each provider. Only models for the selected providers will be used.
 # GEMINI_MODEL = "gemini-2.5-flash"
