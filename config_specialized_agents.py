@@ -42,6 +42,15 @@ SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
         SELECT * FROM svatby 
         WHERE zenich_IDX IN (SELECT otec_IDX FROM TargetParents) 
           AND nevesta_IDX IN (SELECT matka_IDX FROM TargetParents);
+
+        WITH TargetParents AS (
+            SELECT otec_IDX, matka_IDX 
+            FROM narozeni 
+            WHERE __FILTERS__
+        ) 
+        SELECT * FROM umrti 
+        WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetParents) 
+           OR IDX_osoby IN (SELECT matka_IDX FROM TargetParents);
     """,
 
     "children_lookup_agent": """
@@ -100,7 +109,7 @@ SPECIALIZED_AGENT_RESULT_DESCRIPTIONS: Dict[str, str] = {
         "The output contains records of people sharing at least one parent (otec_IDX or matka_IDX) with the target person."
     ),
     "parents_lookup_agent": (
-        "The output contains records of the target person's parents and, when available, their marriage record."
+        "The output contains records of the target person's parents, their marriage record, and their death records when available."
     ),
     "children_lookup_agent": (
         "The output contains records of the target person's children."
@@ -115,5 +124,6 @@ SPECIALIZED_AGENT_SECTION_LABELS: Dict[str, Dict[int, str]] = {
     "parents_lookup_agent": {
         1: "Parent person records",
         2: "Parent marriage records",
+        3: "Parent death records",
     },
 }
