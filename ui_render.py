@@ -29,30 +29,52 @@ MAIN_PAGE_QUICK_QUESTIONS = [
 ]
 
 
-def render_chat_history() -> None:
+def render_chat_styles() -> None:
+    st.markdown(
+        """
+        <style>
+        div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) {
+            flex-direction: row-reverse;
+        }
+
+        div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) div[data-testid="stChatMessageContent"] {
+            text-align: right;
+        }
+
+        div[data-testid="stChatMessage"]:has(div[data-testid="stChatMessageAvatarUser"]) div[data-testid="stChatMessageContent"] * {
+            text-align: right;
+        }
+        </style>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+def render_chat_history(developer_mode: bool = False) -> None:
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
-            agent_used = message.get("agent_used")
-            if agent_used:
-                st.caption(f"Použitý agent: `{agent_used}`")
-            route_confidence_score = message.get("route_confidence_score")
-            if route_confidence_score is not None:
-                st.caption(f"Jistota: `{float(route_confidence_score):.2f}`")
-            route_reasoning = message.get("route_reasoning")
-            if route_reasoning:
-                with st.expander("🧭 Zdůvodnění volby agenta"):
-                    st.markdown(route_reasoning)
-            if message.get("fallback_used"):
-                st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
-            if message.get("reprompt_used"):
-                st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
-            if "sql_query" in message:
-                with st.expander("🔍 Zobrazit SQL dotaz"):
-                    st.code(message["sql_query"], language="sql")
-            if "raw_results" in message:
-                with st.expander("📊 Zobrazit výsledky SQL dotazy"):
-                    st.text(message["raw_results"])
+            if developer_mode:
+                agent_used = message.get("agent_used")
+                if agent_used:
+                    st.caption(f"Použitý agent: `{agent_used}`")
+                route_confidence_score = message.get("route_confidence_score")
+                if route_confidence_score is not None:
+                    st.caption(f"Jistota: `{float(route_confidence_score):.2f}`")
+                route_reasoning = message.get("route_reasoning")
+                if route_reasoning:
+                    with st.expander("🧭 Zdůvodnění volby agenta"):
+                        st.markdown(route_reasoning)
+                if message.get("fallback_used"):
+                    st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
+                if message.get("reprompt_used"):
+                    st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
+                if "sql_query" in message:
+                    with st.expander("🔍 Zobrazit SQL dotaz"):
+                        st.code(message["sql_query"], language="sql")
+                if "raw_results" in message:
+                    with st.expander("📊 Zobrazit výsledky SQL dotazy"):
+                        st.text(message["raw_results"])
 
 
 def render_quick_asks(questions: list[str]) -> str | None:
@@ -66,7 +88,7 @@ def render_quick_asks(questions: list[str]) -> str | None:
     return quick_question
 
 
-@st.dialog("ℹ️ Detailnější popis systému")
+@st.dialog("Detailnější popis systému")
 def show_about_dialog(db_stats: dict[str, int]) -> None:
     st.markdown(
         f"""
@@ -100,13 +122,6 @@ def show_about_dialog(db_stats: dict[str, int]) -> None:
 
 def render_sidebar(db_stats: dict[str, int]) -> None:
     with st.sidebar:
-
-        st.session_state.generate_answers = st.checkbox(
-            "Generovat odpovědi v přirozeném jazyce",
-            value=st.session_state.generate_answers,
-            help="Vypněte pro zobrazení pouze výsledků SQL dotazů bez generování odpovědí v přirozeném jazyce (rychlejší)",
-        )
-
         if st.button("Nový chat", use_container_width=True):
             st.session_state.messages = []
             st.rerun()
@@ -142,3 +157,19 @@ def render_sidebar(db_stats: dict[str, int]) -> None:
         st.markdown("---")
         st.markdown("### Příklady možných dotazů:")
         st.markdown("\n".join(f"- {question}" for question in SIDEBAR_QUICK_QUESTIONS))
+
+        st.markdown("---")
+        st.checkbox(
+            "Verze pro vývojáře (zobrazit technické detaily)",
+            key="developer_mode",
+        )
+        developer_mode = st.session_state.developer_mode
+
+        st.session_state.generate_answers = st.checkbox(
+            "Generovat odpovědi v přirozeném jazyce",
+            value=True if not developer_mode else st.session_state.generate_answers,
+            disabled=not developer_mode,
+        )
+
+        if not developer_mode:
+            st.session_state.generate_answers = True

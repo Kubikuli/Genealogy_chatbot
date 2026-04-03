@@ -71,80 +71,83 @@ def process_current_query() -> None:
         return
 
     question = st.session_state.current_question
+    developer_mode = st.session_state.get("developer_mode", False)
 
     with st.chat_message("assistant"):
-        with st.status("Zpracování dotazu...", expanded=True) as status:
+        status_placeholder = st.empty()
+        status_placeholder.info("Zpracování dotazu...")
 
-            def _set_progress(step: str) -> None:
-                step_labels = {
-                    "routing": "Směrování dotazu na vhodného agenta...",
-                    "sql_gen": "Generování SQL dotazu...",
-                    "sql_exec": "Spouštění SQL dotazu...",
-                    "specialized_sql_gen": "Generování SQL dotazu pomocí specializované šablony...",
-                    "specialized_repair": "Oprava SQL dotazu...",
-                    "repaired_exec": "Spouštění opraveného SQL dotazu...",
-                    "surname_fix": "Normalizace tvarů příjmení v SQL dotazu...",
-                    "surname_exec": "Spouštění SQL dotazu po úpravě příjmení...",
-                    "fallback": "Specializovaný agent selhal, přepínám na výchozí SQL agenta...",
+        def _set_progress(step: str) -> None:
+            step_labels = {
+                "routing": "Směrování dotazu na vhodného agenta...",
+                "sql_gen": "Generování SQL dotazu...",
+                "sql_exec": "Spouštění SQL dotazu...",
+                "specialized_sql_gen": "Generování SQL dotazu pomocí specializované šablony...",
+                "specialized_repair": "Oprava SQL dotazu...",
+                "repaired_exec": "Spouštění opraveného SQL dotazu...",
+                "surname_fix": "Normalizace tvarů příjmení v SQL dotazu...",
+                "surname_exec": "Spouštění SQL dotazu po úpravě příjmení...",
+                "fallback": "Specializovaný agent selhal, přepínám na výchozí SQL agenta...",
+            }
+            status_placeholder.info(step_labels.get(step, step))
+
+        sql_client = cached_sql_client()
+        router_answer_client = cached_router_answer_client()
+        
+        try:
+            execution_outcome = run_routed_pipeline(
+                question=question,
+                schema=DATABASE_SCHEMA,
+                db_path=DB_PATH,
+                router_client=router_answer_client,
+                sql_client=sql_client,
+                progress_callback=_set_progress,
+            )
+
+            sql_query = execution_outcome["sql_query"]
+            raw_results = execution_outcome["raw_results"]
+            error = execution_outcome["error"]
+            no_results = execution_outcome["no_results"]
+            reprompt_used = execution_outcome["reprompt_used"]
+            agent_used = execution_outcome["agent_used"]
+            fallback_used = execution_outcome["fallback_used"]
+            route_confidence_score = execution_outcome["route_confidence_score"]
+            route_reasoning = execution_outcome["route_reasoning"]
+
+            status_placeholder.success("SQL část zpracování dokončena")
+        except Exception as e:
+            # Catch any unhandled exceptions from the pipeline
+            friendly_error = get_user_friendly_error_message(str(e), "processing your question")
+            status_placeholder.error("Chyba během zpracování")
+            st.error(friendly_error)
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": friendly_error,
+                    "agent_used": "error",
+                    "route_confidence_score": 0.0,
+                    "route_reasoning": "",
+                    "fallback_used": False,
+                    "reprompt_used": False,
+                    "pipeline_error": str(e),
                 }
-                status.update(label=step_labels.get(step, step), state="running")
+            )
+            st.session_state.current_query = None
+            st.session_state.current_question = None
+            return
 
-            sql_client = cached_sql_client()
-            router_answer_client = cached_router_answer_client()
-            
-            try:
-                execution_outcome = run_routed_pipeline(
-                    question=question,
-                    schema=DATABASE_SCHEMA,
-                    db_path=DB_PATH,
-                    router_client=router_answer_client,
-                    sql_client=sql_client,
-                    progress_callback=_set_progress,
-                )
+        if developer_mode:
+            if fallback_used:
+                st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
 
-                sql_query = execution_outcome["sql_query"]
-                raw_results = execution_outcome["raw_results"]
-                error = execution_outcome["error"]
-                no_results = execution_outcome["no_results"]
-                reprompt_used = execution_outcome["reprompt_used"]
-                agent_used = execution_outcome["agent_used"]
-                fallback_used = execution_outcome["fallback_used"]
-                route_confidence_score = execution_outcome["route_confidence_score"]
-                route_reasoning = execution_outcome["route_reasoning"]
+            st.caption(f"Použitý agent: `{agent_used}`")
+            st.caption(f"Důvěra routeru: `{route_confidence_score:.2f}`")
+            if route_reasoning:
+                with st.expander("🧭 Zdůvodnění volby agenta", expanded=False):
+                    st.markdown(route_reasoning)
 
-                status.update(label="SQL část zpracování dokončena", state="complete")
-            except Exception as e:
-                # Catch any unhandled exceptions from the pipeline
-                friendly_error = get_user_friendly_error_message(str(e), "processing your question")
-                status.update(label="Chyba během zpracování", state="error")
-                st.error(friendly_error)
-                st.session_state.messages.append(
-                    {
-                        "role": "assistant",
-                        "content": friendly_error,
-                        "agent_used": "error",
-                        "route_confidence_score": 0.0,
-                        "route_reasoning": "",
-                        "fallback_used": False,
-                        "reprompt_used": False,
-                        "pipeline_error": str(e),
-                    }
-                )
-                st.session_state.current_query = None
-                st.session_state.current_question = None
-                return
-
-        if fallback_used:
-            st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
-
-        st.caption(f"Použitý agent: `{agent_used}`")
-        st.caption(f"Důvěra routeru: `{route_confidence_score:.2f}`")
-        if route_reasoning:
-            with st.expander("🧭 Zdůvodnění volby agenta", expanded=False):
-                st.markdown(route_reasoning)
-
-        if reprompt_used:
-            st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
+            if reprompt_used:
+                st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
 
         if agent_used == "out_of_scope_agent":
             st.markdown(raw_results)
@@ -170,8 +173,9 @@ def process_current_query() -> None:
                 "Zkuste prosím dotaz přeformulovat."
             )
             st.error(friendly_error)
-            with st.expander("🔍 Zobrazit SQL dotaz", expanded=True):
-                st.code(sql_query, language="sql")
+            if developer_mode:
+                with st.expander("🔍 Zobrazit SQL dotaz", expanded=True):
+                    st.code(sql_query, language="sql")
 
             st.session_state.messages.append(
                 {
@@ -195,8 +199,9 @@ def process_current_query() -> None:
                 "Zkuste prosím překontrolovat zadané informace."
             )
             st.warning(no_results_message)
-            with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
-                st.code(sql_query, language="sql")
+            if developer_mode:
+                with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
+                    st.code(sql_query, language="sql")
 
             st.session_state.messages.append(
                 {
@@ -216,14 +221,15 @@ def process_current_query() -> None:
             st.session_state.current_query = None
             st.session_state.current_question = None
         else:
-            with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
-                st.code(sql_query, language="sql")
+            if developer_mode:
+                with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
+                    st.code(sql_query, language="sql")
 
-            with st.expander("📊 Zobrazit výsledky SQL dotazu", expanded=False):
-                st.text(raw_results)
+                with st.expander("📊 Zobrazit výsledky SQL dotazu", expanded=False):
+                    st.text(raw_results)
 
             if st.session_state.generate_answers:
-                status.update(label="Generování odpovědi v přirozeném jazyce...", state="running")
+                status_placeholder.info("Generování odpovědi v přirozeném jazyce...")
                 answer_stream = generate_natural_answer_stream(
                     question=question,
                     sql_results=raw_results,
@@ -232,12 +238,12 @@ def process_current_query() -> None:
                 answer = st.write_stream(answer_stream)
                 if not isinstance(answer, str):
                     answer = str(answer)
-                status.update(label="Odpověď v přirozeném jazyce byla vygenerována", state="complete")
+                status_placeholder.success("Odpověď v přirozeném jazyce byla vygenerována")
             else:
                 answer = (
                     "_Generování odpovědi v přirozeném jazyku je vypnuto. Můžete jej zapnout v nastavení v levém menu._"
                 )
-                status.update(label="Zobrazení SQL výsledků dokončeno", state="complete")
+                status_placeholder.success("Zobrazení SQL výsledků dokončeno")
                 st.markdown(answer)
 
             st.session_state.messages.append(
