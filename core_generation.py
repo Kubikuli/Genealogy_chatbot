@@ -86,6 +86,7 @@ def execute_with_single_reprompt(
     if progress_callback:
         progress_callback("Executing SQL query")
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
+    final_total_rows = total_rows
     reprompt_used = False
 
     if error or total_rows == 0:
@@ -103,6 +104,7 @@ def execute_with_single_reprompt(
         if progress_callback:
             progress_callback("Executing repaired SQL query")
         raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
+        final_total_rows = total_rows
 
         if not error and total_rows == 0:
             if progress_callback:
@@ -115,13 +117,14 @@ def execute_with_single_reprompt(
                 final_sql_query = extract_sql_from_response(surname_fixed_sql_query).strip()
                 if progress_callback:
                     progress_callback("Executing surname-normalized SQL query")
-                raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
+                raw_results, error, final_total_rows = execute_multi_sql_query(db_path, final_sql_query)
 
     return {
         "sql_query": final_sql_query,
         "executed_sql_trace": final_sql_query,
         "raw_results": raw_results,
         "error": error,
+        "no_results": not error and final_total_rows == 0,
         "reprompt_used": reprompt_used,
     }
 

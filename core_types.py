@@ -22,6 +22,7 @@ class SQLExecutionOutcome(TypedDict):
     executed_sql_trace: str
     raw_results: str
     error: str
+    no_results: bool
     reprompt_used: bool
     initial_rows: NotRequired[list[tuple]]
     initial_columns: NotRequired[list[str]]
@@ -47,6 +48,7 @@ class RoutedPipelineOutcome(TypedDict):
     executed_sql_trace: str
     raw_results: str
     error: str
+    no_results: bool
     reprompt_used: bool
 
 ProgressCallback = Optional[Callable[[str], None]]

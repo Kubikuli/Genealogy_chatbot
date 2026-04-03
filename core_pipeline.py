@@ -130,6 +130,7 @@ def _run_specialized_sql_agent(
     if progress_callback:
         progress_callback("sql_exec")
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
+    final_total_rows = total_rows
     reprompt_used = False
 
     if error or total_rows == 0:
@@ -150,6 +151,7 @@ def _run_specialized_sql_agent(
         if progress_callback:
             progress_callback("repaired_exec")
         raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
+        final_total_rows = total_rows
 
         if not error and total_rows == 0:
             if progress_callback:
@@ -162,13 +164,14 @@ def _run_specialized_sql_agent(
                 final_sql_query = extract_sql_from_response(surname_fixed_sql_query).strip()
                 if progress_callback:
                     progress_callback("surname_exec")
-                raw_results, error, _ = execute_multi_sql_query(db_path, final_sql_query)
+                raw_results, error, final_total_rows = execute_multi_sql_query(db_path, final_sql_query)
 
     return {
         "sql_query": final_sql_query,
         "executed_sql_trace": final_sql_query,
         "raw_results": _format_specialized_results(agent_name, raw_results),
         "error": error,
+        "no_results": not error and final_total_rows == 0,
         "reprompt_used": reprompt_used,
     }
 
@@ -280,6 +283,7 @@ def run_routed_pipeline(
             "executed_sql_trace": "",
             "raw_results": OUT_OF_SCOPE_MESSAGE,
             "error": "",
+            "no_results": False,
             "reprompt_used": False,
         }
 
@@ -292,18 +296,18 @@ def run_routed_pipeline(
             sql_client=sql_client,
             progress_callback=progress_callback,
         )
-        if not specialized_outcome["error"]:
-            return {
-                "agent_used": selected_agent,
-                "route_confidence_score": route_confidence,
-                "route_reasoning": route_reasoning,
-                "fallback_used": False,
-                "sql_query": specialized_outcome["sql_query"],
-                "executed_sql_trace": specialized_outcome["executed_sql_trace"],
-                "raw_results": specialized_outcome["raw_results"],
-                "error": "",
-                "reprompt_used": specialized_outcome["reprompt_used"],
-            }
+        return {
+            "agent_used": selected_agent,
+            "route_confidence_score": route_confidence,
+            "route_reasoning": route_reasoning,
+            "fallback_used": False,
+            "sql_query": specialized_outcome["sql_query"],
+            "executed_sql_trace": specialized_outcome["executed_sql_trace"],
+            "raw_results": specialized_outcome["raw_results"],
+            "error": specialized_outcome["error"],
+            "no_results": specialized_outcome["no_results"],
+            "reprompt_used": specialized_outcome["reprompt_used"],
+        }
 
     if progress_callback and selected_agent in SPECIALIZED_SQL_TEMPLATES:
         progress_callback("fallback")
@@ -324,5 +328,6 @@ def run_routed_pipeline(
         "executed_sql_trace": default_outcome["executed_sql_trace"],
         "raw_results": default_outcome["raw_results"],
         "error": default_outcome["error"],
+        "no_results": default_outcome["no_results"],
         "reprompt_used": default_outcome["reprompt_used"],
     }

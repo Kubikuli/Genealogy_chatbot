@@ -105,6 +105,7 @@ def process_current_query() -> None:
                 sql_query = execution_outcome["sql_query"]
                 raw_results = execution_outcome["raw_results"]
                 error = execution_outcome["error"]
+                no_results = execution_outcome["no_results"]
                 reprompt_used = execution_outcome["reprompt_used"]
                 agent_used = execution_outcome["agent_used"]
                 fallback_used = execution_outcome["fallback_used"]
@@ -164,7 +165,10 @@ def process_current_query() -> None:
             return
 
         if error:
-            friendly_error = get_user_friendly_error_message(error, "generating the database query")
+            friendly_error = (
+                "Nastala chyba při zpracování vašeho dotazu. "
+                "Zkuste prosím dotaz přeformulovat."
+            )
             st.error(friendly_error)
             with st.expander("🔍 Zobrazit SQL dotaz", expanded=True):
                 st.code(sql_query, language="sql")
@@ -180,6 +184,32 @@ def process_current_query() -> None:
                     "fallback_used": fallback_used,
                     "reprompt_used": reprompt_used,
                     "pipeline_error": error,
+                }
+            )
+
+            st.session_state.current_query = None
+            st.session_state.current_question = None
+        elif no_results:
+            no_results_message = (
+                "Nepodařilo se mi najít žádné výsledky podle vámi specifikovaných údajů. "
+                "Zkuste prosím překontrolovat zadané informace."
+            )
+            st.warning(no_results_message)
+            with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
+                st.code(sql_query, language="sql")
+
+            st.session_state.messages.append(
+                {
+                    "role": "assistant",
+                    "content": no_results_message,
+                    "sql_query": sql_query,
+                    "raw_results": raw_results,
+                    "agent_used": agent_used,
+                    "route_confidence_score": route_confidence_score,
+                    "route_reasoning": route_reasoning,
+                    "fallback_used": fallback_used,
+                    "reprompt_used": reprompt_used,
+                    "pipeline_error": "",
                 }
             )
 
