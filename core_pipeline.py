@@ -47,9 +47,15 @@ def _rename_specialized_result_sections(agent_name: str, raw_results: str) -> st
     def _replace_header(match: re.Match[str]) -> str:
         section_index = int(match.group(1))
         section_label = section_labels.get(section_index, f"Results {section_index}")
-        return f"{section_label}:"
+        suffix = match.group(2) or ""
+        return f"{section_label}{suffix}:"
 
-    return re.sub(r"^Results\s+(\d+):\s*$", _replace_header, raw_results, flags=re.MULTILINE)
+    return re.sub(
+        r"^Results\s+(\d+)\s*(\([^)]*\))?:\s*$",
+        _replace_header,
+        raw_results,
+        flags=re.MULTILINE,
+    )
 
 
 def _format_specialized_results(agent_name: str, raw_results: str) -> str:
@@ -132,6 +138,7 @@ def _run_specialized_sql_agent(
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
     final_total_rows = total_rows
     reprompt_used = False
+    surname_fix_used = False
 
     if error or total_rows == 0:
         reprompt_used = True
@@ -161,6 +168,7 @@ def _run_specialized_sql_agent(
                 sql_query=final_sql_query,
             )
             if surname_fixed_sql_query:
+                surname_fix_used = True
                 final_sql_query = extract_sql_from_response(surname_fixed_sql_query).strip()
                 if progress_callback:
                     progress_callback("surname_exec")
@@ -173,6 +181,7 @@ def _run_specialized_sql_agent(
         "error": error,
         "no_results": not error and final_total_rows == 0,
         "reprompt_used": reprompt_used,
+        "surname_fix_used": surname_fix_used,
     }
 
 
@@ -285,6 +294,7 @@ def run_routed_pipeline(
             "error": "",
             "no_results": False,
             "reprompt_used": False,
+            "surname_fix_used": False,
         }
 
     if selected_agent in SPECIALIZED_SQL_TEMPLATES:
@@ -307,6 +317,7 @@ def run_routed_pipeline(
             "error": specialized_outcome["error"],
             "no_results": specialized_outcome["no_results"],
             "reprompt_used": specialized_outcome["reprompt_used"],
+            "surname_fix_used": specialized_outcome["surname_fix_used"],
         }
 
     if progress_callback and selected_agent in SPECIALIZED_SQL_TEMPLATES:
@@ -330,4 +341,5 @@ def run_routed_pipeline(
         "error": default_outcome["error"],
         "no_results": default_outcome["no_results"],
         "reprompt_used": default_outcome["reprompt_used"],
+        "surname_fix_used": default_outcome["surname_fix_used"],
     }

@@ -45,9 +45,9 @@ Use provided Semantic rules to check for correctness of family relationships. If
 
 ### Guidelines
 - Answer in natural language, don't mention SQL or technical details
-- If no results found, say so politely
 - Summarize the information clearly
-- For multiple records, organize the information logically
+- For multiple records, itemize the information for better readability
+- If the question is unanswerable based on the results, say that you don't have enough information to answer the question.
 - All the words in the database are in czech but stripped of diacritics and in uppercase, put them into correct form in the answer (Examples: NOVAK -> Novák/Nováková, SNET -> sněť).
 - Check if all the semantic rules are followed by the records.
 

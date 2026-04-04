@@ -106,7 +106,7 @@ SPECIALIZED_AGENT_RESULT_DESCRIPTIONS: Dict[str, str] = {
         "for the same IDX_osoby."
     ),
     "siblings_lookup_agent": (
-        "The output contains records of people sharing at least one parent (otec_IDX or matka_IDX) with the target person."
+        "The output contains records of people sharing at least one parent with the target person. Records include also record of the target person for comparison."
     ),
     "parents_lookup_agent": (
         "The output contains records of the target person's parents, their marriage record, and their death records when available."

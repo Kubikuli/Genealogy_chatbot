@@ -25,13 +25,13 @@
         "difficulty": "Easy"
     },
     {
-        "question": "Jak se jmenovali svědci Jakuba Veselého, který se oženil v roce 1760?",
-        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'JAKUB' AND zenich_prijmeni = 'VESELY' AND rok = 1760;",
+        "question": "Jak se jmenovali svědci Filipa Wolfa, který se oženil v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'FILIP' AND zenich_prijmeni = 'WOLF' AND rok = 1760;",
         "difficulty": "Easy"
     },
     {
-        "question": "Kdo šel za svědky na svatbě Jakuba Veselého v roce 1760?",
-        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'JAKUB' AND zenich_prijmeni = 'VESELY' AND rok = 1760;",
+        "question": "Kdo šel za svědky na svatbě Filipa Wolfa v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'FILIP' AND zenich_prijmeni = 'WOLF' AND rok = 1760;",
         "difficulty": "Easy"
     },
     {

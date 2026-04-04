@@ -81,9 +81,10 @@ def execute_multi_sql_query(db_path: str, sql_query: str) -> Tuple[str, str, int
         row_count = len(results or [])
         total_rows += row_count
         formatted_result = format_results(results, column_names or [])
-        query_outputs.append(f"Results {index}:\n{formatted_result}")
+        query_outputs.append(f"Results {index} (rows: {row_count}):\n{formatted_result}")
 
-    return "\n\n".join(query_outputs), "", total_rows
+    summary_line = f"Retrieved records summary: total rows = {total_rows}; SQL statements = {len(split_queries)}"
+    return "\n".join([summary_line, "", "\n\n".join(query_outputs)]), "", total_rows
 
 
 def format_results(results: Optional[Iterable[Sequence]], column_names: Sequence[str]) -> str:

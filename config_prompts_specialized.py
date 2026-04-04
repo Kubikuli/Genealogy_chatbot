@@ -48,6 +48,7 @@ Rules:
 - Put or keep names/surnames/villages/causes in UPPERCASE and without diacritics.
 - Put names and surnames into Czech base male form (examples: Novákovou -> NOVAK, Svobodovou -> SVOBODA, Rychlého -> RYCHLY).
 - If previous filters used a strict surname equality (= or !=), prefer LIKE 'SURNAME%' form.
+- If query filtered by village name 'JEVISOVKA', use 'FRELICHOV' instead.
 - Replace all 'narozeni.otec_prijmeni', with 'narozeni.prijmeni'.
 
 Database schema:

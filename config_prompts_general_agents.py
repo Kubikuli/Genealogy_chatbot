@@ -78,6 +78,7 @@ Generate a corrected or new SQLite query for the same user question.
 Rules:
 Analyze the error, double-check the schema, and provide a corrected SQL query.
 - If previous query used 'otec_prijmeni', use 'prijmeni' instead.
+- If query filtered by village name 'JEVISOVKA', use 'FRELICHOV' instead.
 - Queries should always include full names, both 'jmeno' and 'prijmeni' or 'matka_jmeno' and 'matka_prijmeni' or 'otec_jmeno' and 'prijmeni' (child and father have always same names).
 - It's better the query for more information then required by the question.
 - Check for correct forms of searched names (all the names in the database are in czech base form, male version ALL UPPERCASE and without diacritics (eg. eg. Kotásková -> KOTASEK, Lůčná -> LUCNY)).
