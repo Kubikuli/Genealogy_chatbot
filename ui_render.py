@@ -8,23 +8,23 @@ from ui_clients import current_router_answer_llm_name, current_sql_llm_name
 
 # UI Constants
 SIDEBAR_QUICK_QUESTIONS = [
-    "Kolik lidí se narodilo ve Frelichově v 18. století?",
-    "Jakého povolání byl otec Marie Běhounové narozené 1798?",
+    "Kolik svateb se konalo v obci Dobré Pole v 19. století?",
+    "Kdo šel za svědky na svatbě Filipa Wolfa v roce 1760?",
+    "Jakého povolání byl otec Markéty Šalamounové narozené 1870?",
     "Jaká byla nejčastější příčina úmrtí v jednotlivých stoletích?",
-    "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
-    "Kdo byli rodiče Jana Havlíčka narozeného roku 1860?",
-    "Co víš o rodině Antonína Hubeného narozeného v roce 1741?",
+    "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence?",
     "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
     "Co víš o potomcích Markéty Šalamounové narozeného v roce 1741?",
     "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
+    "Jaké máš informace o rodokmenu rodiny Valentů? Začni od Magdaleny Valentové narozené 1883."
 ]
 
 MAIN_PAGE_QUICK_QUESTIONS = [
-    "Kolik lidí se narodilo ve Frelichově v 18. století?",
-    "Co víš o rodičích osoby <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
-    "Najdi všechny sourozence osoby <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>.",
+    "Kolik narození bylo zaznamenáno ve Frelichově během 18. století?",
+    "Co víš o rodičích osoby jménem <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
+    "Najdi všechny sourozence osoby jménem <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>.",
     "Jaké máš všechny informace o osobě jménem <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
-    "Jaké informace máš o potomcích osoby <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
+    "Jaké informace máš o potomcích osoby jménem <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>?",
     "Vysleduj celou mužskou linii předků osoby jménem <JMÉNO> <PŘÍJMENÍ>, narozené <DATUM/ROK/OBEC,...>.",
 ]
 
@@ -54,21 +54,21 @@ def render_chat_history(developer_mode: bool = False) -> None:
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
-            if developer_mode:
+            if developer_mode and message.get("role") == "assistant":
                 agent_used = message.get("agent_used")
                 if agent_used:
                     st.caption(f"Použitý agent: `{agent_used}`")
                 route_confidence_score = message.get("route_confidence_score")
                 if route_confidence_score is not None:
                     st.caption(f"Jistota: `{float(route_confidence_score):.2f}`")
+                st.caption(f"Oprava dotazu: `{'true' if message.get('reprompt_used', False) else 'false'}`")
+                st.caption(f"Oprava tvarů příjmení: `{'true' if message.get('surname_fix_used', False) else 'false'}`")
                 route_reasoning = message.get("route_reasoning")
                 if route_reasoning:
                     with st.expander("🧭 Zdůvodnění volby agenta"):
                         st.markdown(route_reasoning)
                 if message.get("fallback_used"):
                     st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
-                if message.get("reprompt_used"):
-                    st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
                 if "sql_query" in message:
                     with st.expander("🔍 Zobrazit SQL dotaz"):
                         st.code(message["sql_query"], language="sql")

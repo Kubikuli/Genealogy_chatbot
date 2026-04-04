@@ -109,6 +109,7 @@ def process_current_query() -> None:
             error = execution_outcome["error"]
             no_results = execution_outcome["no_results"]
             reprompt_used = execution_outcome["reprompt_used"]
+            surname_fix_used = execution_outcome["surname_fix_used"]
             agent_used = execution_outcome["agent_used"]
             fallback_used = execution_outcome["fallback_used"]
             route_confidence_score = execution_outcome["route_confidence_score"]
@@ -129,6 +130,7 @@ def process_current_query() -> None:
                     "route_reasoning": "",
                     "fallback_used": False,
                     "reprompt_used": False,
+                    "surname_fix_used": False,
                     "pipeline_error": str(e),
                 }
             )
@@ -141,13 +143,12 @@ def process_current_query() -> None:
                 st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
 
             st.caption(f"Použitý agent: `{agent_used}`")
-            st.caption(f"Důvěra routeru: `{route_confidence_score:.2f}`")
+            st.caption(f"Jistota routeru: `{route_confidence_score:.2f}`")
+            st.caption(f"Oprava dotazu: `{'true' if reprompt_used else 'false'}`")
+            st.caption(f"Oprava tvarů příjmení: `{'true' if surname_fix_used else 'false'}`")
             if route_reasoning:
                 with st.expander("🧭 Zdůvodnění volby agenta", expanded=False):
                     st.markdown(route_reasoning)
-
-            if reprompt_used:
-                st.info("Původní SQL dotaz byl jednou automaticky upraven a spuštěn znovu.")
 
         if agent_used == "out_of_scope_agent":
             st.markdown(raw_results)
@@ -160,6 +161,7 @@ def process_current_query() -> None:
                     "route_reasoning": route_reasoning,
                     "fallback_used": fallback_used,
                     "reprompt_used": reprompt_used,
+                    "surname_fix_used": surname_fix_used,
                     "pipeline_error": error,
                 }
             )
@@ -172,10 +174,10 @@ def process_current_query() -> None:
                 "Nastala chyba při zpracování vašeho dotazu. "
                 "Zkuste prosím dotaz přeformulovat."
             )
-            st.error(friendly_error)
             if developer_mode:
                 with st.expander("🔍 Zobrazit SQL dotaz", expanded=True):
                     st.code(sql_query, language="sql")
+            st.error(friendly_error)
 
             st.session_state.messages.append(
                 {
@@ -187,6 +189,7 @@ def process_current_query() -> None:
                     "route_reasoning": route_reasoning,
                     "fallback_used": fallback_used,
                     "reprompt_used": reprompt_used,
+                    "surname_fix_used": surname_fix_used,
                     "pipeline_error": error,
                 }
             )
@@ -198,10 +201,10 @@ def process_current_query() -> None:
                 "Nepodařilo se mi najít žádné výsledky podle vámi specifikovaných údajů. "
                 "Zkuste prosím překontrolovat zadané informace."
             )
-            st.warning(no_results_message)
             if developer_mode:
                 with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
                     st.code(sql_query, language="sql")
+            st.markdown(no_results_message)
 
             st.session_state.messages.append(
                 {
@@ -214,6 +217,7 @@ def process_current_query() -> None:
                     "route_reasoning": route_reasoning,
                     "fallback_used": fallback_used,
                     "reprompt_used": reprompt_used,
+                    "surname_fix_used": surname_fix_used,
                     "pipeline_error": "",
                 }
             )
@@ -257,6 +261,7 @@ def process_current_query() -> None:
                     "route_reasoning": route_reasoning,
                     "fallback_used": fallback_used,
                     "reprompt_used": reprompt_used,
+                    "surname_fix_used": surname_fix_used,
                     "pipeline_error": error,
                 }
             )

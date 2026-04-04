@@ -88,6 +88,7 @@ def execute_with_single_reprompt(
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
     final_total_rows = total_rows
     reprompt_used = False
+    surname_fix_used = False
 
     if error or total_rows == 0:
         reprompt_used = True
@@ -114,6 +115,7 @@ def execute_with_single_reprompt(
                 sql_query=final_sql_query,
             )
             if surname_fixed_sql_query:
+                surname_fix_used = True
                 final_sql_query = extract_sql_from_response(surname_fixed_sql_query).strip()
                 if progress_callback:
                     progress_callback("Executing surname-normalized SQL query")
@@ -126,6 +128,7 @@ def execute_with_single_reprompt(
         "error": error,
         "no_results": not error and final_total_rows == 0,
         "reprompt_used": reprompt_used,
+        "surname_fix_used": surname_fix_used,
     }
 
 
