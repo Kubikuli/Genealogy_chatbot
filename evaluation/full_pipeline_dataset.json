@@ -68,8 +68,8 @@
     "query": "SELECT AVG(nevesta_vek) FROM svatby WHERE farnost = 'DOBRE POLE';"
   },
   {
-    "question": "Odkud pochází manželka Josefa Mayera s kterou se oženil roku 1814?",
-    "query": "SELECT nevesta_obec FROM svatby WHERE zenich_jmeno = 'JOSEF' AND zenich_prijmeni = 'MAYER' AND rok = 1814;"
+    "question": "Odkud pochází manželka Jiřího Mokruše s kterou se oženil roku 1816?",
+    "query": "SELECT nevesta_obec FROM svatby WHERE zenich_jmeno = 'JIRI' AND zenich_prijmeni = 'MOKRUS' AND rok = 1816;"
   },
   {
     "question": "Jaká byla nejčastější příčina úmrtí v první půlce 19. století?",
@@ -108,12 +108,12 @@
     "query": "SELECT obec, rok FROM narozeni WHERE prijmeni = 'PROCHAZKA' ORDER BY rok ASC LIMIT 1;"
   },
   {
-    "question": "V kolika letech zemřela Uršula Spálená narozená roku 1623?",
-    "query": "SELECT vek_roky FROM umrti WHERE jmeno = 'URSULA' AND prijmeni = 'SPALENA' AND rok_narozeni = 1623;"
+    "question": "V kolika letech zemřela Kateřina Blaskovičová narozená roku 1694?",
+    "query": "SELECT vek_roky FROM umrti WHERE jmeno = 'KATERINA' AND prijmeni = 'BLASKOVIC' AND rok_narozeni = 1694;"
   },
   {
-    "question": "V kterém roce zemřel Matěj Taušič narozený 1664?",
-    "query": "SELECT rok_umrti FROM umrti WHERE jmeno = 'MATEJ' AND prijmeni = 'TAUSIC' AND rok_narozeni = 1664;"
+    "question": "V kterém roce zemřel Jiří Síč narozený 1689?",
+    "query": "SELECT rok_umrti FROM umrti WHERE jmeno = 'JIRI' AND prijmeni = 'SIC' AND rok_narozeni = 1689;"
   },
   {
     "question": "Jaké bylo nejčastější povolání V 18.století v Novém Přerově?",
@@ -169,7 +169,7 @@
   },
   {
     "question": "Najdi datumy záznamů o svatbě a pohřbu Jiřího Hrdličky narozeného 1833.",
-    "query": "SELECT umrti.den, umrti.mesic, umrti.umrti, svatby.den, svatby.mesic, svatby.rok FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JIRI' AND narozeni.prijmeni = 'HRDLICKA' AND narozeni.rok = 1833;"
+    "query": "SELECT umrti.den, umrti.mesic, umrti.rok_umrti, svatby.den, svatby.mesic, svatby.rok FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JIRI' AND narozeni.prijmeni = 'HRDLICKA' AND narozeni.rok = 1833;"
   },
   {
     "question": "Kdy zemřel Matěj Koch narozený v roce 1713?",
@@ -185,7 +185,7 @@
   },
   {
     "question": "Kolikát se oženil Jakub Anderšič narozený roku 1755?",
-    "query": "SELECT COUNT(svatby.*) FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JAKUB' AND narozeni.prijmeni = 'ANDERSIC' AND narozeni.rok = 1755;"
+    "query": "SELECT COUNT(svatby.zenich_IDX) FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JAKUB' AND narozeni.prijmeni = 'ANDERSIC' AND narozeni.rok = 1755;"
   },
   {
     "question": "Najdi všechny sourozence a jejich roky narození Markéty Anderšicové narozené roku 1846.",

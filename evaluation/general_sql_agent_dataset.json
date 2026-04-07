@@ -85,8 +85,8 @@
         "difficulty": "Medium"
     },
     {
-        "question": "Odkud pochází manželka Josefa Mayera s kterou se oženil roku 1814?",
-        "query": "SELECT nevesta_obec FROM svatby WHERE zenich_jmeno = 'JOSEF' AND zenich_prijmeni = 'MAYER' AND rok = 1814;",
+        "question": "Odkud pochází manželka Jiřího Mokruše s kterou se oženil roku 1816?",
+        "query": "SELECT nevesta_obec FROM svatby WHERE zenich_jmeno = 'JIRI' AND zenich_prijmeni = 'MOKRUS' AND rok = 1816;",
         "difficulty": "Medium"
     },
     {
@@ -115,13 +115,13 @@
         "difficulty": "Medium"
     },
     {
-        "question": "V kolika letech zemřela Uršula Spálená narozená roku 1623?",
-        "query": "SELECT vek_roky FROM umrti WHERE jmeno = 'URSULA' AND prijmeni = 'SPALENA' AND rok_narozeni = 1623;",
+        "question": "V kolika letech zemřela Kateřina Blaskovičová narozená roku 1694?",
+        "query": "SELECT vek_roky FROM umrti WHERE jmeno = 'KATERINA' AND prijmeni = 'BLASKOVIC' AND rok_narozeni = 1694;",
         "difficulty": "Medium"
     },
     {
-        "question": "V kterém roce zemřel Matěj Taušič narozený 1664?",
-        "query": "SELECT rok_umrti FROM umrti WHERE jmeno = 'MATEJ' AND prijmeni = 'TAUSIC' AND rok_narozeni = 1664;",
+        "question": "V kterém roce zemřel Jiří Síč narozený 1689?",
+        "query": "SELECT rok_umrti FROM umrti WHERE jmeno = 'JIRI' AND prijmeni = 'SIC' AND rok_narozeni = 1689;",
         "difficulty": "Medium"
     },
     {
