@@ -35,7 +35,7 @@
     "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'MATEJ' AND narozeni.prijmeni = 'KNOT' AND narozeni.rok = 1798;"
   },
   {
-    "question": "Kolikát se oženil Jakub Anderšič narozený roku 1755?",
+    "question": "Najdi záznamy všech svateb Jakuba Anderšiče narozeného roku 1755?",
     "agent": "person_lookup_agent",
     "query": "SELECT narozeni.*, umrti.*, svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JAKUB' AND narozeni.prijmeni = 'ANDERSIC' AND narozeni.rok = 1755;"
   },

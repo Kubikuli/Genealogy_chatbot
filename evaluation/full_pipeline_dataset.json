@@ -184,8 +184,8 @@
     "query": "SELECT svatby.* FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'MATEJ' AND narozeni.prijmeni = 'KNOT' AND narozeni.rok = 1798;"
   },
   {
-    "question": "Kolikát se oženil Jakub Anderšič narozený roku 1755?",
-    "query": "SELECT COUNT(svatby.zenich_IDX) FROM narozeni LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR svatby.nevesta_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JAKUB' AND narozeni.prijmeni = 'ANDERSIC' AND narozeni.rok = 1755;"
+    "question": "Najdi záznamy všech svateb Jakuba Anderšiče narozeného roku 1755?",
+    "query": "SELECT svatby.* FROM narozeni LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby WHERE narozeni.jmeno = 'JAKUB' AND narozeni.prijmeni = 'ANDERSIC' AND narozeni.rok = 1755;"
   },
   {
     "question": "Najdi všechny sourozence a jejich roky narození Markéty Anderšicové narozené roku 1846.",
