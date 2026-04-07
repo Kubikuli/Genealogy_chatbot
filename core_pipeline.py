@@ -306,22 +306,24 @@ def run_routed_pipeline(
             sql_client=sql_client,
             progress_callback=progress_callback,
         )
-        return {
-            "agent_used": selected_agent,
-            "route_confidence_score": route_confidence,
-            "route_reasoning": route_reasoning,
-            "fallback_used": False,
-            "sql_query": specialized_outcome["sql_query"],
-            "executed_sql_trace": specialized_outcome["executed_sql_trace"],
-            "raw_results": specialized_outcome["raw_results"],
-            "error": specialized_outcome["error"],
-            "no_results": specialized_outcome["no_results"],
-            "reprompt_used": specialized_outcome["reprompt_used"],
-            "surname_fix_used": specialized_outcome["surname_fix_used"],
-        }
+        if not specialized_outcome["error"] and not specialized_outcome["no_results"]:
+            return {
+                "agent_used": selected_agent,
+                "route_confidence_score": route_confidence,
+                "route_reasoning": route_reasoning,
+                "fallback_used": False,
+                "sql_query": specialized_outcome["sql_query"],
+                "executed_sql_trace": specialized_outcome["executed_sql_trace"],
+                "raw_results": specialized_outcome["raw_results"],
+                "error": specialized_outcome["error"],
+                "no_results": specialized_outcome["no_results"],
+                "reprompt_used": specialized_outcome["reprompt_used"],
+                "surname_fix_used": specialized_outcome["surname_fix_used"],
+            }
 
     if progress_callback and selected_agent in SPECIALIZED_SQL_TEMPLATES:
         progress_callback("fallback")
+        progress_callback("fallback_alt_agent")
 
     default_outcome = _run_default_sql_agent(
         question=question,

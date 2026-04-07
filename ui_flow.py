@@ -88,6 +88,7 @@ def process_current_query() -> None:
                 "surname_fix": "Normalizace tvarů příjmení v SQL dotazu...",
                 "surname_exec": "Spouštění SQL dotazu po úpravě příjmení...",
                 "fallback": "Specializovaný agent selhal, přepínám na výchozí SQL agenta...",
+                "fallback_alt_agent": "Zkouším použít jiného agenta...",
             }
             status_placeholder.info(step_labels.get(step, step))
 
