@@ -68,7 +68,7 @@
     "expected_agent": "siblings_lookup_agent"
   },
   {
-    "question": "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
+    "question": "Měla Markéta Andersičová narozená roku 1846 nějaké sourozence? Jak se jmenovali a kdy se narodili?",
     "expected_agent": "siblings_lookup_agent"
   },
   {
@@ -140,7 +140,7 @@
     "expected_agent": "parents_lookup_agent"
   },
   {
-    "question": "Dokážeš najít nějaké informace o prarodičích Barbory Angelmahrové narozeného v roce 1884 v Dobrém Poli?",
+    "question": "Dokážeš najít nějaké informace o prarodičích Barbory Angelmahrové narozené v roce 1884 v Dobrém Poli?",
     "expected_agent": "parents_lookup_agent"
   },
   {

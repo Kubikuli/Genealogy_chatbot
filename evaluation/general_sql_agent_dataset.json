@@ -25,16 +25,6 @@
         "difficulty": "Easy"
     },
     {
-        "question": "Jak se jmenovali svědci Filipa Wolfa, který se oženil v roce 1760?",
-        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'FILIP' AND zenich_prijmeni = 'WOLF' AND rok = 1760;",
-        "difficulty": "Easy"
-    },
-    {
-        "question": "Kdo šel za svědky na svatbě Filipa Wolfa v roce 1760?",
-        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'FILIP' AND zenich_prijmeni = 'WOLF' AND rok = 1760;",
-        "difficulty": "Easy"
-    },
-    {
         "question": "Najdi všechny svatby, které se konaly v listopadu roku 1845.",
         "query": "SELECT * FROM svatby WHERE mesic = 11 AND rok = 1845;",
         "difficulty": "Easy"
@@ -48,6 +38,16 @@
         "question": "Z jakého roku je nejstarší záznam o narození, který máš k dispozici?",
         "query": "SELECT MIN(rok) FROM narozeni;",
         "difficulty": "Easy"
+    },
+    {
+        "question": "Kdo šel za svědky na svatbě Filipa Wolfa v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'FILIP' AND zenich_prijmeni = 'WOLF' AND rok = 1760;",
+        "difficulty": "Medium"
+    },
+    {
+        "question": "Jak se jmenovali svědci Filipa Wolfa, který se oženil v roce 1760?",
+        "query": "SELECT svedek1_jmeno, svedek1_prijmeni, svedek2_jmeno, svedek2_prijmeni FROM svatby WHERE zenich_jmeno = 'FILIP' AND zenich_prijmeni = 'WOLF' AND rok = 1760;",
+        "difficulty": "Medium"
     },
     {
         "question": "Seznam všech dětí narozených v lednu v roce 1820 v obci Frelichov.",
@@ -90,21 +90,6 @@
         "difficulty": "Medium"
     },
     {
-        "question": "Jaká byla nejčastější příčina úmrtí v první půlce 19. století?",
-        "query": "SELECT pricina_umrti FROM umrti WHERE pricina_umrti IS NOT NULL AND rok_umrti BETWEEN 1801 AND 1850 GROUP BY pricina_umrti ORDER BY COUNT(*) DESC LIMIT 1;",
-        "difficulty": "Medium"
-    },
-    {
-        "question": "Kdy se vyskytuje první záznam o příjmení Zbořil a jak se tento člověk jmenuje celým jménem?",
-        "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
-        "difficulty": "Medium"
-    },
-    {
-        "question": "Od kterého roku se vyskytují záznamy o narození s příjmením Zbořil? Jak se jmenovalo první takové narozené dítě?",
-        "query": "SELECT jmeno, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
-        "difficulty": "Medium"
-    },
-    {
         "question": "Kolika let se nejvíce dožil člověk z obce Frelichov? A jaké bylo jeho jméno?",
         "query": "SELECT jmeno, prijmeni, vek_roky FROM umrti WHERE obec = 'FRELICHOV' ORDER BY vek_roky DESC LIMIT 1;",
         "difficulty": "Medium"
@@ -130,11 +115,6 @@
         "difficulty": "Medium"
     },
     {
-        "question": "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
-        "query": "SELECT obec, rok FROM narozeni WHERE prijmeni = 'PROCHAZKA' ORDER BY rok ASC LIMIT 1;",
-        "difficulty": "Medium"
-    },
-    {
         "question": "V kolika letech zemřela Uršula Spálená narozená roku 1623?",
         "query": "SELECT vek_roky FROM umrti WHERE jmeno = 'URSULA' AND prijmeni = 'SPALENA' AND rok_narozeni = 1623;",
         "difficulty": "Medium"
@@ -143,6 +123,26 @@
         "question": "V kterém roce zemřel Matěj Taušič narozený 1664?",
         "query": "SELECT rok_umrti FROM umrti WHERE jmeno = 'MATEJ' AND prijmeni = 'TAUSIC' AND rok_narozeni = 1664;",
         "difficulty": "Medium"
+    },
+    {
+        "question": "Jaká byla nejčastější příčina úmrtí v první půlce 19. století?",
+        "query": "SELECT pricina_umrti FROM umrti WHERE pricina_umrti IS NOT NULL AND rok_umrti BETWEEN 1801 AND 1850 GROUP BY pricina_umrti ORDER BY COUNT(*) DESC LIMIT 1;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Kdy se vyskytuje první záznam o příjmení Zbořil a jak se tento člověk jmenuje celým jménem?",
+        "query": "SELECT jmeno, prijmeni, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "Od kterého roku se vyskytují záznamy o narození s příjmením Zbořil? Jak se jmenovalo první takové narozené dítě?",
+        "query": "SELECT jmeno, rok FROM narozeni WHERE prijmeni = 'ZBORIL' ORDER BY rok ASC LIMIT 1;",
+        "difficulty": "Hard"
+    },
+    {
+        "question": "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
+        "query": "SELECT obec, rok FROM narozeni WHERE prijmeni = 'PROCHAZKA' ORDER BY rok ASC LIMIT 1;",
+        "difficulty": "Hard"
     },
     {
         "question": "Jaké bylo nejčastější povolání V 18.století v Novém Přerově?",
@@ -175,7 +175,7 @@
         "difficulty": "Very Hard"
     },
     {
-        "question": "Pro každé století, uveď ve kterém měsíci probíhalo nejvíce svateb.",
+        "question": "Pro jednotlivá století, uveď ve kterých měsících probíhalo nejvíce svateb.",
         "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY stoleti, mesic ORDER BY stoleti, pocet_svateb DESC;",
         "difficulty": "Very Hard"
     },

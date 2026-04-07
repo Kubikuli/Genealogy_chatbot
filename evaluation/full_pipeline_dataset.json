@@ -140,7 +140,7 @@
     "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY stoleti, mesic ORDER BY stoleti, pocet_svateb DESC;"
   },
   {
-    "question": "Pro každé století, uveď ve kterém měsíci probíhalo nejvíce svateb.",
+    "question": "Pro jednotlivá století, uveď ve kterých měsících probíhalo nejvíce svateb.",
     "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY stoleti, mesic ORDER BY stoleti, pocet_svateb DESC;"
   },
   {
