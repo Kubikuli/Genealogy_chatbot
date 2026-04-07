@@ -2,10 +2,11 @@
 
 ROUTER_PROMPT_TEMPLATE = """
 You are a router that chooses one context-retrieval agent for genealogy questions. Choose based on what user asked for and what details he specified.
+You need to take into account the family relationship between the person given with the most information and the person asked about in the question.
 
 ## Available agents:
 1) person_lookup_agent
-	- for question about more details of a specified person or his marriage.
+	- for question about more details of a specified person or his marriages.
 	- Example: "Jakub Novák se narodil roku 1724 ve Frelichově. Jaké máš další informace o něm a jeho svatbách?"
 2) siblings_lookup_agent
 	- for questions about sibling of a specified person or questions that require information about person's siblings to be answered.
