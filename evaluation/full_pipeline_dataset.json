@@ -4,7 +4,7 @@
     "query": "SELECT COUNT(*) as pocet FROM umrti WHERE pricina_umrti = 'PSOTNIK';"
   },
   {
-    "question": "Kolik je záznamů o úmrtí na sněť?",
+    "question": "Kolik je zaznamenaných úmrtí na sněť?",
     "query": "SELECT COUNT(*) as pocet FROM umrti WHERE pricina_umrti = 'SNET';"
   },
   {
@@ -48,8 +48,8 @@
     "query": "SELECT vek_roky, COUNT(*) FROM umrti WHERE obec = 'NOVY PREROV' GROUP BY vek_roky ORDER BY COUNT(*) DESC LIMIT 1;"
   },
   {
-    "question": "Jaký byl průměrný věk dožití obyvatel FRELICHOVA v 19. století pokud nepočítáme úmrtí novorozenců?",
-    "query": "SELECT AVG(vek_roky) FROM umrti WHERE obec = 'FRELICHOV' AND vek_roky > 0 AND rok_umrti BETWEEN 1800 AND 1899;"
+    "question": "Jaký byl průměrný věk dožití obyvatel Frelichova v 19. století pokud nepočítáme úmrtí novorozenců?",
+    "query": "SELECT AVG(vek_roky) FROM umrti WHERE obec = 'FRELICHOV' AND vek_roky > 0 AND rok_umrti BETWEEN 1801 AND 1900;"
   },
   {
     "question": "Uveď jména dětí, jejichž kmotrem byl někdo s příjmením Glatzl.",
@@ -64,7 +64,7 @@
     "query": "SELECT AVG(zenich_vek) FROM svatby WHERE farnost = 'DOBRE POLE';"
   },
   {
-    "question": "Průměrně jakého věku byly nevěsty na svatbách v Dobrém Poli?",
+    "question": "Průměrně jakého věku byly nevěsty na svatbách konaných v Dobrém Poli?",
     "query": "SELECT AVG(nevesta_vek) FROM svatby WHERE farnost = 'DOBRE POLE';"
   },
   {
@@ -132,16 +132,16 @@
     "query": "SELECT DISTINCT otec_jmeno, prijmeni from narozeni WHERE otec_povolani = 'HOSPODSKY' AND rok BETWEEN 1770 AND 1779;"
   },
   {
+    "question": "Narodil se někdy na území někdo s příjmením Zelinka? Pokud ano, kolik takových osob bylo a kdy byl zaznamenán první člověk s takovým jménem.",
+    "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS první_rok FROM narozeni WHERE prijmeni = 'ZELINKA';"
+  },
+  {
     "question": "V jakých měsících typicky probíhalo nejvíce svateb v každém století?",
-    "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;"
+    "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY stoleti, mesic ORDER BY stoleti, pocet_svateb DESC;"
   },
   {
     "question": "Pro každé století, uveď ve kterém měsíci probíhalo nejvíce svateb.",
-    "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;"
-  },
-  {
-    "question": "Narodil se někdy na území někdo s příjmením Zelinka? Pokud ano, kolik takových osob bylo a kdy byl zaznamenán první člověk s takovým jménem.",
-    "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS první_rok FROM narozeni WHERE prijmeni = 'ZELINKA';"
+    "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY stoleti, mesic ORDER BY stoleti, pocet_svateb DESC;"
   },
   {
     "question": "Vyskytla se na tomto území nějaká epidemie? Pokud ano, epideie jaké nemoci to byla a v jakém roce/letech se to stalo?",
@@ -264,7 +264,7 @@
     "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'MARIE' AND prijmeni = 'ANDERSIC' AND den = 30 AND mesic = 8 AND rok = 1863) SELECT jmeno, prijmeni, den, mesic, rok, otec_jmeno, matka_jmeno FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild);"
   },
   {
-    "question": "Dokážeš najít nějaké informace o prarodičích Barbory Angelmahrové narozeného v roce 1884 v Dobrém Poli?",
+    "question": "Dokážeš najít nějaké informace o prarodičích Barbory Angelmahrové narozené v roce 1884 v Dobrém Poli?",
     "query": "WITH TargetChild AS (SELECT otec_IDX, matka_IDX FROM narozeni WHERE jmeno = 'BARBORA' AND prijmeni = 'ANGELMAHR' AND rok = 1884 AND obec = 'DOBRE POLE') SELECT otec_jmeno, otec_povolani, matka_jmeno FROM narozeni WHERE IDX_osoby IN (SELECT otec_IDX FROM TargetChild) OR IDX_osoby IN (SELECT matka_IDX FROM TargetChild);"
   },
   {

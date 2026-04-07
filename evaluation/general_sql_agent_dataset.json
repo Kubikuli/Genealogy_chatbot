@@ -60,8 +60,8 @@
         "difficulty": "Medium"
     },
     {
-        "question": "Jaký byl průměrný věk dožití obyvatel FRELICHOVA v 19. století pokud nepočítáme úmrtí novorozenců?",
-        "query": "SELECT AVG(vek_roky) FROM umrti WHERE obec = 'FRELICHOV' AND vek_roky > 0 AND rok_umrti BETWEEN 1800 AND 1899;",
+        "question": "Jaký byl průměrný věk dožití obyvatel Frelichova v 19. století pokud nepočítáme úmrtí novorozenců?",
+        "query": "SELECT AVG(vek_roky) FROM umrti WHERE obec = 'FRELICHOV' AND vek_roky > 0 AND rok_umrti BETWEEN 1801 AND 1900;",
         "difficulty": "Medium"
     },
     {
@@ -165,19 +165,19 @@
         "difficulty": "Hard"
     },
     {
-        "question": "V jakých měsících typicky probíhalo nejvíce svateb v každém století?",
-        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;",
-        "difficulty": "Hard"
-    },
-    {
-        "question": "Pro každé století, uveď ve kterém měsíci probíhalo nejvíce svateb.",
-        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n   WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END, mesic ORDER BY stoleti, pocet_svateb DESC;",
-        "difficulty": "Hard"
-    },
-    {
         "question": "Narodil se někdy na území někdo s příjmením Zelinka? Pokud ano, kolik takových osob bylo a kdy byl zaznamenán první člověk s takovým jménem.",
         "query": "SELECT COUNT(*) AS pocet, MIN(rok) AS první_rok FROM narozeni WHERE prijmeni = 'ZELINKA';",
         "difficulty": "Hard"
+    },
+    {
+        "question": "V jakých měsících typicky probíhalo nejvíce svateb v každém století?",
+        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY stoleti, mesic ORDER BY stoleti, pocet_svateb DESC;",
+        "difficulty": "Very Hard"
+    },
+    {
+        "question": "Pro každé století, uveď ve kterém měsíci probíhalo nejvíce svateb.",
+        "query": "SELECT CASE WHEN rok BETWEEN 1601 AND 1700 THEN '17. století'\n WHEN rok BETWEEN 1701 AND 1800 THEN '18. století'\n WHEN rok BETWEEN 1801 AND 1900 THEN '19. století'\n WHEN rok BETWEEN 1901 AND 2000 THEN '20. století'\n END AS stoleti, mesic, COUNT(*) AS pocet_svateb FROM svatby GROUP BY stoleti, mesic ORDER BY stoleti, pocet_svateb DESC;",
+        "difficulty": "Very Hard"
     },
     {
         "question": "Vyskytla se na tomto území nějaká epidemie? Pokud ano, epideie jaké nemoci to byla a v jakém roce/letech se to stalo?",
