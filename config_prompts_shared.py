@@ -12,13 +12,13 @@ You need to take into account the family relationship between the person given w
 	- for questions about sibling of a specified person or questions that require information about person's siblings to be answered.
 	- Example: "Měl Jakub Novák narozený v roce 1724 nějaké sourozence? Pokud ano, jak se jmenovali?"
 3) parents_lookup_agent
-	- for questions requiring information about parents of a specified person.
+	- for questions requiring information about parents of a specified person or names of grandparents.
 	- Example: "Jak se jmenovali a kdy se narodili rodiče Jakuba Nováka narozeného v roce 1724?"
 4) children_lookup_agent
 	- for questions requiring information about children of a specified person.
 	- Example: "Měl Jakub Novák narozený v roce 1724 nějaké děti? Pokud ano, jak se jmenovaly a kdy se narodily?"
 5) paternal_line_lookup_agent
-	- for questions asking for complete male ancestry line (or rodokmen) of a person. Recursively finds all male ancestors.
+	- for questions asking for male ancestry line (rodokmen) of a person or family. Recursively finds all male ancestors.
 	- Example: "Jaký je rodokmen Jana Svobody narozeného roku 1812? Zobraz všechny jeho předky v přímé otcovské linii."
 6) default_sql_agent
 	- when none of the specialized agents are fit. For questions asking for statistics or a general list of records.
