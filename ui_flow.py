@@ -22,7 +22,7 @@ def get_user_friendly_error_message(error: str, context: str = "processing") -> 
         A user-friendly error message
     """
     if not error:
-        return "An unexpected error occurred. Please try again later."
+        return "Nastala neočekávaná chyba. Prosím, zkuste to znovu později."
     
     error_lower = error.lower()
     

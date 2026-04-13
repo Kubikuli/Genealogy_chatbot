@@ -144,6 +144,7 @@ def render_sidebar(db_stats: dict[str, int]) -> None:
         st.markdown(
             f"""
 - pro obce Frelichov (Jevišovka), Dobré Pole a Nový Přerov
+- Období zhruba: 1689 - 1890 
 - Celkový počet záznamů: **{db_stats['total']}**
 - Narození: **{db_stats['narozeni']}**
 - Svatby: **{db_stats['svatby']}**

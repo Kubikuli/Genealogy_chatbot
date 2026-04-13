@@ -21,6 +21,8 @@ LOCAL_API_KEY = os.getenv("LOCAL_API_KEY", "")
 # Choose model name for each provider. Only models for the selected providers will be used.
 # GEMINI_MODEL = "gemini-2.5-flash"
 GEMINI_MODEL = "gemma-3-27b-it"
+# GEMINI_MODEL = "gemini-3.1-flash-lite-preview"
+# GEMINI_MODEL = "gemma-4-31b-it"
 GROQ_MODEL = "llama-3.3-70b-versatile"
 LOCAL_MODEL = "./model-gguf/XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf"
 # LOCAL_MODEL = "./model-gguf/SiriusAI-Text2SQL-32B-v3.Q4_K_M.gguf"
