@@ -7,7 +7,7 @@ import json
 import os
 import sys
 import time
-from collections import Counter, defaultdict
+from collections import Counter
 from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Sequence
@@ -39,11 +39,12 @@ DEFAULT_DATASET = str(EVALUATION_DIR / "routing_dataset.json")
 class RoutingEvalResult:
     index: int
     question: str
-    difficulty: str
     passed: bool
     reason: str
     expected_agent: str
     predicted_agent: str
+    route_confidence_score: float
+    route_reasoning: str
     duration_sec: float
 
 
@@ -59,10 +60,18 @@ def evaluate_case(case: RoutingEvalCase, router_client) -> RoutingEvalResult:
     try:
         route = route_question_to_agent(case.question, router_client)
         predicted_agent = str(route.get("agent", "default_sql_agent")).strip() or "default_sql_agent"
+        confidence_raw = route.get("confidence_score", 0.0)
+        try:
+            route_confidence_score = float(confidence_raw)
+        except (TypeError, ValueError):
+            route_confidence_score = 0.0
+        route_reasoning = str(route.get("reasoning", "")).strip()
         passed = predicted_agent == case.expected_agent
         reason = "PASS" if passed else f"Expected {case.expected_agent}, got {predicted_agent}"
     except Exception as error:
         predicted_agent = "<error>"
+        route_confidence_score = 0.0
+        route_reasoning = ""
         passed = False
         reason = f"Routing request failed: {error}"
 
@@ -70,11 +79,12 @@ def evaluate_case(case: RoutingEvalCase, router_client) -> RoutingEvalResult:
     return RoutingEvalResult(
         index=case.index,
         question=case.question,
-        difficulty=case.difficulty,
         passed=passed,
         reason=reason,
         expected_agent=case.expected_agent,
         predicted_agent=predicted_agent,
+        route_confidence_score=route_confidence_score,
+        route_reasoning=route_reasoning,
         duration_sec=duration,
     )
 
@@ -93,21 +103,6 @@ def print_summary(results: Sequence[RoutingEvalResult]) -> None:
     print(f"Failed:        {failed}")
     print(f"Accuracy:      {accuracy:.2f}%")
 
-    by_difficulty: dict[str, list[RoutingEvalResult]] = defaultdict(list)
-    for result in results:
-        by_difficulty[result.difficulty].append(result)
-
-    print("\nPer-difficulty:")
-    for difficulty in sorted(by_difficulty.keys()):
-        difficulty_results = by_difficulty[difficulty]
-        difficulty_total = len(difficulty_results)
-        difficulty_pass = sum(1 for result in difficulty_results if result.passed)
-        difficulty_acc = (difficulty_pass / difficulty_total * 100.0) if difficulty_total else 0.0
-        print(
-            f"- {difficulty:10s}  {difficulty_pass:3d}/{difficulty_total:<3d} "
-            f"({difficulty_acc:6.2f}%)"
-        )
-
     print("\nAgent usage (Predicted/Expected):")
     predicted_counts = Counter(result.predicted_agent for result in results)
     expected_counts = Counter(result.expected_agent for result in results)
@@ -123,7 +118,7 @@ def print_summary(results: Sequence[RoutingEvalResult]) -> None:
         if not result.passed:
             any_failed = True
             print(
-                f"- #{result.index} [{result.difficulty}] {result.question}\n"
+                f"- #{result.index} {result.question}\n"
                 f"  Expected: {result.expected_agent} | Predicted: {result.predicted_agent}"
             )
 
@@ -159,11 +154,12 @@ def save_results_json(
             {
                 "index": result.index,
                 "question": result.question,
-                "difficulty": result.difficulty,
                 "passed": result.passed,
                 "reason": result.reason,
                 "expected_agent": result.expected_agent,
                 "predicted_agent": result.predicted_agent,
+                "route_confidence_score": result.route_confidence_score,
+                "route_reasoning": result.route_reasoning,
                 "duration_sec": result.duration_sec,
             }
             for result in results
@@ -184,7 +180,7 @@ def main() -> None:
         raise ValueError(f"Invalid --cases value: {parse_error}") from parse_error
 
     router_client, router_model_name = build_client(NLP_LLM_PROVIDER)
-    cases = load_routing_cases(DEFAULT_DATASET, args.difficulty, selected_case_numbers)
+    cases = load_routing_cases(DEFAULT_DATASET, selected_case_numbers)
 
     if not cases:
         print("No evaluation cases matched filters.")
@@ -209,13 +205,13 @@ def main() -> None:
 
     print_summary(results)
 
-    output_json_path = args.output or DEFAULT_OUTPUT_JSON
+    output_json_path = DEFAULT_OUTPUT_JSON
     save_results_json(
         output_json_path,
         dataset_path=DEFAULT_DATASET,
         router_model_name=router_model_name,
         results=results,
-        difficulty_filters=args.difficulty,
+        difficulty_filters=None,
     )
     print(f"\nDetailed results saved to: {output_json_path}")
 

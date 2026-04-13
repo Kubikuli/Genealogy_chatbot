@@ -149,7 +149,7 @@ def main() -> None:
 
     sql_client, sql_model_name = build_client(SQL_LLM_PROVIDER)
     router_client, router_model_name = build_client(NLP_LLM_PROVIDER)
-    cases = load_cases(DEFAULT_DATASET, args.difficulty, selected_case_numbers)
+    cases = load_cases(DEFAULT_DATASET, None, selected_case_numbers)
 
     if not cases:
         print("No evaluation cases matched filters.")
@@ -177,7 +177,7 @@ def main() -> None:
 
     print_summary(results, "full-pipeline")
 
-    output_json_path = args.output or DEFAULT_OUTPUT_JSON
+    output_json_path = DEFAULT_OUTPUT_JSON
     save_results_json(
         output_json_path,
         evaluation_name="full-pipeline",
@@ -185,7 +185,7 @@ def main() -> None:
         sql_model_name=sql_model_name,
         router_model_name=router_model_name,
         results=results,
-        difficulty_filters=args.difficulty,
+        difficulty_filters=None,
     )
     print(f"\nDetailed results saved to: {output_json_path}")
 

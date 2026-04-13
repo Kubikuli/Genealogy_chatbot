@@ -7,7 +7,7 @@ import sys
 from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, List, Optional, Sequence
+from typing import Any, Callable, Iterable, List, Optional, Sequence, TypeVar
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -29,6 +29,9 @@ from config_runtime import (
 from core_clients import get_llm_client
 from core_parsing import split_sql_queries
 from core_sql import execute_sql_query
+
+
+T = TypeVar("T")
 
 
 @dataclass
@@ -61,7 +64,6 @@ class RoutingEvalCase:
     index: int
     question: str
     expected_agent: str
-    difficulty: str
 
 
 @dataclass
@@ -70,7 +72,6 @@ class SpecializedEvalCase:
     question: str
     target_agent: str
     gold_query: str
-    difficulty: str
 
 
 def add_common_filter_args(parser: argparse.ArgumentParser) -> None:
@@ -83,20 +84,7 @@ def add_common_filter_args(parser: argparse.ArgumentParser) -> None:
             "Supports values like: 3 7 10-15 or comma-separated 3,7,10-15."
         ),
     )
-    parser.add_argument(
-        "--difficulty",
-        nargs="*",
-        default=None,
-        help=(
-            "Evaluate only selected difficulties (e.g. Easy Medium Hard). "
-            "Case-insensitive."
-        ),
-    )
-    parser.add_argument(
-        "--output",
-        default=None,
-        help="Optional path for the output JSON file.",
-    )
+
 
 
 def parse_case_numbers(values: Optional[Sequence[str]]) -> Optional[set[int]]:
@@ -131,6 +119,23 @@ def parse_case_numbers(values: Optional[Sequence[str]]) -> Optional[set[int]]:
     return selected
 
 
+def _load_filtered_records(
+    raw_data: Sequence[dict[str, Any]],
+    case_numbers: Optional[set[int]],
+    row_builder: Callable[[int, dict[str, Any]], Optional[T]],
+) -> List[T]:
+    records: List[T] = []
+    for index, item in enumerate(raw_data, start=1):
+        if case_numbers and index not in case_numbers:
+            continue
+
+        record = row_builder(index, item)
+        if record is not None:
+            records.append(record)
+
+    return records
+
+
 def load_cases(
     dataset_path: str,
     difficulties: Optional[Sequence[str]],
@@ -143,111 +148,73 @@ def load_cases(
     if difficulties:
         normalized_difficulties = {difficulty.strip().lower() for difficulty in difficulties}
 
-    cases: List[EvalCase] = []
-    for index, item in enumerate(raw_data, start=1):
+    def build_case(index: int, item: dict[str, Any]) -> Optional[EvalCase]:
         question = (item.get("question") or "").strip()
         gold_query = (item.get("query") or "").strip()
         difficulty = (item.get("difficulty") or "").strip() or "Unknown"
 
         if not question or not gold_query:
-            continue
+            return None
 
         if normalized_difficulties and difficulty.lower() not in normalized_difficulties:
-            continue
+            return None
 
-        if case_numbers and index not in case_numbers:
-            continue
-
-        cases.append(
-            EvalCase(
-                index=index,
-                question=question,
-                gold_query=gold_query,
-                difficulty=difficulty,
-            )
+        return EvalCase(
+            index=index,
+            question=question,
+            gold_query=gold_query,
+            difficulty=difficulty,
         )
 
-    return cases
+    return _load_filtered_records(raw_data, case_numbers, build_case)
 
 
 def load_routing_cases(
     dataset_path: str,
-    difficulties: Optional[Sequence[str]],
     case_numbers: Optional[set[int]] = None,
 ) -> List[RoutingEvalCase]:
     with open(dataset_path, "r", encoding="utf-8") as file_handle:
         raw_data = json.load(file_handle)
 
-    normalized_difficulties = None
-    if difficulties:
-        normalized_difficulties = {difficulty.strip().lower() for difficulty in difficulties}
-
-    cases: List[RoutingEvalCase] = []
-    for index, item in enumerate(raw_data, start=1):
+    def build_case(index: int, item: dict[str, Any]) -> Optional[RoutingEvalCase]:
         question = (item.get("question") or "").strip()
         expected_agent = (item.get("expected_agent") or "").strip()
-        difficulty = (item.get("difficulty") or "").strip() or "Unknown"
 
         if not question or not expected_agent:
-            continue
+            return None
 
-        if normalized_difficulties and difficulty.lower() not in normalized_difficulties:
-            continue
-
-        if case_numbers and index not in case_numbers:
-            continue
-
-        cases.append(
-            RoutingEvalCase(
-                index=index,
-                question=question,
-                expected_agent=expected_agent,
-                difficulty=difficulty,
-            )
+        return RoutingEvalCase(
+            index=index,
+            question=question,
+            expected_agent=expected_agent,
         )
 
-    return cases
+    return _load_filtered_records(raw_data, case_numbers, build_case)
 
 
 def load_specialized_cases(
     dataset_path: str,
-    difficulties: Optional[Sequence[str]],
     case_numbers: Optional[set[int]] = None,
 ) -> List[SpecializedEvalCase]:
     with open(dataset_path, "r", encoding="utf-8") as file_handle:
         raw_data = json.load(file_handle)
 
-    normalized_difficulties = None
-    if difficulties:
-        normalized_difficulties = {difficulty.strip().lower() for difficulty in difficulties}
-
-    cases: List[SpecializedEvalCase] = []
-    for index, item in enumerate(raw_data, start=1):
+    def build_case(index: int, item: dict[str, Any]) -> Optional[SpecializedEvalCase]:
         question = (item.get("question") or "").strip()
         target_agent = (item.get("agent") or "").strip()
         gold_query = (item.get("query") or "").strip()
-        difficulty = (item.get("difficulty") or "").strip() or "Unknown"
 
         if not question or not target_agent or not gold_query:
-            continue
+            return None
 
-        if normalized_difficulties and difficulty.lower() not in normalized_difficulties:
-            continue
-
-        if case_numbers and index not in case_numbers:
-            continue
-
-        cases.append(
-            SpecializedEvalCase(
-                index=index,
-                question=question,
-                target_agent=target_agent,
-                gold_query=gold_query,
-                difficulty=difficulty,
-            )
+        return SpecializedEvalCase(
+            index=index,
+            question=question,
+            target_agent=target_agent,
+            gold_query=gold_query,
         )
 
-    return cases
+    return _load_filtered_records(raw_data, case_numbers, build_case)
 
 
 def resolve_model_and_key(provider: str) -> tuple[str, str]:
@@ -391,9 +358,6 @@ def print_summary(results: Sequence[EvalResult], evaluation_name: str) -> None:
     agent_counts = Counter(result.agent_used for result in results)
     for agent_name, count in sorted(agent_counts.items()):
         print(f"- {agent_name}: {count}/{total}")
-
-    fallback_count = sum(1 for result in results if result.fallback_used)
-    print(f"Fallbacks to default SQL agent: {fallback_count}")
 
     print("\nFailed cases:")
     any_failed = False

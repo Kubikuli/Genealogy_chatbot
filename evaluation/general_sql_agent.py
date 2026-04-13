@@ -4,7 +4,7 @@ import argparse
 import sys
 import time
 from pathlib import Path
-from typing import List, Optional
+from typing import List
 
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -97,7 +97,7 @@ def evaluate_case(case: EvalCase, db_path: str, sql_client) -> EvalResult:
     predicted_error = execution_outcome["error"] or None
     reprompt_used = execution_outcome["reprompt_used"]
 
-    predicted_rows_raw: Optional[List[tuple]] = []
+    predicted_rows_raw = []
     if not predicted_error:
         predicted_rows_raw, rerun_error = run_sql_text(db_path, generated_sql)
         if rerun_error:
@@ -141,7 +141,7 @@ def main() -> None:
         raise ValueError(f"Invalid --cases value: {parse_error}") from parse_error
 
     sql_client, sql_model_name = build_client(SQL_LLM_PROVIDER)
-    cases = load_cases(DEFAULT_DATASET, args.difficulty, selected_case_numbers)
+    cases = load_cases(DEFAULT_DATASET, None, selected_case_numbers)
 
     if not cases:
         print("No evaluation cases matched filters.")
@@ -167,7 +167,7 @@ def main() -> None:
 
     print_summary(results, "sql")
 
-    output_json_path = args.output or DEFAULT_OUTPUT_JSON
+    output_json_path = DEFAULT_OUTPUT_JSON
     save_results_json(
         output_json_path,
         evaluation_name="sql",
@@ -175,7 +175,7 @@ def main() -> None:
         sql_model_name=sql_model_name,
         router_model_name="n/a",
         results=results,
-        difficulty_filters=args.difficulty,
+        difficulty_filters=None,
     )
     print(f"\nDetailed results saved to: {output_json_path}")
 
