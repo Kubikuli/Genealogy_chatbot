@@ -12,6 +12,9 @@ from core_types import ChatHistory
 from ui_clients import cached_router_answer_client, cached_sql_client
 
 
+MAX_CHAT_HISTORY_PAIRS = 5
+
+
 def get_user_friendly_error_message(error: str, context: str = "processing") -> str:
     """Convert raw error messages to user-friendly messages.
     
@@ -51,7 +54,7 @@ def get_user_friendly_error_message(error: str, context: str = "processing") -> 
     return f"There was an error {context}. Please try again later."
 
 
-def _build_recent_chat_history(max_pairs: int = 5) -> ChatHistory:
+def _build_recent_chat_history(max_pairs: int = MAX_CHAT_HISTORY_PAIRS) -> ChatHistory:
     """Extract the latest completed user-assistant turns from session messages."""
     pairs: ChatHistory = []
     pending_question: str | None = None
@@ -97,7 +100,7 @@ def process_current_query() -> None:
 
     question = st.session_state.current_question
     developer_mode = st.session_state.get("developer_mode", False)
-    chat_history = _build_recent_chat_history(max_pairs=5)
+    chat_history = _build_recent_chat_history()
 
     with st.chat_message("assistant"):
         status_placeholder = st.empty()
