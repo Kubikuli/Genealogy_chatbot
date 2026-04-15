@@ -8,6 +8,7 @@ from config_runtime import DB_PATH
 from config_schema import DATABASE_SCHEMA
 from core_generation import generate_natural_answer_stream
 from core_pipeline import run_routed_pipeline
+from core_types import ChatHistory
 from ui_clients import cached_router_answer_client, cached_sql_client
 
 
@@ -50,6 +51,30 @@ def get_user_friendly_error_message(error: str, context: str = "processing") -> 
     return f"There was an error {context}. Please try again later."
 
 
+def _build_recent_chat_history(max_pairs: int = 5) -> ChatHistory:
+    """Extract the latest completed user-assistant turns from session messages."""
+    pairs: ChatHistory = []
+    pending_question: str | None = None
+
+    for message in st.session_state.get("messages", []):
+        role = str(message.get("role", "")).strip().lower()
+        content = str(message.get("content", "")).strip()
+        if not content:
+            continue
+
+        if role == "user":
+            pending_question = content
+            continue
+
+        if role == "assistant" and pending_question:
+            pairs.append({"question": pending_question, "answer": content})
+            pending_question = None
+
+    if len(pairs) <= max_pairs:
+        return pairs
+    return pairs[-max_pairs:]
+
+
 def handle_new_question(question: str) -> None:
     st.session_state.current_question = question
     st.session_state.current_query = "pending"
@@ -72,6 +97,7 @@ def process_current_query() -> None:
 
     question = st.session_state.current_question
     developer_mode = st.session_state.get("developer_mode", False)
+    chat_history = _build_recent_chat_history(max_pairs=5)
 
     with st.chat_message("assistant"):
         status_placeholder = st.empty()
@@ -103,6 +129,7 @@ def process_current_query() -> None:
                 router_client=router_answer_client,
                 sql_client=sql_client,
                 progress_callback=_set_progress,
+                chat_history=chat_history,
             )
 
             sql_query = execution_outcome["sql_query"]
@@ -239,6 +266,7 @@ def process_current_query() -> None:
                     question=question,
                     sql_results=raw_results,
                     client=router_answer_client,
+                    chat_history=chat_history,
                 )
                 answer = st.write_stream(answer_stream)
                 if not isinstance(answer, str):

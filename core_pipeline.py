@@ -31,6 +31,7 @@ from config_specialized_agents import (
 )
 from core_types import (
     AgentRouteDecision,
+    ChatHistory,
     LLMClient,
     ProgressCallback,
     RoutedPipelineOutcome,
@@ -81,13 +82,16 @@ def _generate_specialized_sql_from_template(
     schema: str,
     sql_template: str,
     client: LLMClient,
+    chat_history: ChatHistory | None = None,
 ) -> Tuple[str, str]:
     prompt = SQL_SPECIALIZED_PROMPT_TEMPLATE.format(
         schema=schema,
         question=question,
         sql_template=sql_template,
     )
-    generated = extract_sql_from_response(client.generate(prompt)).strip()
+    generated = extract_sql_from_response(
+        client.generate(prompt, chat_history=chat_history)
+    ).strip()
     filters = extract_where_filters(generated)
 
     final_sql = sql_template.replace("__FILTERS__", filters)
@@ -100,6 +104,7 @@ def generate_fixed_specialized_filters(
     failed_filters: str,
     failure_reason: str,
     client: LLMClient,
+    chat_history: ChatHistory | None = None,
 ) -> str:
     """Repair specialized-agent WHERE filters only."""
     repair_prompt = SQL_SPECIALIZED_REPAIR_PROMPT_TEMPLATE.format(
@@ -108,7 +113,9 @@ def generate_fixed_specialized_filters(
         failed_filters=failed_filters,
         failure_reason=failure_reason,
     )
-    generated = extract_sql_from_response(client.generate(repair_prompt)).strip()
+    generated = extract_sql_from_response(
+        client.generate(repair_prompt, chat_history=chat_history)
+    ).strip()
     return extract_where_filters(generated)
 
 
@@ -119,6 +126,7 @@ def _run_specialized_sql_agent(
     db_path: str,
     sql_client: LLMClient,
     progress_callback: ProgressCallback = None,
+    chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
     if progress_callback:
         progress_callback(f"Specialized agent selected: {agent_name}")
@@ -131,6 +139,7 @@ def _run_specialized_sql_agent(
         schema=schema,
         sql_template=sql_template,
         client=sql_client,
+        chat_history=chat_history,
     )
 
     if progress_callback:
@@ -151,6 +160,7 @@ def _run_specialized_sql_agent(
             failed_filters=current_filters,
             failure_reason=failure_reason,
             client=sql_client,
+            chat_history=chat_history,
         )
         final_sql_query = sql_template.replace("__FILTERS__", current_filters)
         if not final_sql_query.endswith(";"):
@@ -192,6 +202,7 @@ def run_specialized_sql_agent(
     db_path: str,
     sql_client: LLMClient,
     progress_callback: ProgressCallback = None,
+    chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
     """Run one specialized agent directly, without routing."""
     normalized_agent = agent_name.strip().lower()
@@ -204,13 +215,18 @@ def run_specialized_sql_agent(
         db_path=db_path,
         sql_client=sql_client,
         progress_callback=progress_callback,
+        chat_history=chat_history,
     )
 
 
-def _route_question_to_agent(question: str, client: LLMClient) -> AgentRouteDecision:
+def _route_question_to_agent(
+    question: str,
+    client: LLMClient,
+    chat_history: ChatHistory | None = None,
+) -> AgentRouteDecision:
     """Needed for testing."""
     prompt = ROUTER_PROMPT_TEMPLATE.format(question=question)
-    response_text = client.generate(prompt)
+    response_text = client.generate(prompt, chat_history=chat_history)
 
     try:
         parsed = json.loads(extract_json_from_response(response_text))
@@ -239,9 +255,17 @@ def _route_question_to_agent(question: str, client: LLMClient) -> AgentRouteDeci
     }
 
 
-def route_question_to_agent(question: str, client: LLMClient) -> AgentRouteDecision:
+def route_question_to_agent(
+    question: str,
+    client: LLMClient,
+    chat_history: ChatHistory | None = None,
+) -> AgentRouteDecision:
     """Return the router's agent decision for the given question."""
-    return _route_question_to_agent(question=question, client=client)
+    return _route_question_to_agent(
+        question=question,
+        client=client,
+        chat_history=chat_history,
+    )
 
 
 def _run_default_sql_agent(
@@ -250,10 +274,16 @@ def _run_default_sql_agent(
     db_path: str,
     sql_client: LLMClient,
     progress_callback: ProgressCallback = None,
+    chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
     if progress_callback:
         progress_callback("sql_gen")
-    initial_sql = generate_sql_query(question, schema, sql_client)
+    initial_sql = generate_sql_query(
+        question=question,
+        schema=schema,
+        client=sql_client,
+        chat_history=chat_history,
+    )
     if progress_callback:
         progress_callback("Executing SQL query")
     return execute_with_single_reprompt(
@@ -263,6 +293,7 @@ def _run_default_sql_agent(
         sql_query=initial_sql,
         client=sql_client,
         progress_callback=progress_callback,
+        chat_history=chat_history,
     )
 
 
@@ -273,11 +304,16 @@ def run_routed_pipeline(
     router_client: LLMClient,
     sql_client: LLMClient,
     progress_callback: ProgressCallback = None,
+    chat_history: ChatHistory | None = None,
 ) -> RoutedPipelineOutcome:
     """Run routed context retrieval and fallback to default SQL agent if needed."""
     if progress_callback:
         progress_callback("routing")
-    route = _route_question_to_agent(question=question, client=router_client)
+    route = _route_question_to_agent(
+        question=question,
+        client=router_client,
+        chat_history=chat_history,
+    )
     selected_agent = route["agent"].strip().lower()
     route_confidence = route["confidence_score"]
     route_reasoning = route["reasoning"]
@@ -305,6 +341,7 @@ def run_routed_pipeline(
             db_path=db_path,
             sql_client=sql_client,
             progress_callback=progress_callback,
+            chat_history=chat_history,
         )
         if not specialized_outcome["error"] and not specialized_outcome["no_results"]:
             return {
@@ -331,6 +368,7 @@ def run_routed_pipeline(
         db_path=db_path,
         sql_client=sql_client,
         progress_callback=progress_callback,
+        chat_history=chat_history,
     )
     return {
         "agent_used": "default_sql_agent",

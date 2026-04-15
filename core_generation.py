@@ -21,7 +21,7 @@ from config_runtime import (
 from core_clients import get_llm_client
 from core_parsing import extract_sql_from_response
 from core_sql import execute_multi_sql_query
-from core_types import LLMClient, ProgressCallback, SQLExecutionOutcome
+from core_types import ChatHistory, LLMClient, ProgressCallback, SQLExecutionOutcome
 
 
 def select_sql_prompt_template() -> str:
@@ -31,7 +31,12 @@ def select_sql_prompt_template() -> str:
     return SQL_PROMPT_TEMPLATE
 
 
-def generate_sql_query(question: str, schema: str, client: LLMClient) -> str:
+def generate_sql_query(
+    question: str,
+    schema: str,
+    client: LLMClient,
+    chat_history: ChatHistory | None = None,
+) -> str:
     """Generate SQL query from a natural language question."""
     prompt = select_sql_prompt_template().format(
         question=question,
@@ -39,7 +44,7 @@ def generate_sql_query(question: str, schema: str, client: LLMClient) -> str:
         few_shot_block=SQL_FEW_SHOT_BLOCK,
     )
 
-    return extract_sql_from_response(client.generate(prompt)).strip()
+    return extract_sql_from_response(client.generate(prompt, chat_history=chat_history)).strip()
 
 
 def generate_fixed_sql_query(
@@ -48,6 +53,7 @@ def generate_fixed_sql_query(
     failed_sql_query: str,
     failure_reason: str,
     client: LLMClient,
+    chat_history: ChatHistory | None = None,
 ) -> str:
     """Generate a repaired SQL query based on a failed/empty-result attempt."""
     repair_prompt = SQL_REPAIR_PROMPT_TEMPLATE.format(
@@ -56,7 +62,9 @@ def generate_fixed_sql_query(
         failed_sql_query=failed_sql_query,
         failure_reason=failure_reason,
     )
-    return extract_sql_from_response(client.generate(repair_prompt)).strip()
+    return extract_sql_from_response(
+        client.generate(repair_prompt, chat_history=chat_history)
+    ).strip()
 
 
 def generate_surname_fixed_sql_query(question: str, sql_query: str) -> str:
@@ -80,6 +88,7 @@ def execute_with_single_reprompt(
     sql_query: str,
     client: LLMClient,
     progress_callback: ProgressCallback = None,
+    chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
     """Execute SQL, then on fail/empty perform one repair retry."""
     final_sql_query = sql_query
@@ -101,6 +110,7 @@ def execute_with_single_reprompt(
             failed_sql_query=final_sql_query,
             failure_reason=failure_reason,
             client=client,
+            chat_history=chat_history,
         )
         if progress_callback:
             progress_callback("Executing repaired SQL query")
@@ -136,6 +146,7 @@ def generate_natural_answer_stream(
     question: str,
     sql_results: str,
     client: LLMClient,
+    chat_history: ChatHistory | None = None,
 ) -> Iterable[str]:
     """Stream natural-language answer chunks from SQL results."""
     prompt = NL_ANSWER_PROMPT_TEMPLATE.format(
@@ -145,10 +156,10 @@ def generate_natural_answer_stream(
 
     generate_stream = getattr(client, "generate_stream", None)
     if callable(generate_stream):
-        yield from generate_stream(prompt)
+        yield from generate_stream(prompt, chat_history=chat_history)
         return
 
     # Fallback keeps progressive UI updates even without provider-level streaming.
-    full_answer = client.generate(prompt)
+    full_answer = client.generate(prompt, chat_history=chat_history)
     for word_with_space in re.findall(r"\S+\s*", full_answer):
         yield word_with_space

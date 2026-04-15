@@ -5,13 +5,27 @@ from __future__ import annotations
 from typing import Callable, Dict, Iterable, NotRequired, Optional, Protocol, TypedDict
 
 
+class ChatHistoryPair(TypedDict):
+    """One completed user-assistant exchange."""
+
+    question: str
+    answer: str
+
+
+ChatHistory = list[ChatHistoryPair]
+
+
 class LLMClient(Protocol):
     """Protocol for pluggable LLM clients."""
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, chat_history: Optional[ChatHistory] = None) -> str:
         """Generate a text response for the provided prompt."""
 
-    def generate_stream(self, prompt: str) -> Iterable[str]:
+    def generate_stream(
+        self,
+        prompt: str,
+        chat_history: Optional[ChatHistory] = None,
+    ) -> Iterable[str]:
         """Stream response chunks for the provided prompt."""
 
 

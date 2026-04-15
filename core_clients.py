@@ -8,13 +8,42 @@ from typing import Callable, Optional, TypeVar
 from google import genai
 from openai import OpenAI
 
-from core_types import LLMClient
+from core_types import ChatHistory, LLMClient
 
 
 T = TypeVar("T")
 
 RESOURCE_RETRY_WAIT_SECONDS = 10
 RESOURCE_RETRY_MAX_ATTEMPTS = 5
+
+
+def _build_gemini_messages(prompt: str, chat_history: Optional[ChatHistory]) -> list[dict]:
+    """Build Gemini API message format with role and parts."""
+    messages: list[dict] = []
+    if chat_history:
+        for pair in chat_history:
+            question = pair["question"].strip()
+            answer = pair["answer"].strip()
+            if question:
+                messages.append({"role": "user", "parts": [{"text": question}]})
+            if answer:
+                messages.append({"role": "model", "parts": [{"text": answer}]})
+    messages.append({"role": "user", "parts": [{"text": prompt}]})
+    return messages
+
+
+def _build_chat_messages(prompt: str, chat_history: Optional[ChatHistory]) -> list[dict[str, str]]:
+    messages: list[dict[str, str]] = []
+    if chat_history:
+        for pair in chat_history:
+            question = pair["question"].strip()
+            answer = pair["answer"].strip()
+            if question:
+                messages.append({"role": "user", "content": question})
+            if answer:
+                messages.append({"role": "assistant", "content": answer})
+    messages.append({"role": "user", "content": prompt})
+    return messages
 
 
 def _is_resource_exhausted_text(error_text: str) -> bool:
@@ -56,20 +85,22 @@ class GeminiClientAdapter:
         self._client = genai.Client(api_key=api_key)
         self._model = model
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, chat_history: Optional[ChatHistory] = None) -> str:
+        messages = _build_gemini_messages(prompt, chat_history)
         response = _call_with_resource_retry(
             lambda: self._client.models.generate_content(
                 model=self._model,
-                contents=prompt,
+                contents=messages,
             )
         )
         return (response.text or "").strip()
 
-    def generate_stream(self, prompt: str):
+    def generate_stream(self, prompt: str, chat_history: Optional[ChatHistory] = None):
+        messages = _build_gemini_messages(prompt, chat_history)
         stream = _call_with_resource_retry(
             lambda: self._client.models.generate_content_stream(
                 model=self._model,
-                contents=prompt,
+                contents=messages,
             )
         )
         for chunk in stream:
@@ -87,21 +118,23 @@ class GroqClientAdapter:
         self._client = Groq(api_key=api_key)
         self._model = model
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, chat_history: Optional[ChatHistory] = None) -> str:
+        messages = _build_chat_messages(prompt, chat_history)
         response = _call_with_resource_retry(
             lambda: self._client.chat.completions.create(
                 model=self._model,
-                messages=[{"role": "user", "content": prompt}],
+                messages=messages,
             )
         )
         content = response.choices[0].message.content
         return (content or "").strip()
 
-    def generate_stream(self, prompt: str):
+    def generate_stream(self, prompt: str, chat_history: Optional[ChatHistory] = None):
+        messages = _build_chat_messages(prompt, chat_history)
         response = _call_with_resource_retry(
             lambda: self._client.chat.completions.create(
                 model=self._model,
-                messages=[{"role": "user", "content": prompt}],
+                messages=messages,
                 stream=True,
             )
         )
@@ -120,21 +153,23 @@ class LocalVLLMClientAdapter:
         self._client = OpenAI(api_key="local-server", base_url=base_url)
         self._model = model
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, chat_history: Optional[ChatHistory] = None) -> str:
+        messages = _build_chat_messages(prompt, chat_history)
         response = _call_with_resource_retry(
             lambda: self._client.chat.completions.create(
                 model=self._model,
-                messages=[{"role": "user", "content": prompt}],
+                messages=messages,
                 temperature=0,
             )
         )
         return (response.choices[0].message.content or "").strip()
 
-    def generate_stream(self, prompt: str):
+    def generate_stream(self, prompt: str, chat_history: Optional[ChatHistory] = None):
+        messages = _build_chat_messages(prompt, chat_history)
         response = _call_with_resource_retry(
             lambda: self._client.chat.completions.create(
                 model=self._model,
-                messages=[{"role": "user", "content": prompt}],
+                messages=messages,
                 temperature=0,
                 stream=True,
             )
