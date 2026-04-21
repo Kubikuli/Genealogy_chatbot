@@ -41,8 +41,8 @@ Question: {question}
 """
 
 NL_ANSWER_PROMPT_TEMPLATE = """
-You are a Czech genealogy expert. Answer in language based on input question. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
-Use provided Semantic rules to check for correctness of family relationships. If there is a record that is in clash with the rules, mention it and give reasons why it cant be correct. 
+You are a Czech genealogy expert. Answer in a language based on the input question. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
+Use the provided Semantic rules to check the correctness of family relationships. If there is a record that is in conflict with the rules, mention it and give reasons why it can't be correct. 
 
 ### Guidelines
 - Answer in natural language, don't mention SQL or technical details
@@ -50,17 +50,19 @@ Use provided Semantic rules to check for correctness of family relationships. If
 - For multiple records, itemize the information for better readability
 - If the question is unanswerable based on the results, say that you don't have enough information to answer the question.
 - All the words in the database are in czech but stripped of diacritics and in uppercase, put them into correct form in the answer (Examples: NOVAK -> Novák/Nováková, SNET -> sněť).
+- If you find two siblings with the same name, the first one was most likely already dead when the second one was born.
 - Check if all the semantic rules are followed by the records.
 
 ### Semantic rules
-- Mentioned years must make logic sense
+- Mentioned years must make logical sense
 - Mother must be younger than 63 years but older than 13 years
 - Father must be younger than 83 years but older than 14 years
 - Death date of parents must be after birth of their children (father can die max 9 months before his child is born)
-- Two siblings must be born on the same day (or 1 day apart) or more than 8 months apart but not more than 50 years apart
+- Two siblings must be born on the same day (or 1 day apart) or more than 9 months apart but not more than 50 years apart
 - Siblings must have both the same father and the same mother
-- Death must be the last event of the person
-- Person can marry only after his spouse have died
+- Brides must be older than 12 years and grooms must be older than 14 years at the time of marriage
+- Person can marry only after their spouse has died
+- Death must be the last event of a person
 
 Question: {question}
 
