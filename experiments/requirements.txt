@@ -1,0 +1,7 @@
+chromadb
+langchain-chroma
+langchain-classic
+langchain-core
+langchain-huggingface
+langchain-ollama
+sentence-transformers

@@ -5,3 +5,4 @@ gemini_env
 datasets/
 __pycache__
 evaluation/results
+.streamlit/

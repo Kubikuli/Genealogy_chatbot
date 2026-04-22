@@ -1,0 +1,8 @@
+databases
+env
+gemini_env
+.env
+datasets/
+__pycache__
+evaluation/results
+.streamlit/
