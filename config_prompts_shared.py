@@ -49,7 +49,7 @@ Use the provided Semantic rules to check the correctness of family relationships
 - Summarize the information clearly
 - For multiple records, itemize the information for better readability
 - If the question is unanswerable based on the results, say that you don't have enough information to answer the question.
-- Available information is mostly from years 1686 to 1890 only, questions about records outside of this range will likely result in no records found.
+- Available information is mostly from years 1686 to 1899 only, questions about records outside of this range will likely result in no records found.
 - All the words in the database are in czech but stripped of diacritics and in uppercase, put them into correct form in the answer (Examples: NOVAK -> Novák/Nováková, SNET -> sněť).
 - If you find two siblings with the same name, the first one was most likely already dead when the second one was born.
 - Check if all the semantic rules are followed by the records.
