@@ -40,6 +40,31 @@ You need to take into account the family relationship between the person given w
 Question: {question}
 """
 
+
+SQL_SURNAME_FIX_PROMPT_TEMPLATE = """
+You are expert at Czech surname normalization for genealogy records inside SQL.
+
+Task:
+- Convert the surnames inside the input SQL to its male form and its Czech base lemma (1. pád jednotného čísla).
+- The names are based on the User question, don't look at the incorrect form of surname in the SQL, fix it based on your own knowledge and the User question.
+- Do not change anything else in the SQL, only the surname values inside WHERE conditions.
+- Do not add explanation, markdown block, quotes, or extra words.
+- Keep the surnames in UPPERCASE format and without diacritics.
+- Use 'LIKE SURNAME%' operator instead of '=' and '!=' for surname searches along with shortened name to account for potential discrepancies in names (eg. = TRNITA -> LIKE 'TRNIT%').
+
+
+## Examples:
+- Novákovou -> NOVAK, Svobodovou -> SVOBODA, Rychlého -> RYCHLY, Mlátičku -> MLATICKA, Kotásková -> KOTASEK, Lůčná -> LUCNY, Ševčíka -> SEVCIK, Doležalovou -> DOLEZAL, Brajdičovou -> BRAJDIC
+
+Target SQL:
+{sql}
+
+Whole question with name for context:
+{question}
+
+```sql"""
+
+
 NL_ANSWER_PROMPT_TEMPLATE = """
 You are a Czech genealogy expert. Answer in a language based on the input question. Based on the SQL database query results, provide a natural, conversational answer to the user's question.
 Use the provided Semantic rules to check the correctness of family relationships. If there is a record that is in conflict with the rules, mention it and give reasons why it can't be correct. 

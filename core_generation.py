@@ -10,9 +10,11 @@ from config_prompts_general_agents import (
     SQL_PROMPT_TEMPLATE,
     SQL_REASONING_PROMPT_TEMPLATE,
     SQL_REPAIR_PROMPT_TEMPLATE,
+)
+from config_prompts_shared import (
+    NL_ANSWER_PROMPT_TEMPLATE,
     SQL_SURNAME_FIX_PROMPT_TEMPLATE,
 )
-from config_prompts_shared import NL_ANSWER_PROMPT_TEMPLATE
 from config_runtime import (
     GEMINI_API_KEY,
     GEMINI_MODEL,
