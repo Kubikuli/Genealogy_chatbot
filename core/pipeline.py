@@ -6,30 +6,30 @@ import json
 import re
 from typing import Tuple
 
-from config_prompts_shared import ROUTER_PROMPT_TEMPLATE
-from config_prompts_specialized import (
+from config.prompts_shared import ROUTER_PROMPT_TEMPLATE
+from config.prompts_specialized import (
     SQL_SPECIALIZED_REPAIR_PROMPT_TEMPLATE,
     SQL_SPECIALIZED_PROMPT_TEMPLATE,
 )
-from core_generation import (
+from .generation import (
     execute_with_single_reprompt,
     generate_sql_query,
     generate_surname_fixed_sql_query,
 )
-from core_parsing import (
+from .parsing import (
     extract_json_from_response,
     extract_sql_from_response,
     extract_where_filters,
 )
-from core_sql import execute_multi_sql_query
-from config_specialized_agents import (
+from .sql import execute_multi_sql_query
+from config.specialized_agents import (
     OUT_OF_SCOPE_AGENT,
     OUT_OF_SCOPE_MESSAGE,
     SPECIALIZED_AGENT_RESULT_DESCRIPTIONS,
     SPECIALIZED_AGENT_SECTION_LABELS,
     SPECIALIZED_SQL_TEMPLATES,
 )
-from core_types import (
+from .types import (
     AgentRouteDecision,
     ChatHistory,
     LLMClient,

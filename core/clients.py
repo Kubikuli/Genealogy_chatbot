@@ -8,7 +8,7 @@ from typing import Callable, Optional, TypeVar
 from google import genai
 from openai import OpenAI
 
-from core_types import ChatHistory, LLMClient
+from .types import ChatHistory, LLMClient
 
 
 T = TypeVar("T")

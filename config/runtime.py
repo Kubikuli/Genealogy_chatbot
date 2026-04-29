@@ -10,7 +10,7 @@ from dotenv import load_dotenv
 load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"))
 
 # Choose providers: "gemini", "groq", or "local"
-SQL_LLM_PROVIDER = "local"  # for SQL generation
+SQL_LLM_PROVIDER = "gemini"  # for SQL generation
 NLP_LLM_PROVIDER = "gemini"   # for router and final answer generation
 
 # API Keys are loaded from environment variables (.env)

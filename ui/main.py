@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui_clients import cached_db_stats
-from ui_flow import handle_new_question, process_current_query
-from ui_render import MAIN_PAGE_QUICK_QUESTIONS, render_chat_history, render_chat_styles, render_quick_asks, render_sidebar
+from .clients import cached_db_stats
+from .flow import handle_new_question, process_current_query
+from .render import MAIN_PAGE_QUICK_QUESTIONS, render_chat_history, render_chat_styles, render_quick_asks, render_sidebar
 
 
 def init_session_state() -> None:

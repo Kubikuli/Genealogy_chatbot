@@ -17,8 +17,8 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config_runtime import NLP_LLM_PROVIDER
-from core_pipeline import route_question_to_agent
+from config.runtime import NLP_LLM_PROVIDER
+from core.pipeline import route_question_to_agent
 
 from utils import (
     RoutingEvalCase,

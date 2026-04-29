@@ -3,7 +3,7 @@ Text-to-SQL approach for genealogy chatbot.
 Streamlit entrypoint.
 """
 
-from ui import main
+from ui.main import main
 
 
 main()

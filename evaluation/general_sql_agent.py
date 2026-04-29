@@ -11,9 +11,9 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config_runtime import DB_PATH, SQL_LLM_PROVIDER
-from config_schema import DATABASE_SCHEMA
-from core_generation import execute_with_single_reprompt, generate_sql_query
+from config.runtime import DB_PATH, SQL_LLM_PROVIDER
+from config.schema import DATABASE_SCHEMA
+from core.generation import execute_with_single_reprompt, generate_sql_query
 
 from utils import (
     EvalCase,

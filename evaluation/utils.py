@@ -14,7 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from config_runtime import (
+from config.runtime import (
     DB_PATH,
     GEMINI_API_KEY,
     GEMINI_MODEL,
@@ -26,9 +26,9 @@ from config_runtime import (
     NLP_LLM_PROVIDER,
     SQL_LLM_PROVIDER,
 )
-from core_clients import get_llm_client
-from core_parsing import split_sql_queries
-from core_sql import execute_sql_query
+from core.clients import get_llm_client
+from core.parsing import split_sql_queries
+from core.sql import execute_sql_query
 
 
 T = TypeVar("T")
@@ -237,7 +237,7 @@ def resolve_model_and_key(provider: str) -> tuple[str, str]:
     if normalized_provider != "local" and (not api_key or api_key == "YOUR_API_KEY_HERE"):
         raise ValueError(
             f"Missing API key for provider '{normalized_provider}'. "
-            "Set it in config_runtime.py or pass --api-key."
+            "Set it in config/runtime.py or pass --api-key."
         )
 
     return model_name, api_key

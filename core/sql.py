@@ -7,7 +7,7 @@ from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Tuple
 import sqlparse
 
-from core_parsing import split_sql_queries
+from .parsing import split_sql_queries
 
 
 def _is_select_statement(statement: sqlparse.sql.Statement) -> bool:

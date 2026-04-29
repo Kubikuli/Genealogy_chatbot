@@ -5,25 +5,25 @@ from __future__ import annotations
 import re
 from typing import Iterable
 
-from config_prompts_general_agents import (
+from config.prompts_general_agents import (
     SQL_FEW_SHOT_BLOCK,
     SQL_PROMPT_TEMPLATE,
     SQL_REASONING_PROMPT_TEMPLATE,
     SQL_REPAIR_PROMPT_TEMPLATE,
 )
-from config_prompts_shared import (
+from config.prompts_shared import (
     NL_ANSWER_PROMPT_TEMPLATE,
     SQL_SURNAME_FIX_PROMPT_TEMPLATE,
 )
-from config_runtime import (
+from config.runtime import (
     GEMINI_API_KEY,
     GEMINI_MODEL,
     SQL_GENERATION_MODE,
 )
-from core_clients import get_llm_client
-from core_parsing import extract_sql_from_response
-from core_sql import execute_multi_sql_query
-from core_types import ChatHistory, LLMClient, ProgressCallback, SQLExecutionOutcome
+from .clients import get_llm_client
+from .parsing import extract_sql_from_response
+from .sql import execute_multi_sql_query
+from .types import ChatHistory, LLMClient, ProgressCallback, SQLExecutionOutcome
 
 
 def select_sql_prompt_template() -> str:

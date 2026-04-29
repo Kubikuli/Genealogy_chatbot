@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from ui_clients import current_router_answer_llm_name, current_sql_llm_name
+from .clients import current_router_answer_llm_name, current_sql_llm_name
 
 # UI Constants
 SIDEBAR_QUICK_QUESTIONS = [

@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import streamlit as st
 
-from config_runtime import (
+from config.runtime import (
     DB_PATH,
     GEMINI_API_KEY,
     GEMINI_MODEL,
@@ -16,8 +16,8 @@ from config_runtime import (
     NLP_LLM_PROVIDER,
     SQL_LLM_PROVIDER,
 )
-from core_clients import get_llm_client
-from core_sql import get_db_stats
+from core.clients import get_llm_client
+from core.sql import get_db_stats
 
 
 def create_client_for_provider(provider: str, model: str, base_url: str | None = None):
