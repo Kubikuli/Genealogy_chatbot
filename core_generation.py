@@ -94,8 +94,6 @@ def execute_with_single_reprompt(
 ) -> SQLExecutionOutcome:
     """Execute SQL, then on fail/empty perform one repair retry."""
     final_sql_query = sql_query
-    if progress_callback:
-        progress_callback("Executing SQL query")
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
     final_total_rows = total_rows
     reprompt_used = False
@@ -104,7 +102,7 @@ def execute_with_single_reprompt(
     if error or total_rows == 0:
         reprompt_used = True
         if progress_callback:
-            progress_callback("Repairing SQL query after error/empty results")
+            progress_callback("specialized_repair")
         failure_reason = error or "Query executed successfully but returned 0 rows."
         final_sql_query = generate_fixed_sql_query(
             question=question,
@@ -115,13 +113,13 @@ def execute_with_single_reprompt(
             chat_history=chat_history,
         )
         if progress_callback:
-            progress_callback("Executing repaired SQL query")
+            progress_callback("repaired_exec")
         raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
         final_total_rows = total_rows
 
         if not error and total_rows == 0:
             if progress_callback:
-                progress_callback("Trying surname normalization fix")
+                progress_callback("surname_fix")
             surname_fixed_sql_query = generate_surname_fixed_sql_query(
                 question=question,
                 sql_query=final_sql_query,
@@ -130,7 +128,7 @@ def execute_with_single_reprompt(
                 surname_fix_used = True
                 final_sql_query = extract_sql_from_response(surname_fixed_sql_query).strip()
                 if progress_callback:
-                    progress_callback("Executing surname-normalized SQL query")
+                    progress_callback("surname_exec")
                 raw_results, error, final_total_rows = execute_multi_sql_query(db_path, final_sql_query)
 
     return {

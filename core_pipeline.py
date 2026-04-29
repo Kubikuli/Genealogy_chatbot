@@ -128,8 +128,6 @@ def _run_specialized_sql_agent(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
-    if progress_callback:
-        progress_callback(f"Specialized agent selected: {agent_name}")
 
     sql_template = SPECIALIZED_SQL_TEMPLATES[agent_name]
     if progress_callback:
@@ -285,7 +283,7 @@ def _run_default_sql_agent(
         chat_history=chat_history,
     )
     if progress_callback:
-        progress_callback("Executing SQL query")
+        progress_callback("sql_exec")
     return execute_with_single_reprompt(
         question=question,
         schema=schema,
