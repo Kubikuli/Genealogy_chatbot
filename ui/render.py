@@ -90,13 +90,20 @@ def render_quick_asks(questions: list[str]) -> str | None:
 
 @st.dialog("Detailnější popis systému")
 def show_about_dialog(db_stats: dict[str, int]) -> None:
+    try:
+        sql_llm = current_sql_llm_name()
+        router_llm = current_router_answer_llm_name()
+    except Exception:
+        sql_llm = "XiYanSQL-32B"
+        router_llm = "Neznámý LLM"
+    
     st.markdown(
         f"""
 - Tento chabot využívá velké jazykové modely (LLM) a principu RAG.
 - Využitá data jsou získaná ze starých matričních knih a uložena v SQL databázi.
 
-- **LLM pro SQL generování**: XiYanSQL-32B ({current_sql_llm_name()})
-- **LLM pro routing + odpovědi**: {current_router_answer_llm_name()}
+- **LLM pro SQL generování**: XiYanSQL-32B ({sql_llm})
+- **LLM pro routing + odpovědi**: {router_llm}
 - **Databáze**: SQLite
 - **Celkový počet záznamů**: {db_stats['total']}
   - Narození: {db_stats['narozeni']}
@@ -152,7 +159,7 @@ def render_sidebar(db_stats: dict[str, int]) -> None:
 """
         )
 
-        if st.button("ℹ️ Detaily systému", use_container_width=True):
+        if st.button("ℹ️ Detaily systému", use_container_width=True, key="about_button"):
             show_about_dialog(db_stats)
 
         st.markdown("---")
