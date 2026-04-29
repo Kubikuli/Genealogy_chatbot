@@ -90,9 +90,8 @@ To use local models via vLLM (following previous step **4**):
    ```bash
    mkdir -p model--gguf
    hf download mradermacher/XiYanSQL-QwenCoder-32B-2504-GGUF XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf
- --local-dir ./model--gguf
+    --local-dir ./model--gguf
    ```
-
 
 3. **Start the vLLM server**:
    ```bash
@@ -156,4 +155,4 @@ Genealogy_chatbot/
 
 ## License
 
-This work is licensed under the MIT License."
+This work is licensed under the MIT License.
