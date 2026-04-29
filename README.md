@@ -83,16 +83,20 @@ To use local models via vLLM (following previous step **4**):
 
 1. **Install vLLM**:
    ```bash
-   pip install vllm
+   pip install vllm hf
    ```
 
 2. **Download model from HuggingFace**:
-   
+   ```bash
+   mkdir -p model--gguf
+   hf download mradermacher/XiYanSQL-QwenCoder-32B-2504-GGUF XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf
+ --local-dir ./model--gguf
+   ```
 
 
 3. **Start the vLLM server**:
    ```bash
-   XiYan_start_server.sh   # Update with your model path and info first
+   XiYan_start_server.sh   # Update with your model path and settings first
    ```
 
 4. Follow with previous step **5** and update `config/runtime.py` to use `SQL_LLM_PROVIDER = "local"`
@@ -152,4 +156,4 @@ Genealogy_chatbot/
 
 ## License
 
-[PLACEHOLDER: License information - e.g., "This work is licensed under the Creative Commons Attribution 4.0 International License."]
+This work is licensed under the MIT License."
