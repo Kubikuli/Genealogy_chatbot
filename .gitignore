@@ -1,8 +1,10 @@
-databases
-env
-gemini_env
+databases/
+vllm_venv/
+genealogy_venv/
 .env
+.streamlit/
 datasets/
 __pycache__
 evaluation/results
-.streamlit/
+model-gguf/
+hf_cache/

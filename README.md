@@ -38,8 +38,8 @@ The thesis focuses on processing historical parish register records to facilitat
 
 1. **Create and activate virtual environment**:
    ```bash
-   python -m venv genealogy_env
-   source genealogy_env/bin/activate
+   python -m venv genealogy_venv
+   source genealogy_venv/bin/activate
    ```
 
 2. **Install dependencies**:
