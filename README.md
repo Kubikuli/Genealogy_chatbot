@@ -25,6 +25,8 @@ The thesis focuses on processing historical parish register records to facilitat
 
 
 ## Installation & Usage
+The application is publicly available at: https://genealogychatbot-4rcnf8gzkvcf2mgutfwicc.streamlit.app/ (note: it is hosted on a free tier, so responses may be slower than when running locally).
+If you want to run the app locally, follow the steps below.
 
 ### Prerequisites
 
