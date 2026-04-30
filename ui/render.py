@@ -14,7 +14,7 @@ SIDEBAR_QUICK_QUESTIONS = [
     "Jaká byla nejčastější příčina úmrtí v jednotlivých stoletích?",
     "Měla Markéta Andersicová narozená roku 1846 nějaké sourozence?",
     "Jak se jmenují prarodiče z matčiny strany Františka Zbořila narozeného ve 20. století?",
-    "Co víš o potomcích Markéty Šalamounové narozeného v roce 1741?",
+    "Co víš o potomcích Markéty Šalamounové narozené v roce 1741?",
     "V které obci a z jakého roku se vyskytuje první záznam o rodině Procházků?",
     "Jaké máš informace o rodokmenu rodiny Valentů? Začni od Magdaleny Valentové narozené 1883."
 ]
