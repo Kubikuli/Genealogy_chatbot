@@ -1,17 +1,26 @@
-# Creates standardization mappings from already standardized records in dataset
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           prep_std_mappings.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           2.5.2026
+Description:    Creates standardization mappings from records already standardized in Excel dataset.
+                Creates pairs of columns - one with raw values and one with corresponding standardized values.
+
+Usage:          The target Excel file needs to be in the datasets/ directory
+                and script executed from the root directory
+"""
+
 
 import os
 import pandas as pd
 from collections import Counter
 
+FILE_NAME = "datasets/prep_std_mappings.xlsx"       # Source file name
 
-FILE_NAME = "datasets/prep_std_mappings.xlsx"
 
-def make_cols(pair_count: int) -> tuple[list[str], list[str]]:
-    raw_cols = [f"{i}RAW" for i in range(1, pair_count + 1)]
-    std_cols = [f"{i}STD" for i in range(1, pair_count + 1)]
-    return raw_cols, std_cols
-
+# Definition of target source file.
+# Each row defines one sheet by name, number of standardized column pairs and output file name.
 TARGETS = [
     {"sheet": "Names", "pairs": 13, "output": "std_form_mappings/name_mappings.csv"},
     {"sheet": "Surnames", "pairs": 6, "output": "std_form_mappings/surname_mappings.csv"},
@@ -20,12 +29,19 @@ TARGETS = [
     {"sheet": "COD", "pairs": 1, "output": "std_form_mappings/cod_mappings.csv"},
 ]
 
+def make_cols(pair_count: int) -> tuple[list[str], list[str]]:
+    """Generates lists of names of raw and standardized columns."""
+    raw_cols = [f"{i}RAW" for i in range(1, pair_count + 1)]
+    std_cols = [f"{i}STD" for i in range(1, pair_count + 1)]
+    return raw_cols, std_cols
+
+
 def build_std_mapping(
     data: pd.DataFrame,
     raw_cols: list[str],
     std_cols: list[str],
 ) -> dict[str, Counter]:
-    """Build a mapping from raw values to a Counter of their standardized values."""
+    """Build a mapping from raw values to standardized values with a Counter of their appearances."""
     mapping: dict[str, Counter] = {}
 
     for raw_col, std_col in zip(raw_cols, std_cols):
@@ -45,7 +61,7 @@ def build_std_mapping(
 
 
 def export_mappings(mapping: dict[str, Counter], file_path: str) -> None:
-    """Exports all mappings to a CSV for manual cleanup."""
+    """Exports all mappings to a CSV file for manual cleanup of conflicts."""
     os.makedirs(os.path.dirname(file_path) or ".", exist_ok=True)
 
     rows = []
@@ -60,13 +76,13 @@ def export_mappings(mapping: dict[str, Counter], file_path: str) -> None:
                 "Frequency": count,
                 "Conflict": "YES" if is_conflict else "NO"
             })
-    
-    # Sort for easier manual fixes
+
+    # Sort by count for easier manual fixes
     df_export = pd.DataFrame(rows).sort_values(
         by=["Conflict", "Raw_Value", "Frequency"], 
         ascending=[False, True, False]
     )
-    
+
     df_export.to_csv(file_path, index=False, encoding='utf-8-sig')
     print(f"\nExported {len(df_export)} mapping rows to {file_path}")
 

@@ -1,10 +1,23 @@
-# Creates a new copy of the workbook with standardized collumns
-# based on mappings in std_form_mappings/
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           standardization.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           2.5.2026
+Description:    Creates a new copy of the workbook with standardized collumns
+                based on mappings in std_form_mappings/
+
+Usage:          The target mapping files need to be in the std_form_mappings/ directory, source file in datasets/
+                and script executed from the root directory
+"""
+
 
 import csv
 import shutil
+from collections.abc import Sequence
 
 import openpyxl
+from openpyxl.worksheet.worksheet import Worksheet
 from rapidfuzz import distance, process
 
 SOURCE_FILE = "datasets/cleansed_data.xlsm"
@@ -20,6 +33,7 @@ MAX_EDIT_DISTANCE = 2
 
 
 def normalize_text(value: object) -> str | None:
+	"""Normalizes text to stripped uppercase form."""
 	if value is None:
 		return None
 	text = str(value).strip()
@@ -29,18 +43,20 @@ def normalize_text(value: object) -> str | None:
 
 
 def load_mapping(file_path: str) -> dict[str, str]:
+	"""Loads a mapping from a CSV file and returns it as a dictionary."""
 	mapping: dict[str, str] = {}
 	with open(file_path, "r", encoding="utf-8-sig") as handle:
 		reader = csv.DictReader(handle, delimiter=";")
 		for row in reader:
 			raw = normalize_text(row["Raw_Value"])
-			std = row["Standard_Value"].strip()
+			std = normalize_text(row["Standard_Value"])
 			if raw and std:
 				mapping[raw] = std
 	return mapping
 
 
 def build_header_index(sheet) -> dict[str, int]:
+	"""Builds a mapping from header names to their column indices for a given sheet."""
 	header_row = 1
 	header_map: dict[str, int] = {}
 	for col_idx in range(1, sheet.max_column + 1):
@@ -58,6 +74,7 @@ def resolve_standard_value(
 	known_raw_values: list[str] | None = None,
 	max_edit_distance: int | None = None,
 ) -> str | None:
+"""Resolves a raw value to its standardized form using exact match or fuzzy matching if there is no exact match."""
 	if raw_value in mapping_dict:
 		return mapping_dict[raw_value]
 
@@ -76,12 +93,13 @@ def resolve_standard_value(
 
 
 def standardize_sheet(
-	sheet,
-	col_pairs,
-	mapping,
+	sheet: Worksheet,
+	col_pairs: Sequence[tuple[str, str]],
+	mapping: dict[str, str],
 	known_raw_values: list[str] | None = None,
 	max_edit_distance: int | None = None,
-):
+) -> None:
+"""Standardizes values in specified columns of a sheet based on provided mappings in mapping dictionary."""
 	headers = build_header_index(sheet)
 	for raw_col, std_col in col_pairs:
 		raw_key = normalize_text(raw_col)
@@ -90,7 +108,7 @@ def standardize_sheet(
 		std_idx = headers.get(std_key) if std_key else None
 		if raw_idx is None or std_idx is None:
 			continue
-		for row_idx in range(2, sheet.max_row + 1):
+		for row_idx in range(2, sheet.max_row + 1):			# Start from 2 to skip header
 			raw_value = sheet.cell(row=row_idx, column=raw_idx).value
 			raw_text = normalize_text(raw_value)
 			if not raw_text:
