@@ -1,5 +1,15 @@
-"""Database schema constants for prompt and documentation usage."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
 
+File:           db_schema.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           2.5.2026
+Description:    Contains database schema used when prompting language models. 
+                Contains both M-Schema and DDL formats of the same database.
+"""
+
+
+# M-Schema version of the used database. Used for prompting XiYan-SQL model, which was trained on M-Schema format.
 DATABASE_SCHEMA = """
 【Schema】
 # Table: narozeni
@@ -62,6 +72,7 @@ DATABASE_SCHEMA = """
 ]
 """
 
+# Same database schema as above but in DDL format. Can be used for better results when prompting other models than XiYan-SQL.
 DATABASE_SCHEMA_DDL = """
 CREATE TABLE narozeni (
     IDX_osoby TEXT PRIMARY KEY, -- Unique identifier of person

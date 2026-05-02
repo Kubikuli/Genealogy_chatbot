@@ -1,19 +1,26 @@
-"""General runtime settings for chatbot providers and data sources."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           runtime.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           2.5.2026
+Description:    Contains general runtime settings for chatbot providers, models and data sources.
+"""
+
 
 import os
 from pathlib import Path
-
 from dotenv import load_dotenv
 
 
-# Load variables from .env in the project root, regardless of current working directory.
+# Load variables from .env in the project root.
 load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"))
 
-# Choose providers: "gemini", "groq", or "local"
-SQL_LLM_PROVIDER = "gemini"  # for SQL generation
-NLP_LLM_PROVIDER = "gemini"   # for router and final answer generation
+# Choose providers: "gemini", "groq", "local"
+SQL_LLM_PROVIDER = "gemini"     # for General agent and Specialized agents SQL generation
+NLP_LLM_PROVIDER = "gemini"     # for Router, surname form fixing and final answer generation
 
-# API Keys are loaded from environment variables (.env)
+# Load API Keys from .env file
 GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 LOCAL_API_KEY = os.getenv("LOCAL_API_KEY", "")
@@ -27,12 +34,14 @@ GROQ_MODEL = "llama-3.3-70b-versatile"
 LOCAL_MODEL = "./model-gguf/XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf"
 # LOCAL_MODEL = "./model-gguf/SiriusAI-Text2SQL-32B-v3.Q4_K_M.gguf"
 
-# Based on selected mode, different prompts are send to the model
+# Choose SQL generation mode based for General agent. Based on selected mode, different prompts are send to the model.
+# Available modes:
 # - "sql_only": model outputs SQL only
-# - "reasoning": model thinks step-by-step and outputs reasoning + SQL
+# - "reasoning": model outputs chain-of-thought + SQL
 SQL_GENERATION_MODE = "sql_only"
 
 # URL of locally running vLLM server
 LOCAL_LLM_URL = "http://localhost:9876/v1"
 
+# Path to the database with genealogy data. 
 DB_PATH = "./databases/matriky_frelichov.db"

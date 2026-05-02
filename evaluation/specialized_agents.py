@@ -12,7 +12,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from config.runtime import DB_PATH, SQL_LLM_PROVIDER
-from config.schema import DATABASE_SCHEMA
+from config.db_schema import DATABASE_SCHEMA
 from core.pipeline import run_specialized_sql_agent
 
 from utils import (

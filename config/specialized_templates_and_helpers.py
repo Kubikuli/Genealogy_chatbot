@@ -1,10 +1,20 @@
-"""Shared constants for routing and specialized SQL agents."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           specialized_templates_and_helpers.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           2.5.2026
+Description:    Contains SQL query templates used for context-retrieval by specialized agents. 
+                Also contains other constants, descriptions and predefined answers used by specialized agents.
+"""
+
 
 from __future__ import annotations
-
 from typing import Dict
 
 
+# SQL query templates for specialized agents.
+# Into these templates SQL query filters are inserted for __FILTERS__ placeholder.
 SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
     "person_lookup_agent": """
         SELECT narozeni.*, umrti.*, svatby.* FROM narozeni 
@@ -94,14 +104,13 @@ SPECIALIZED_SQL_TEMPLATES: Dict[str, str] = {
     """,
 }
 
-
-OUT_OF_SCOPE_AGENT = "out_of_scope_agent"
+# Predefined answer presented to the user when his question is tagged as out-of-scope by the Router.
 OUT_OF_SCOPE_MESSAGE = (
     "Omlouvám se, ale umím odpovídat pouze na otázky tykající se genealogie "
     "a historie obcí na jižní Moravě."
 )
 
-
+# Descriptions presented to the language model generating final answer along with the retrieved context, to help him understand the structure of retrieved data.
 SPECIALIZED_AGENT_RESULT_DESCRIPTIONS: Dict[str, str] = {
     "person_lookup_agent": (
         "The output contains records describing the target person and any linked marriage/death details "
@@ -121,7 +130,8 @@ SPECIALIZED_AGENT_RESULT_DESCRIPTIONS: Dict[str, str] = {
     ),
 }
 
-
+# Used for agents that retrieve multiple sections of records.
+# The labels are presented to the model generating the final answer to help him understand the structure.
 SPECIALIZED_AGENT_SECTION_LABELS: Dict[str, Dict[int, str]] = {
     "parents_lookup_agent": {
         1: "Parent person records",

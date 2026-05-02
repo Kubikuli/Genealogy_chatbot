@@ -22,8 +22,7 @@ from .parsing import (
     extract_where_filters,
 )
 from .sql import execute_multi_sql_query
-from config.specialized_agents import (
-    OUT_OF_SCOPE_AGENT,
+from config.specialized_templates_and_helpers import (
     OUT_OF_SCOPE_MESSAGE,
     SPECIALIZED_AGENT_RESULT_DESCRIPTIONS,
     SPECIALIZED_AGENT_SECTION_LABELS,
@@ -304,7 +303,8 @@ def run_routed_pipeline(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> RoutedPipelineOutcome:
-    """Run routed context retrieval and fallback to default SQL agent if needed."""
+    """Default entry point. 
+    Run routed context retrieval and fallback to default SQL agent if needed."""
     if progress_callback:
         progress_callback("routing")
     route = _route_question_to_agent(
@@ -316,9 +316,9 @@ def run_routed_pipeline(
     route_confidence = route["confidence_score"]
     route_reasoning = route["reasoning"]
 
-    if selected_agent == OUT_OF_SCOPE_AGENT:
+    if selected_agent == out_of_scope_agent:
         return {
-            "agent_used": OUT_OF_SCOPE_AGENT,
+            "agent_used": out_of_scope_agent,
             "route_confidence_score": route_confidence,
             "route_reasoning": route_reasoning,
             "fallback_used": False,

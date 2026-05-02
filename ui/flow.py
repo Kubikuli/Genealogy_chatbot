@@ -5,7 +5,7 @@ from __future__ import annotations
 import streamlit as st
 
 from config.runtime import DB_PATH
-from config.schema import DATABASE_SCHEMA
+from config.db_schema import DATABASE_SCHEMA
 from core.generation import generate_natural_answer_stream
 from core.pipeline import run_routed_pipeline
 from core.types import ChatHistory
