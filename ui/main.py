@@ -1,7 +1,14 @@
-"""Streamlit UI entrypoint for the Text2SQL chatbot."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           ui/main.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           2.5.2026
+Description:    Streamlit UI entrypoint for the Text2SQL chatbot.
+"""
+
 
 from __future__ import annotations
-
 import streamlit as st
 
 from .clients import cached_db_stats
@@ -26,6 +33,10 @@ def init_session_state() -> None:
 
 
 def main() -> None:
+    """
+    Main entry point for the Streamlit UI. 
+    Sets up the page, initializes session state, and renders the main components of the interface.
+    """
     st.set_page_config(
         page_title="Genealogy Chatbot (Frelichov)", page_icon="🔍", layout="wide"
     )

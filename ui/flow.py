@@ -1,7 +1,14 @@
-"""User interaction flow handlers for Streamlit Text2SQL UI."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           ui/flow.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           2.5.2026
+Description:    Flow happy path and error handlers for user interaction in Streamlit UI.
+"""
+
 
 from __future__ import annotations
-
 import streamlit as st
 
 from config.runtime import DB_PATH
@@ -12,19 +19,11 @@ from core.types import ChatHistory
 from .clients import cached_router_answer_client, cached_sql_client
 
 
-MAX_CHAT_HISTORY_PAIRS = 5
+MAX_CHAT_HISTORY_PAIRS = 5      # Number of question-answer pairs used as chat history LLM context
 
 
 def get_user_friendly_error_message(error: str, context: str = "processing") -> str:
-    """Convert raw error messages to user-friendly messages.
-    
-    Args:
-        error: The raw error message from the pipeline
-        context: The context where the error occurred (e.g., "sql_execution", "llm_call", "processing")
-    
-    Returns:
-        A user-friendly error message
-    """
+    """Converts raw error messages to user-friendly messages."""
     if not error:
         return "Nastala neočekávaná chyba. Prosím, zkuste to znovu později."
     
@@ -32,30 +31,28 @@ def get_user_friendly_error_message(error: str, context: str = "processing") -> 
     
     # API/LLM errors
     if "api" in error_lower or "openai" in error_lower or "groq" in error_lower or "gemini" in error_lower:
-        return "There was an error communicating with the AI service. Please try again later."
+        return "Chyba při komunikaci s poskytovatelem AI služeb. Zkuste to prosím později."
     if "timeout" in error_lower or "timed out" in error_lower:
-        return "The request took too long. Please try again."
+        return "Požadavek vypršel. Zkuste to prosím znovu." 
     if "rate limit" in error_lower or "quota" in error_lower:
-        return "Service is temporarily busy. Please try again in a moment."
+        return "Služba je momentálně vytížena. Zkuste to prosím za chvíli." 
     if "authentication" in error_lower or "unauthorized" in error_lower or "api key" in error_lower:
-        return "Authentication error with the AI service. Please contact support."
-    
-    # SQL errors
-    if "sql" in error_lower or "database" in error_lower:
-        return "There was an error executing the database query. Please try rephrasing your question."
+        return "Chyba autentizace vůči AI službě. Zkontrolujte nastavení API klíče."
+
+    # SQL / database errors
+    if "sql" in error_lower or "database" in error_lower or "sqlite" in error_lower:
+        return "Chyba při provádění databázového dotazu. Zkuste dotaz upravit nebo to zopakovat." 
     if "syntax" in error_lower:
-        return "There was an error with the generated database query. Please try a different question."
+        return "Chyba ve vygenerovaném SQL dotazu. Zkuste dotaz přeformulovat." 
     if "no such column" in error_lower or "no such table" in error_lower:
-        return "The generated query referenced invalid data. Please try a different question."
-    if "constraint" in error_lower or "unique" in error_lower:
-        return "There was a data constraint issue. Please try again."
-    
-    # Generic fallback
-    return f"There was an error {context}. Please try again later."
+        return "Dotaz odkazuje na neexistující data. Zkontrolujte, že se ptáte na data, kteá jsou dostupná v databázi." 
+
+    # Fallback
+    return f"Nastala chyba při {context}. Zkuste to prosím znovu později."
 
 
 def _build_recent_chat_history(max_pairs: int = MAX_CHAT_HISTORY_PAIRS) -> ChatHistory:
-    """Extract the latest completed user-assistant turns from session messages."""
+    """Extract the latest messages from conversation."""
     pairs: ChatHistory = []
     pending_question: str | None = None
 
@@ -79,6 +76,7 @@ def _build_recent_chat_history(max_pairs: int = MAX_CHAT_HISTORY_PAIRS) -> ChatH
 
 
 def handle_new_question(question: str) -> None:
+    """Handles a new user question: updates session state and UI."""
     st.session_state.current_question = question
     st.session_state.current_query = "pending"
 
@@ -95,6 +93,7 @@ def handle_new_question(question: str) -> None:
 
 
 def process_current_query() -> None:
+    """Processes the current user question through the routed pipeline, updates the UI with progress and results."""
     if st.session_state.current_query is None:
         return
 
@@ -125,6 +124,7 @@ def process_current_query() -> None:
         router_answer_client = cached_router_answer_client()
         
         try:
+            # Run the main pipeline for question and get results
             execution_outcome = run_routed_pipeline(
                 question=question,
                 schema=DATABASE_SCHEMA,
@@ -147,11 +147,13 @@ def process_current_query() -> None:
             route_reasoning = execution_outcome["route_reasoning"]
 
             status_placeholder.success("SQL část zpracování dokončena")
+
+        # Catch any unexpected errors that didn't get handled in the pipeline
         except Exception as e:
-            # Catch any unhandled exceptions from the pipeline
-            friendly_error = get_user_friendly_error_message(str(e), "processing your question")
+            friendly_error = get_user_friendly_error_message(str(e), "zpracování dotazu")
             status_placeholder.error("Chyba během zpracování")
             st.error(friendly_error)
+            # Log the error in session state
             st.session_state.messages.append(
                 {
                     "role": "assistant",
@@ -169,6 +171,7 @@ def process_current_query() -> None:
             st.session_state.current_question = None
             return
 
+        # Display detailed information for dev mode
         if developer_mode:
             if fallback_used:
                 st.info("Specializovaný agent nebylo možné použít, systém přešel na výchozí SQL agenta.")
@@ -227,6 +230,7 @@ def process_current_query() -> None:
 
             st.session_state.current_query = None
             st.session_state.current_question = None
+
         elif no_results:
             no_results_message = (
                 "Nepodařilo se mi najít žádné výsledky podle vámi specifikovaných údajů. "
@@ -255,6 +259,8 @@ def process_current_query() -> None:
 
             st.session_state.current_query = None
             st.session_state.current_question = None
+
+        # Happy path, we have results, generate natural language answer and display results
         else:
             if developer_mode:
                 with st.expander("🔍 Zobrazit SQL dotaz", expanded=False):
@@ -265,16 +271,22 @@ def process_current_query() -> None:
 
             if st.session_state.generate_answers:
                 status_placeholder.info("Generování odpovědi v přirozeném jazyce...")
-                answer_stream = generate_natural_answer_stream(
-                    question=question,
-                    sql_results=raw_results,
-                    client=router_answer_client,
-                    chat_history=chat_history,
-                )
-                answer = st.write_stream(answer_stream)
-                if not isinstance(answer, str):
-                    answer = str(answer)
-                status_placeholder.success("Odpověď v přirozeném jazyce byla vygenerována")
+                try:
+                    answer_stream = generate_natural_answer_stream(
+                        question=question,
+                        sql_results=raw_results,
+                        client=router_answer_client,
+                        chat_history=chat_history,
+                    )
+                    answer = st.write_stream(answer_stream)
+                    if not isinstance(answer, str):
+                        answer = str(answer)
+                    status_placeholder.success("Odpověď v přirozeném jazyce byla vygenerována")
+                except Exception as gen_e:
+                    friendly = get_user_friendly_error_message(str(gen_e), "generování odpovědi")
+                    status_placeholder.error("Chyba při generování odpovědi")
+                    st.error(friendly)
+                    answer = friendly
             else:
                 answer = (
                     "_Generování odpovědi v přirozeném jazyku je vypnuto. Můžete jej zapnout v nastavení v levém menu._"
@@ -282,6 +294,7 @@ def process_current_query() -> None:
                 status_placeholder.success("Zobrazení SQL výsledků dokončeno")
                 st.markdown(answer)
 
+            # Store the answer in session state
             st.session_state.messages.append(
                 {
                     "role": "assistant",
