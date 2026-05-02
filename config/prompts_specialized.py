@@ -1,7 +1,7 @@
 """
 Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
 
-File:           prompts_specialized.py
+File:           config/prompts_specialized.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
 Date:           2.5.2026
 Description:    Contains Specialized agent prompt template, SQL query filters repair.

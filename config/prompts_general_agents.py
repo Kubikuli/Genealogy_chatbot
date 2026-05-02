@@ -1,7 +1,7 @@
 """
 Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
 
-File:           prompts_general_agents.py
+File:           config/prompts_general_agents.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
 Date:           2.5.2026
 Description:    Contains General agent prompt templates, SQL query repair prompts for general agent 

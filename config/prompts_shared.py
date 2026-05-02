@@ -1,7 +1,7 @@
 """
 Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
 
-File:           prompts_shared.py
+File:           config/prompts_shared.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
 Date:           2.5.2026
 Description:    Contains shared prompt templates used for router, critic's surname form fixing 

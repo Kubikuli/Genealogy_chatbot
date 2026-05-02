@@ -1,7 +1,7 @@
 """
 Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
 
-File:           check_data_quality.py
+File:           dataset_preprocessing/check_data_quality.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
 Date:           2.5.2026
 Description:    Implementation of data quality checks for genealogical Microsoft Excel dataset.
