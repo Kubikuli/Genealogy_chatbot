@@ -316,9 +316,9 @@ def run_routed_pipeline(
     route_confidence = route["confidence_score"]
     route_reasoning = route["reasoning"]
 
-    if selected_agent == out_of_scope_agent:
+    if selected_agent == "out_of_scope_agent":
         return {
-            "agent_used": out_of_scope_agent,
+            "agent_used": "out_of_scope_agent",
             "route_confidence_score": route_confidence,
             "route_reasoning": route_reasoning,
             "fallback_used": False,
