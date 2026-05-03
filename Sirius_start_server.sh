@@ -1,10 +1,10 @@
 #!/bin/bash
 # Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
 
-# File:           XiYan_start_server.sh
+# File:           Sirius_start_server.sh
 # Author:         Jakub Lůčný (Brno University of Technology, FIT)
 # Date:           3.5.2026
-# Description:    Script used to run the local vLLM server with XiYan-SQL model.
+# Description:    Script used to run the local vLLM server with Sirius model.
 
 source vllm_venv/bin/activate
 
