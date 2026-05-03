@@ -1,6 +1,14 @@
 """
-Creates SQL database from Excel file
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           create_sql_db.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    Creates SQL database from Excel file. The target Excel file needs to be in the root directory.
+
+Usage:          python create_sql_db.py
 """
+
 
 import os
 import sqlite3
@@ -8,9 +16,11 @@ from typing import Optional
 
 import pandas as pd
 
-EXCEL_PATH = "matrikyFrelichov.xlsm"
+
+EXCEL_PATH = "matrikyFrelichov.xlsm"            # Target Excel file
 DB_PATH = "./databases/matriky_frelichov.db"
 
+# Excel config to database mapping
 SHEET_CONFIG: dict[str, dict[str, str | None]] = {
     "N": {"pk": "IDX_osoby", "table": "narozeni"},
     "O": {"pk": "ID_svatby", "table": "svatby"},
@@ -19,33 +29,39 @@ SHEET_CONFIG: dict[str, dict[str, str | None]] = {
 
 # Indexes to speed up common Text2SQL queries.
 INDEX_CONFIG: dict[str, list[tuple[str, ...]]] = {
+    # Simplified index configuration focused on join keys and common filters
     "narozeni": [
-        ("jmeno",),
+        ("IDX_osoby",),
         ("prijmeni",),
+        ("jmeno",),
         ("rok",),
+        ("mesic",),
         ("obec",),
         ("otec_IDX",),
         ("matka_IDX",),
-        ("jmeno", "prijmeni"),
+        ("rok", "mesic", "obec"),
         ("prijmeni", "rok"),
-        ("obec", "rok"),
     ],
+
     "svatby": [
+        ("ID_svatby",),
+        ("farnost",),
         ("rok",),
+        ("mesic",),
         ("zenich_IDX",),
         ("nevesta_IDX",),
-        ("zenich_prijmeni",),
-        ("nevesta_prijmeni",),
-        ("zenich_prijmeni", "zenich_jmeno"),
-        ("nevesta_prijmeni", "nevesta_jmeno"),
+        ("rok", "mesic"),
+        ("zenich_prijmeni", "zenich_jmeno", "rok"),
+        ("nevesta_prijmeni", "nevesta_jmeno", "rok"),
     ],
+
     "umrti": [
+        ("IDX_osoby",),
         ("rok_umrti",),
         ("prijmeni",),
         ("obec",),
         ("pricina_umrti",),
-        ("prijmeni", "jmeno"),
-        ("obec", "rok_umrti"),
+        ("obec", "vek_roky"),
     ],
 }
 
@@ -72,7 +88,7 @@ def build_create_table_sql(table_name: str, df: pd.DataFrame, pk: Optional[str])
 
 
 def create_indexes(conn: sqlite3.Connection, table_name: str, df: pd.DataFrame) -> None:
-    """Create indexes for a table based on INDEX_CONFIG if the columns exist."""
+    """Create indexes for a table based on INDEX_CONFIG."""
     for cols in INDEX_CONFIG.get(table_name, []):
         if not all(col in df.columns for col in cols):
             continue
@@ -116,7 +132,7 @@ def main() -> None:
             print(f"Inserted {len(df)} rows into table '{table_name}'.")
 
         conn.commit()
-        print(f"\n✓ Database created successfully at {DB_PATH}")
+        print(f"\nDatabase created successfully at {DB_PATH}")
     finally:
         conn.close()
 

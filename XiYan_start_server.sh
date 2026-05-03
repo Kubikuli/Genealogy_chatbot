@@ -1,13 +1,19 @@
 #!/bin/bash
-# Aktivace prostředí
+# Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+# File:           XiYan_start_server.sh
+# Author:         Jakub Lůčný (Brno University of Technology, FIT)
+# Date:           3.5.2026
+# Description:    Script used to run the local vLLM server with XiYan-SQL model.
+
 source vllm_venv/bin/activate
 
-# Zajistí, že ID karet odpovídají tomu, co vidíš v nvidia-smi
+# Make sure that ID of GPUs is as expected
 export FLASHINFER_DISABLE_VERSION_CHECK=1
 export CUDA_DEVICE_ORDER=PCI_BUS_ID
 export CUDA_VISIBLE_DEVICES=1
 
-# Spuštění vLLM serveru
+# Run vLLM server
 python -m vllm.entrypoints.openai.api_server \
     --model ./model-gguf/XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf \
     --tokenizer Qwen/Qwen2.5-Coder-32B-Instruct \
