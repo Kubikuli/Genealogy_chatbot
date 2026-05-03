@@ -30,7 +30,13 @@ def get_user_friendly_error_message(error: str, context: str = "processing") -> 
     error_lower = error.lower()
     
     # API/LLM errors
-    if "api" in error_lower or "openai" in error_lower or "groq" in error_lower or "gemini" in error_lower:
+    if (
+        "api" in error_lower
+        or "openai" in error_lower
+        or "groq" in error_lower
+        or "google" in error_lower
+        or "gemini" in error_lower
+    ):
         return "Chyba při komunikaci s poskytovatelem AI služeb. Zkuste to prosím později."
     if "timeout" in error_lower or "timed out" in error_lower:
         return "Požadavek vypršel. Zkuste to prosím znovu." 

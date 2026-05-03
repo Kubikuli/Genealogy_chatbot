@@ -22,7 +22,7 @@ from surname_fixing.prompts import (  # pylint: disable=wrong-import-position
     SURNAME_TRANSFORM_PROMPT_TEMPLATE,
 )
 from config.runtime import (  # pylint: disable=wrong-import-position
-    GEMINI_API_KEY,
+    GOOGLE_AI_API_KEY,
     GEMINI_MODEL,
 )
 
@@ -33,29 +33,29 @@ class DatasetRow:
     golden_results: Set[str]
 
 
-_GEMINI_SURNAME_CACHE: Dict[str, str] = {}
-_GEMINI_CLIENT = get_llm_client(provider="gemini", api_key=GEMINI_API_KEY, model=GEMINI_MODEL)
+_GOOGLE_SURNAME_CACHE: Dict[str, str] = {}
+_GOOGLE_CLIENT = get_llm_client(provider="google", api_key=GOOGLE_AI_API_KEY, model=GEMINI_MODEL)
 
 
-def _transform_surname_with_gemini(surname: str) -> str:
+def _transform_surname_with_google(surname: str) -> str:
     cleaned = surname.strip()
     if not cleaned:
         return ""
 
-    cached = _GEMINI_SURNAME_CACHE.get(cleaned)
+    cached = _GOOGLE_SURNAME_CACHE.get(cleaned)
     if cached is not None:
         return cached
 
     prompt = SURNAME_TRANSFORM_PROMPT_TEMPLATE.format(question="", surname=cleaned)
-    transformed = _GEMINI_CLIENT.generate(prompt).strip()
+    transformed = _GOOGLE_CLIENT.generate(prompt).strip()
 
-    _GEMINI_SURNAME_CACHE[cleaned] = transformed
+    _GOOGLE_SURNAME_CACHE[cleaned] = transformed
     return transformed
 
 
 def normalize_surname_pipeline(surname: str) -> str:
     """Use only model output for surname transformation evaluation."""
-    return _transform_surname_with_gemini(surname).strip()
+    return _transform_surname_with_google(surname).strip()
 
 
 def load_dataset(dataset_path: Path) -> List[DatasetRow]:

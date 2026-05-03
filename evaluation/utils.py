@@ -25,7 +25,7 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from config.runtime import (
     DB_PATH,
-    GEMINI_API_KEY,
+    GOOGLE_AI_API_KEY,
     GEMINI_MODEL,
     GROQ_API_KEY,
     GROQ_MODEL,
@@ -253,16 +253,20 @@ def resolve_model_and_key(provider: str) -> tuple[str, str]:
         model_name = GROQ_MODEL
     elif normalized_provider == "local":
         model_name = LOCAL_MODEL
-    else:
+    elif normalized_provider == "google":
         model_name = GEMINI_MODEL
+    else:
+        raise ValueError(f"Unsupported LLM provider: {provider}")
 
     # Select API key based on provider
     if normalized_provider == "groq":
         api_key = GROQ_API_KEY
     elif normalized_provider == "local":
         api_key = LOCAL_API_KEY
+    elif normalized_provider == "google":
+        api_key = GOOGLE_AI_API_KEY
     else:
-        api_key = GEMINI_API_KEY
+        raise ValueError(f"Unsupported LLM provider: {provider}")
 
     if normalized_provider != "local" and (not api_key or api_key == "YOUR_API_KEY_HERE"):
         raise ValueError(

@@ -17,12 +17,12 @@ from dotenv import load_dotenv
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 load_dotenv(dotenv_path=PROJECT_ROOT / ".env")
 
-# Choose providers: "gemini", "groq", "local"
+# Choose providers: "google", "groq", "local"
 SQL_LLM_PROVIDER = "local"     # for General agent and Specialized agents SQL generation
-NLP_LLM_PROVIDER = "gemini"     # for Router, surname form fixing and final answer generation
+NLP_LLM_PROVIDER = "google"     # for Router, surname form fixing and final answer generation
 
 # Load API Keys from .env file
-GEMINI_API_KEY = os.getenv("GEMINI_API_KEY", "")
+GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY", "")
 GROQ_API_KEY = os.getenv("GROQ_API_KEY", "")
 LOCAL_API_KEY = os.getenv("LOCAL_API_KEY", "")
 

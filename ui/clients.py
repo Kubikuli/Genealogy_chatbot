@@ -13,7 +13,7 @@ import streamlit as st
 
 from config.runtime import (
     DB_PATH,
-    GEMINI_API_KEY,
+    GOOGLE_AI_API_KEY,
     GEMINI_MODEL,
     GROQ_API_KEY,
     GROQ_MODEL,
@@ -40,7 +40,7 @@ def cached_sql_client():
             model=LOCAL_MODEL,
             base_url=LOCAL_LLM_URL,
         )
-    return get_llm_client(provider="gemini", api_key=GEMINI_API_KEY, model=GEMINI_MODEL)
+    return get_llm_client(provider="google", api_key=GOOGLE_AI_API_KEY, model=GEMINI_MODEL)
 
 
 @st.cache_resource
@@ -56,7 +56,7 @@ def cached_router_answer_client():
             model=LOCAL_MODEL,
             base_url=LOCAL_LLM_URL,
         )
-    return get_llm_client(provider="gemini", api_key=GEMINI_API_KEY, model=GEMINI_MODEL)
+    return get_llm_client(provider="google", api_key=GOOGLE_AI_API_KEY, model=GEMINI_MODEL)
 
 def current_sql_llm_name() -> str:
     """Returns a name of the currently selected SQL generation LLM provider and model."""
