@@ -1,7 +1,15 @@
-"""Routing and specialized-agent orchestration for the Text2SQL pipeline."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           core/pipeline.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    Routing and Specialized agent orchestration for the chatbot.
+                (General agent and final answer generation are in core/generation module.)
+"""
+
 
 from __future__ import annotations
-
 import json
 import re
 from typing import Tuple
@@ -39,18 +47,27 @@ from .types import (
 
 
 def _rename_specialized_result_sections(agent_name: str, raw_results: str) -> str:
-    """Rename generic multi-query section headers to agent-aware labels."""
+    """
+    Renames generic multi-query result section headers to 
+    more appropriate labels for model generating final answer.
+    If no special labels are defined for the agent, returns the results unmodified.
+    """
     section_labels = SPECIALIZED_AGENT_SECTION_LABELS.get(agent_name)
     if not section_labels:
         return raw_results
 
     def _replace_header(match: re.Match[str]) -> str:
+        """
+        Map a numbered result section a more appropriate label.
+        For example: "Results 1 (Rows: 5):" -> "Parent person records (Rows: 5):"
+        """
         section_index = int(match.group(1))
         section_label = section_labels.get(section_index, f"Results {section_index}")
         suffix = match.group(2) or ""
         return f"{section_label}{suffix}:"
 
     return re.sub(
+        # Matches for example: Results 1 (Results + digit and any number of spaces)
         r"^Results\s+(\d+)\s*(\([^)]*\))?:\s*$",
         _replace_header,
         raw_results,
@@ -59,7 +76,7 @@ def _rename_specialized_result_sections(agent_name: str, raw_results: str) -> st
 
 
 def _format_specialized_results(agent_name: str, raw_results: str) -> str:
-    """Attach semantic context so answer generation understands specialized retrieval intent."""
+    """Attach semantic context of results so answer generation understands the results better."""
     cleaned_results = raw_results.strip()
     if not cleaned_results:
         return raw_results
@@ -83,6 +100,10 @@ def _generate_specialized_sql_from_template(
     client: LLMClient,
     chat_history: ChatHistory | None = None,
 ) -> Tuple[str, str]:
+    """
+    Generate SQL filters and insert them into the specialized template.
+    Returns the resulting SQL query and the extracted filters.
+    """
     prompt = SQL_SPECIALIZED_PROMPT_TEMPLATE.format(
         schema=schema,
         question=question,
@@ -105,7 +126,7 @@ def generate_fixed_specialized_filters(
     client: LLMClient,
     chat_history: ChatHistory | None = None,
 ) -> str:
-    """Repair specialized-agent WHERE filters only."""
+    """Tries to repair Specialized agent WHERE filters only."""
     repair_prompt = SQL_SPECIALIZED_REPAIR_PROMPT_TEMPLATE.format(
         question=question,
         schema=schema,
@@ -127,10 +148,11 @@ def _run_specialized_sql_agent(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
-
+    """Run a specialized agent with its template, repair filters if needed, and try surname normalization as last resort."""
     sql_template = SPECIALIZED_SQL_TEMPLATES[agent_name]
     if progress_callback:
         progress_callback("specialized_sql_gen")
+    # Generate the initial specialized query using the agent-specific template
     final_sql_query, current_filters = _generate_specialized_sql_from_template(
         question=question,
         schema=schema,
@@ -151,6 +173,7 @@ def _run_specialized_sql_agent(
         if progress_callback:
             progress_callback("specialized_repair")
         failure_reason = error or "Query executed successfully but returned 0 rows."
+        # Repair only the WHERE filters
         current_filters = generate_fixed_specialized_filters(
             question=question,
             schema=schema,
@@ -170,6 +193,7 @@ def _run_specialized_sql_agent(
         if not error and total_rows == 0:
             if progress_callback:
                 progress_callback("surname_fix")
+            # Try surname form fixing as another repair attempt
             surname_fixed_sql_query = generate_surname_fixed_sql_query(
                 question=question,
                 sql_query=final_sql_query,
@@ -192,36 +216,15 @@ def _run_specialized_sql_agent(
     }
 
 
-def run_specialized_sql_agent(
-    agent_name: str,
-    question: str,
-    schema: str,
-    db_path: str,
-    sql_client: LLMClient,
-    progress_callback: ProgressCallback = None,
-    chat_history: ChatHistory | None = None,
-) -> SQLExecutionOutcome:
-    """Run one specialized agent directly, without routing."""
-    normalized_agent = agent_name.strip().lower()
-    if normalized_agent not in SPECIALIZED_SQL_TEMPLATES:
-        raise ValueError(f"Unsupported specialized agent: {agent_name}")
-    return _run_specialized_sql_agent(
-        agent_name=normalized_agent,
-        question=question,
-        schema=schema,
-        db_path=db_path,
-        sql_client=sql_client,
-        progress_callback=progress_callback,
-        chat_history=chat_history,
-    )
-
-
 def _route_question_to_agent(
     question: str,
     client: LLMClient,
     chat_history: ChatHistory | None = None,
 ) -> AgentRouteDecision:
-    """Needed for testing."""
+    """
+    Call the router LLM and return its decision.
+    Needed for testing
+    """
     prompt = ROUTER_PROMPT_TEMPLATE.format(question=question)
     response_text = client.generate(prompt, chat_history=chat_history)
 
@@ -252,19 +255,6 @@ def _route_question_to_agent(
     }
 
 
-def route_question_to_agent(
-    question: str,
-    client: LLMClient,
-    chat_history: ChatHistory | None = None,
-) -> AgentRouteDecision:
-    """Return the router's agent decision for the given question."""
-    return _route_question_to_agent(
-        question=question,
-        client=client,
-        chat_history=chat_history,
-    )
-
-
 def _run_default_sql_agent(
     question: str,
     schema: str,
@@ -273,6 +263,7 @@ def _run_default_sql_agent(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
+    """Generate a general SQL query and execute the standard repair flow."""
     if progress_callback:
         progress_callback("sql_gen")
     initial_sql = generate_sql_query(
@@ -303,8 +294,10 @@ def run_routed_pipeline(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> RoutedPipelineOutcome:
-    """Default entry point. 
-    Run routed context retrieval and fallback to default SQL agent if needed."""
+    """
+    Routes the question, runs the selected agent, and 
+    falls back to General agent if previous attempts fail to retrieve any results.
+    """
     if progress_callback:
         progress_callback("routing")
     route = _route_question_to_agent(
@@ -357,6 +350,7 @@ def run_routed_pipeline(
             }
 
     if progress_callback and selected_agent in SPECIALIZED_SQL_TEMPLATES:
+        # Fall back to the general SQL agent when the specialized path fails.
         progress_callback("fallback")
         progress_callback("fallback_alt_agent")
 

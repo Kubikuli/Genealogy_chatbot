@@ -1,7 +1,14 @@
-"""Prompt-driven SQL and natural-answer generation helpers."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           core/generation.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    General agent SQL generation and natural language answer generation.
+"""
+
 
 from __future__ import annotations
-
 import re
 from typing import Iterable
 
@@ -16,9 +23,10 @@ from config.prompts_shared import (
     SQL_SURNAME_FIX_PROMPT_TEMPLATE,
 )
 from config.runtime import (
-    GEMINI_API_KEY,
+    GOOGLE_AI_API_KEY,
     GEMINI_MODEL,
     SQL_GENERATION_MODE,
+    NLP_LLM_PROVIDER,
 )
 from .clients import get_llm_client
 from .parsing import extract_sql_from_response
@@ -27,6 +35,7 @@ from .types import ChatHistory, LLMClient, ProgressCallback, SQLExecutionOutcome
 
 
 def select_sql_prompt_template() -> str:
+    """Return the SQL prompt template selected by runtime mode."""
     mode = SQL_GENERATION_MODE.strip().lower()
     if mode == "reasoning":
         return SQL_REASONING_PROMPT_TEMPLATE
@@ -39,7 +48,17 @@ def generate_sql_query(
     client: LLMClient,
     chat_history: ChatHistory | None = None,
 ) -> str:
-    """Generate SQL query from a natural language question."""
+    """Prompt a selected LLM client to generate a SQL statement from a natural-language question.
+
+    Args:
+        question: The natural language question to convert.
+        schema: Database schema description to include in the prompt.
+        client: LLM client implementing generate().
+        chat_history: Optional chat history to pass to the LLM.
+
+    Returns:
+        A cleaned SQL string returned by the model.
+    """
     prompt = select_sql_prompt_template().format(
         question=question,
         schema=schema,
@@ -57,7 +76,7 @@ def generate_fixed_sql_query(
     client: LLMClient,
     chat_history: ChatHistory | None = None,
 ) -> str:
-    """Generate a repaired SQL query based on a failed/empty-result attempt."""
+    """Prompt the LLM to repair a previously failing SQL query."""
     repair_prompt = SQL_REPAIR_PROMPT_TEMPLATE.format(
         question=question,
         schema=schema,
@@ -70,17 +89,17 @@ def generate_fixed_sql_query(
 
 
 def generate_surname_fixed_sql_query(question: str, sql_query: str) -> str:
-    """Use the configured Gemini client to normalize surnames inside SQL."""
+    """Fix forms of surnames inside an SQL query."""
     prompt = SQL_SURNAME_FIX_PROMPT_TEMPLATE.format(
         sql=sql_query,
         question=question,
     )
-    gemini_client = get_llm_client(
-        provider="gemini",
-        api_key=GEMINI_API_KEY,
+    nlp_client = get_llm_client(
+        provider=NLP_LLM_PROVIDER,
+        api_key=GOOGLE_AI_API_KEY,
         model=GEMINI_MODEL,
     )
-    return extract_sql_from_response(gemini_client.generate(prompt)).strip()
+    return extract_sql_from_response(nlp_client.generate(prompt)).strip()
 
 
 def execute_with_single_reprompt(
@@ -92,13 +111,18 @@ def execute_with_single_reprompt(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
-    """Execute SQL, then on fail/empty perform one repair retry."""
+    """
+    Execute sql_query with single possible reprompt in case of failure or 0 results 
+    and then possible surname normalization reprompt in case it still returns 0 results.
+    """
     final_sql_query = sql_query
+    # Initial execution attempt
     raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
     final_total_rows = total_rows
     reprompt_used = False
     surname_fix_used = False
 
+    # If execution failed or returned no rows, attempt a single repair cycle.
     if error or total_rows == 0:
         reprompt_used = True
         if progress_callback:
@@ -114,9 +138,11 @@ def execute_with_single_reprompt(
         )
         if progress_callback:
             progress_callback("repaired_exec")
+        # Execute repaired query
         raw_results, error, total_rows = execute_multi_sql_query(db_path, final_sql_query)
         final_total_rows = total_rows
 
+        # If repaired query still yields no rows, try surname normalization.
         if not error and total_rows == 0:
             if progress_callback:
                 progress_callback("surname_fix")
@@ -148,18 +174,21 @@ def generate_natural_answer_stream(
     client: LLMClient,
     chat_history: ChatHistory | None = None,
 ) -> Iterable[str]:
-    """Stream natural-language answer chunks from SQL results."""
+    """
+    Prompt selected client for natural language answer.
+    And produce a stream of small text chunks forming a continuous natural answer.
+    """
     prompt = NL_ANSWER_PROMPT_TEMPLATE.format(
         question=question,
         sql_results=sql_results,
     )
 
+    # If the client supports streaming, delegate to it directly.
     generate_stream = getattr(client, "generate_stream", None)
     if callable(generate_stream):
         yield from generate_stream(prompt, chat_history=chat_history)
         return
 
-    # Fallback keeps progressive UI updates even without provider-level streaming.
+    # Fallback: if no streaming support, yield the full answer when finished.
     full_answer = client.generate(prompt, chat_history=chat_history)
-    for word_with_space in re.findall(r"\S+\s*", full_answer):
-        yield word_with_space
+    yield full_answer

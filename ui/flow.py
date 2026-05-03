@@ -14,7 +14,7 @@ import streamlit as st
 from config.runtime import DB_PATH
 from config.db_schema import DATABASE_SCHEMA
 from core.generation import generate_natural_answer_stream
-from core.pipeline import run_routed_pipeline
+from core.public_api import run_routed_pipeline
 from core.types import ChatHistory
 from .clients import cached_router_answer_client, cached_sql_client
 

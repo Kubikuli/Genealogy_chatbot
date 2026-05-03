@@ -1,13 +1,19 @@
-"""Shared typing contracts for the Text2SQL core pipeline."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           core/types.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    Shared types for the core pipeline.
+"""
+
 
 from __future__ import annotations
-
 from typing import Callable, Dict, Iterable, NotRequired, Optional, Protocol, TypedDict
 
 
 class ChatHistoryPair(TypedDict):
     """One completed user-assistant exchange."""
-
     question: str
     answer: str
 
@@ -30,8 +36,7 @@ class LLMClient(Protocol):
 
 
 class SQLExecutionOutcome(TypedDict):
-    """Structured output for SQL execution pipeline with one-time repair."""
-
+    """Structured output for General agent with one-time repair."""
     sql_query: str
     executed_sql_trace: str
     raw_results: str
@@ -45,7 +50,6 @@ class SQLExecutionOutcome(TypedDict):
 
 class AgentRouteDecision(TypedDict):
     """Routing decision for selecting context retrieval agent."""
-
     agent: str
     confidence_score: float
     reasoning: str
@@ -54,7 +58,6 @@ class AgentRouteDecision(TypedDict):
 
 class RoutedPipelineOutcome(TypedDict):
     """End-to-end pipeline output with routing metadata."""
-
     agent_used: str
     route_confidence_score: float
     route_reasoning: str

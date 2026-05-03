@@ -1,7 +1,14 @@
-"""SQL execution and result formatting utilities."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           core/sql.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    SQL execution and result formatting utilities.
+"""
+
 
 from __future__ import annotations
-
 import sqlite3
 from pathlib import Path
 from typing import Iterable, List, Optional, Sequence, Tuple
@@ -29,7 +36,10 @@ def _open_read_only_connection(db_path: str) -> sqlite3.Connection:
 
 
 def validate_select_only_query(query: str) -> Optional[str]:
-    """Validate a SQL query string and return an error if it's not SELECT-only."""
+    """
+    Validate a SQL query string and return an error if it's not SELECT-only.
+    Returns None if the query is valid, or an error message if invalid.
+    """
     parsed_statements = [statement for statement in sqlparse.parse(query) if str(statement).strip()]
     if not parsed_statements:
         return "No SQL statement found to execute."
@@ -83,6 +93,7 @@ def execute_multi_sql_query(db_path: str, sql_query: str) -> Tuple[str, str, int
         formatted_result = format_results(results, column_names or [])
         query_outputs.append(f"Results {index} (rows: {row_count}):\n{formatted_result}")
 
+    # Counts are for LLMs, because they struggle to count the results
     summary_line = f"Retrieved records summary: total rows = {total_rows}; SQL statements = {len(split_queries)}"
     return "\n".join([summary_line, "", "\n\n".join(query_outputs)]), "", total_rows
 
@@ -103,7 +114,7 @@ def format_results(results: Optional[Iterable[Sequence]], column_names: Sequence
 
 
 def get_db_stats(db_path: str) -> dict:
-    """Return counts for the main tables."""
+    """Return counts of records for the main tables."""
     with _open_read_only_connection(db_path) as conn:
         cursor = conn.cursor()
         cursor.execute("SELECT COUNT(*) FROM narozeni")
