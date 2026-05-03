@@ -1,5 +1,16 @@
-from __future__ import annotations
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
 
+File:           evaluation/specialized_agents.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    Evaluation script for Specialized agents without routing.
+
+Usage:          python specialized_agents.py [--cases case_numbers]
+"""
+
+
+from __future__ import annotations
 import argparse
 import sys
 import time
@@ -18,7 +29,7 @@ from core.pipeline import run_specialized_sql_agent
 from utils import (
     EvalResult,
     SpecializedEvalCase,
-    add_common_filter_args,
+    add_case_filter_args,
     build_client,
     gold_subset_of_predicted,
     load_specialized_cases,
@@ -37,18 +48,25 @@ DEFAULT_DATASET = str(EVALUATION_DIR / "specialized_agents_dataset.json")
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments for specialized agents evaluation."""
     parser = argparse.ArgumentParser(
         description="Evaluate specialized agents directly, without routing."
     )
-    add_common_filter_args(parser)
+    add_case_filter_args(parser)
     return parser.parse_args()
 
 
 def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalResult:
+    """
+    Evaluate a single specialized agent case by comparing generated SQL to expected gold query.
+    Returns evaluation result with pass/fail status and execution metrics.
+    """
     started_at = time.perf_counter()
 
+    # Execute gold standard query to get expected results
     gold_rows_raw, gold_error = run_sql_text(db_path, case.gold_query)
     if gold_error:
+        # Gold query is invalid
         duration = time.perf_counter() - started_at
         return EvalResult(
             index=case.index,
@@ -66,6 +84,7 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
             fallback_used=False,
         )
 
+    # Run the Specialized agent to generate SQL for this question
     try:
         execution_outcome = run_specialized_sql_agent(
             agent_name=case.target_agent,
@@ -94,7 +113,6 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
 
     generated_sql = execution_outcome["sql_query"]
     predicted_error = execution_outcome["error"] or None
-    reprompt_used = execution_outcome["reprompt_used"]
 
     predicted_rows_raw = []
 
@@ -103,6 +121,7 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
         if rerun_error:
             predicted_error = rerun_error
 
+    # Normalize row data for comparison
     gold_rows = normalize_rows(gold_rows_raw or [])
     predicted_rows = normalize_rows(predicted_rows_raw or [])
 
@@ -110,8 +129,9 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
         passed = False
         reason = f"Generated SQL execution error: {predicted_error}"
     else:
+        # Check if gold standard rows are subset of predicted rows
         passed = gold_subset_of_predicted(gold_rows, predicted_rows)
-        reason = "PASS" if passed else "Gold result rows are not contained in retrieved rows"
+        reason = "PASS" if passed else "Expected results are not contained in retrieved rows"
 
     duration = time.perf_counter() - started_at
     return EvalResult(
@@ -125,13 +145,14 @@ def evaluate_case(case: SpecializedEvalCase, db_path: str, sql_client) -> EvalRe
         predicted_rows=len(predicted_rows),
         duration_sec=duration,
         generated_sql_error=predicted_error,
-        reprompt_used=reprompt_used,
+        reprompt_used=execution_outcome["reprompt_used"],
         agent_used=case.target_agent,
         fallback_used=False,
     )
 
 
 def main() -> None:
+    """Main evaluation pipeline for specialized agents."""
     args = parse_args()
     validate_inputs(DEFAULT_DATASET)
 
@@ -152,6 +173,7 @@ def main() -> None:
         f"from {DEFAULT_DATASET} using SQL={SQL_LLM_PROVIDER}/{sql_model_name} ..."
     )
 
+    # Evaluate each case and collect results
     results: List[EvalResult] = []
     for position, case in enumerate(cases, start=1):
         result = evaluate_case(case, DB_PATH, sql_client)
@@ -165,17 +187,16 @@ def main() -> None:
             f"{result.duration_sec:.2f}s"
         )
 
-    print_summary(results, "specialized-agents")
+    print_summary(results, "Specialized Agents")
 
     output_json_path = DEFAULT_OUTPUT_JSON
     save_results_json(
         output_json_path,
-        evaluation_name="specialized-agents",
+        evaluation_name="Specialized Agents",
         dataset_path=DEFAULT_DATASET,
         sql_model_name=sql_model_name,
         router_model_name="n/a",
         results=results,
-        difficulty_filters=None,
     )
     print(f"\nDetailed results saved to: {output_json_path}")
 

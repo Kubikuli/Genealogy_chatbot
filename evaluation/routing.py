@@ -1,14 +1,22 @@
-"""Evaluate router decisions only, without running SQL generation."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           evaluation/routing.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    Evaluates router decisions only, without running SQL generation.
+
+Usage:          python routing.py [--cases case_numbers]
+"""
+
 
 from __future__ import annotations
-
 import argparse
 import json
 import os
 import sys
 import time
 from collections import Counter
-from dataclasses import dataclass
 from pathlib import Path
 from typing import List, Sequence
 
@@ -22,7 +30,8 @@ from core.pipeline import route_question_to_agent
 
 from utils import (
     RoutingEvalCase,
-    add_common_filter_args,
+    RoutingEvalResult,
+    add_case_filter_args,
     build_client,
     load_routing_cases,
     parse_case_numbers,
@@ -35,31 +44,23 @@ DEFAULT_OUTPUT_JSON = str(EVALUATION_DIR / "results" / "routing_eval.json")
 DEFAULT_DATASET = str(EVALUATION_DIR / "routing_dataset.json")
 
 
-@dataclass
-class RoutingEvalResult:
-    index: int
-    question: str
-    passed: bool
-    reason: str
-    expected_agent: str
-    predicted_agent: str
-    route_confidence_score: float
-    route_reasoning: str
-    duration_sec: float
-
-
 def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments for routing evaluation."""
     parser = argparse.ArgumentParser(description="Evaluate routing decisions only.")
-    add_common_filter_args(parser)
+    add_case_filter_args(parser)
     return parser.parse_args()
 
 
 def evaluate_case(case: RoutingEvalCase, router_client) -> RoutingEvalResult:
+    """Evaluate a single routing case."""
     started_at = time.perf_counter()
 
     try:
+        # Query the router and normalize its response
         route = route_question_to_agent(case.question, router_client)
-        predicted_agent = str(route.get("agent", "default_sql_agent")).strip() or "default_sql_agent"
+        predicted_agent = str(route.get("agent", "")).strip()
+        if not predicted_agent:
+            predicted_agent = "default_sql_agent"
         confidence_raw = route.get("confidence_score", 0.0)
         try:
             route_confidence_score = float(confidence_raw)
@@ -90,6 +91,7 @@ def evaluate_case(case: RoutingEvalCase, router_client) -> RoutingEvalResult:
 
 
 def print_summary(results: Sequence[RoutingEvalResult]) -> None:
+    """Print a summary of routing evaluation results."""
     total = len(results)
     passed = sum(1 for result in results if result.passed)
     failed = total - passed
@@ -103,6 +105,7 @@ def print_summary(results: Sequence[RoutingEvalResult]) -> None:
     print(f"Failed:        {failed}")
     print(f"Accuracy:      {accuracy:.2f}%")
 
+    # Summarize predicted versus expected agent counts
     print("\nAgent usage (Predicted/Expected):")
     predicted_counts = Counter(result.predicted_agent for result in results)
     expected_counts = Counter(result.expected_agent for result in results)
@@ -112,6 +115,7 @@ def print_summary(results: Sequence[RoutingEvalResult]) -> None:
         expected = expected_counts.get(agent_name, 0)
         print(f"- {agent_name}: {predicted}/{expected}")
 
+    # List only the misrouted cases
     print("\nFailed cases:")
     any_failed = False
     for result in results:
@@ -131,8 +135,8 @@ def save_results_json(
     dataset_path: str,
     router_model_name: str,
     results: Sequence[RoutingEvalResult],
-    difficulty_filters,
 ) -> None:
+    """Save routing evaluation results to a JSON file."""
     output_dir = os.path.dirname(path)
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
@@ -141,7 +145,6 @@ def save_results_json(
         "config": {
             "evaluation": "routing",
             "dataset": dataset_path,
-            "difficulty": difficulty_filters,
             "router_provider": NLP_LLM_PROVIDER,
             "router_model": router_model_name,
         },
@@ -171,6 +174,7 @@ def save_results_json(
 
 
 def main() -> None:
+    """Run the routing-only evaluation pipeline."""
     args = parse_args()
     validate_inputs(DEFAULT_DATASET)
 
@@ -205,13 +209,13 @@ def main() -> None:
 
     print_summary(results)
 
+    # Write the JSON report for later inspection
     output_json_path = DEFAULT_OUTPUT_JSON
     save_results_json(
         output_json_path,
         dataset_path=DEFAULT_DATASET,
         router_model_name=router_model_name,
         results=results,
-        difficulty_filters=None,
     )
     print(f"\nDetailed results saved to: {output_json_path}")
 

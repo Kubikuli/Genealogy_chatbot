@@ -1,7 +1,16 @@
-"""Evaluate the full routed Text2SQL pipeline end to end."""
+"""
+Database Processing of Historical Parish Registers of Frelichov and Preparation of Dataset for LLM
+
+File:           evaluation/full_pipeline.py
+Author:         Jakub Lůčný (Brno University of Technology, FIT)
+Date:           3.5.2026
+Description:    Evaluate the full routed text2SQL pipeline end to end including routing etc.
+
+Usage:          python full_pipeline.py [--cases case_numbers]
+"""
+
 
 from __future__ import annotations
-
 import argparse
 import sys
 import time
@@ -20,7 +29,7 @@ from core.pipeline import run_routed_pipeline
 from utils import (
     EvalCase,
     EvalResult,
-    add_common_filter_args,
+    add_case_filter_args,
     build_client,
     gold_subset_of_predicted,
     load_cases,
@@ -39,8 +48,9 @@ DEFAULT_DATASET = str(EVALUATION_DIR / "full_pipeline_dataset.json")
 
 
 def parse_args() -> argparse.Namespace:
+    """Parse command-line arguments for full pipeline evaluation."""
     parser = argparse.ArgumentParser(description="Evaluate the full Text2SQL pipeline.")
-    add_common_filter_args(parser)
+    add_case_filter_args(parser)
     return parser.parse_args()
 
 
@@ -50,8 +60,10 @@ def evaluate_case(
     router_client,
     sql_client,
 ) -> EvalResult:
+    """Evaluate one full pipeline case and return its result record."""
     started_at = time.perf_counter()
 
+    # Run the gold query first then compare the system output against it
     gold_rows_raw, gold_error = run_sql_text(db_path, case.gold_query)
     if gold_error:
         duration = time.perf_counter() - started_at
@@ -86,7 +98,7 @@ def evaluate_case(
             question=case.question,
             difficulty=case.difficulty,
             passed=False,
-            reason=f"Pipeline request failed: {llm_error}",
+            reason=f"Full pipeline request failed: {llm_error}",
             generated_sql="",
             gold_rows=0,
             predicted_rows=0,
@@ -99,9 +111,6 @@ def evaluate_case(
 
     generated_sql = execution_outcome["sql_query"]
     predicted_error = execution_outcome["error"] or None
-    reprompt_used = execution_outcome["reprompt_used"]
-    agent_used = execution_outcome["agent_used"]
-    fallback_used = execution_outcome["fallback_used"]
 
     predicted_rows_raw = []
     if not predicted_error:
@@ -109,6 +118,7 @@ def evaluate_case(
         if rerun_error:
             predicted_error = rerun_error
 
+    # Normalize both result sets before comparing them
     gold_rows = normalize_rows(gold_rows_raw or [])
     predicted_rows = normalize_rows(predicted_rows_raw or [])
 
@@ -117,7 +127,7 @@ def evaluate_case(
         reason = f"Generated SQL execution error: {predicted_error}"
     else:
         passed = gold_subset_of_predicted(gold_rows, predicted_rows)
-        reason = "PASS" if passed else "Gold result rows are not contained in model result rows"
+        reason = "PASS" if passed else "Expected results are not contained in retrieved rows"
 
     duration = time.perf_counter() - started_at
 
@@ -132,13 +142,14 @@ def evaluate_case(
         predicted_rows=len(predicted_rows),
         duration_sec=duration,
         generated_sql_error=predicted_error,
-        reprompt_used=reprompt_used,
-        agent_used=agent_used,
-        fallback_used=fallback_used,
+        reprompt_used=execution_outcome["reprompt_used"],
+        agent_used=execution_outcome["agent_used"],
+        fallback_used=execution_outcome["fallback_used"],
     )
 
 
 def main() -> None:
+    """Run the full routed evaluation pipeline."""
     args = parse_args()
     validate_inputs(DEFAULT_DATASET)
 
@@ -149,17 +160,16 @@ def main() -> None:
 
     sql_client, sql_model_name = build_client(SQL_LLM_PROVIDER)
     router_client, router_model_name = build_client(NLP_LLM_PROVIDER)
-    cases = load_cases(DEFAULT_DATASET, None, selected_case_numbers)
+    cases = load_cases(DEFAULT_DATASET, selected_case_numbers)
 
     if not cases:
         print("No evaluation cases matched filters.")
         return
 
     print(
-        f"Running full-pipeline evaluation on {len(cases)} cases "
+        f"Running Full Pipeline evaluation on {len(cases)} cases "
         f"from {DEFAULT_DATASET} using SQL={SQL_LLM_PROVIDER}/{sql_model_name}"
-        + f" and Router={NLP_LLM_PROVIDER}/{router_model_name}"
-        + " ..."
+        + f" and Router={NLP_LLM_PROVIDER}/{router_model_name} ..."
     )
 
     results: List[EvalResult] = []
@@ -175,17 +185,17 @@ def main() -> None:
             f"{result.duration_sec:.2f}s"
         )
 
-    print_summary(results, "full-pipeline")
+    print_summary(results, "Full Pipeline")
 
+    # Save the detailed report in JSON output file
     output_json_path = DEFAULT_OUTPUT_JSON
     save_results_json(
         output_json_path,
-        evaluation_name="full-pipeline",
+        evaluation_name="Full Pipeline",
         dataset_path=DEFAULT_DATASET,
         sql_model_name=sql_model_name,
         router_model_name=router_model_name,
         results=results,
-        difficulty_filters=None,
     )
     print(f"\nDetailed results saved to: {output_json_path}")
 
