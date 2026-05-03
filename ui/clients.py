@@ -3,7 +3,7 @@ Database Processing of Historical Parish Registers of Frelichov and Preparation 
 
 File:           ui/clients.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
-Date:           2.5.2026
+Date:           3.5.2026
 Description:    Cached LLM clients and helpers to get names of currently used models. 
 """
 

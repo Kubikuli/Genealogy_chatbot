@@ -3,7 +3,7 @@ Database Processing of Historical Parish Registers of Frelichov and Preparation 
 
 File:           config/db_schema.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
-Date:           2.5.2026
+Date:           3.5.2026
 Description:    Contains database schema used when prompting language models. 
                 Contains both M-Schema and DDL formats of the same database.
 """

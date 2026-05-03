@@ -3,7 +3,7 @@ Database Processing of Historical Parish Registers of Frelichov and Preparation 
 
 File:           dataset_preprocessing/check_data_quality.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
-Date:           2.5.2026
+Date:           3.5.2026
 Description:    Implementation of data quality checks for genealogical Microsoft Excel dataset.
 
 Usage:          The target Excel file needs to be in the root directory

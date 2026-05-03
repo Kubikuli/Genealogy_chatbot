@@ -3,7 +3,7 @@ Database Processing of Historical Parish Registers of Frelichov and Preparation 
 
 File:           config/specialized_templates_and_helpers.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
-Date:           2.5.2026
+Date:           3.5.2026
 Description:    Contains SQL query templates used for context-retrieval by specialized agents. 
                 Also contains other constants, descriptions and predefined answers used by specialized agents.
 """

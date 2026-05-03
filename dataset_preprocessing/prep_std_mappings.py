@@ -3,7 +3,7 @@ Database Processing of Historical Parish Registers of Frelichov and Preparation 
 
 File:           dataset_preprocessing/prep_std_mappings.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
-Date:           2.5.2026
+Date:           3.5.2026
 Description:    Creates standardization mappings from records already standardized in Excel dataset.
                 Creates pairs of columns - one with raw values and one with corresponding standardized values.
 

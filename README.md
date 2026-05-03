@@ -3,7 +3,7 @@
 **Bachelor's Thesis Project**  
 *Jakub Lůčný*  
 *BUT FIT*    
-*29.4.2026*
+*3.5.2026*
 
 ---
 

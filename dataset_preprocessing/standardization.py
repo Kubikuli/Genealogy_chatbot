@@ -3,7 +3,7 @@ Database Processing of Historical Parish Registers of Frelichov and Preparation 
 
 File:           dataset_preprocessing/standardization.py
 Author:         Jakub Lůčný (Brno University of Technology, FIT)
-Date:           2.5.2026
+Date:           3.5.2026
 Description:    Creates a new copy of the workbook with standardized collumns
                 based on mappings in std_form_mappings/
 
