@@ -14,10 +14,11 @@ from dotenv import load_dotenv
 
 
 # Load variables from .env in the project root.
-load_dotenv(dotenv_path=Path(__file__).resolve().with_name(".env"))
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+load_dotenv(dotenv_path=PROJECT_ROOT / ".env")
 
 # Choose providers: "gemini", "groq", "local"
-SQL_LLM_PROVIDER = "gemini"     # for General agent and Specialized agents SQL generation
+SQL_LLM_PROVIDER = "local"     # for General agent and Specialized agents SQL generation
 NLP_LLM_PROVIDER = "gemini"     # for Router, surname form fixing and final answer generation
 
 # Load API Keys from .env file
