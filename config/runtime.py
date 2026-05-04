@@ -10,6 +10,7 @@ Description:    Contains general runtime settings for chatbot providers, models 
 
 import os
 from pathlib import Path
+import streamlit as st
 
 
 # Get project root dir
@@ -20,7 +21,7 @@ SQL_LLM_PROVIDER = "google"     # for General agent and Specialized agents SQL g
 NLP_LLM_PROVIDER = "google"     # for Router, surname form fixing and final answer generation
 
 # API keys are loaded from Streamlit secrets.
-GEMINI_API_KEY = st.secrets["GEMINI_API_KEY"]
+GOOGLE_AI_API_KEY = st.secrets["GEMINI_API_KEY"]
 GROQ_API_KEY = st.secrets["GROQ_API_KEY"]
 LOCAL_API_KEY = st.secrets.get("LOCAL_API_KEY", "")
 
