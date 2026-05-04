@@ -143,7 +143,10 @@ def show_about_dialog(db_stats: dict[str, int]) -> None:
 
 
 def render_sidebar(db_stats: dict[str, int]) -> None:
-    """Render the sidebar content with information basic information about the chatbot, question examples and additional buttons."""
+    """
+    Render the sidebar content with information basic information about the chatbot,
+    question examples and additional buttons.
+    """
     with st.sidebar:
         if st.button("Nový chat", use_container_width=True):
             st.session_state.messages = []

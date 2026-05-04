@@ -99,7 +99,10 @@ def handle_new_question(question: str) -> None:
 
 
 def process_current_query() -> None:
-    """Processes the current user question through the routed pipeline, updates the UI with progress and results."""
+    """
+    Processes the current user question through the routed pipeline,
+    updates the UI with progress and results.
+    """
     if st.session_state.current_query is None:
         return
 

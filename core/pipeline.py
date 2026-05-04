@@ -157,7 +157,9 @@ def _run_specialized_sql_agent(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
-    """Run a specialized agent with its template, repair filters if needed, and try surname normalization as last resort.
+    """
+    Run a specialized agent with its template, repair filters if needed, and 
+    try surname normalization as last resort.
 
     Args:
         agent_name (str): chosen specialized agent name

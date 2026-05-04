@@ -110,7 +110,11 @@ def extract_where_filters(sql_or_filters: str) -> str:
         return filters or "1 = 0"
 
     # If there are SQL keywords but no WHERE, return safe option
-    if re.search(r"\b(select|from|join|with|delete|alter|create|update|drop|grant|truncate)\b", text, flags=re.IGNORECASE):
+    if re.search(
+        r"\b(select|from|join|with|delete|alter|create|update|drop|grant|truncate)\b",
+        text,
+        flags=re.IGNORECASE,
+    ):
         return "1 = 0"
 
     # Assume model returned only a filter expression with no keywords

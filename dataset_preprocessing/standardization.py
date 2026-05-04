@@ -74,7 +74,10 @@ def resolve_standard_value(
 	known_raw_values: list[str] | None = None,
 	max_edit_distance: int | None = None,
 ) -> str | None:
-	"""Resolves a raw value to its standardized form using exact match or fuzzy matching if there is no exact match."""
+	"""
+	Resolves a raw value to its standardized form using exact match or
+	fuzzy matching if there is no exact match.
+	"""
 	if raw_value in mapping_dict:
 		return mapping_dict[raw_value]
 

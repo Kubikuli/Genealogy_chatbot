@@ -45,7 +45,8 @@ from utils import (
 EVALUATION_DIR = Path(__file__).resolve().parent
 DEFAULT_OUTPUT_JSON = str(EVALUATION_DIR / "results" / "general_sql_agent_eval.json")
 DEFAULT_DATASET = str(EVALUATION_DIR / "general_sql_agent_dataset.json")
-# Can be also run with full_pipeline_dataset.json to evaluate the General agent on all cases and compare to agentic system.
+# Can be also run with full_pipeline_dataset.json to evaluate
+# the General agent on all cases and compare to agentic system.
 
 
 def parse_args() -> argparse.Namespace:

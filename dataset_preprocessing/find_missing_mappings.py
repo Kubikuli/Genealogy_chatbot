@@ -19,7 +19,8 @@ DATA_FILE = "datasets/missing_mappings.xlsx"        # Source file name
 MAX_EDIT_DISTANCE = 2
 OUTPUT_FILE = "std_form_mappings/unmatched_values.csv"
 
-# Contains name of sheet of source Excel file, name of CSV file with existing mappings and list of raw column names to check.
+# Contains name of sheet of source Excel file, name of CSV file with existing mappings
+# and list of raw column names to check.
 TARGETS = [
     {
         "sheet": "Names",
@@ -68,7 +69,10 @@ def resolve_standard_value(
     mapping_dict: dict[str, str],
     known_raw_values: list[str],
 ) -> str | None:
-    """Resolves a raw value to its standardized form using exact match or fuzzy matching if there is no exact match."""
+    """
+    Resolves a raw value to its standardized form using exact match or
+    fuzzy matching if there is no exact match.
+    """
     if raw_value in mapping_dict:
         return mapping_dict[raw_value]
 
@@ -89,7 +93,10 @@ def find_unmatched(
     raw_columns: list[str],
     mapping_dict: dict[str, str],
 ) -> set[str]:
-    """Finds values in the specified columns that do not have a standardized mapping and returns them as a set."""
+    """
+    Finds values in the specified columns that do not have
+    a standardized mapping and returns them as a set.
+    """
     known_raw_values = list(mapping_dict.keys())
     unmatched: set[str] = set()
 
