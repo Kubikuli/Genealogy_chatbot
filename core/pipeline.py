@@ -101,8 +101,17 @@ def _generate_specialized_sql_from_template(
     chat_history: ChatHistory | None = None,
 ) -> Tuple[str, str]:
     """
-    Generate SQL filters and insert them into the specialized template.
-    Returns the resulting SQL query and the extracted filters.
+    Generates SQL filters and insert them into the specialized template.
+
+    Args:
+        question (str): user's question in natural language
+        schema (str): database schema
+        sql_template (str): selected specialized SQL template
+        client (LLMClient): LLM client for generating SQL
+        chat_history (ChatHistory | None, optional): chat history. Defaults to None.
+
+    Returns:
+        Tuple[str, str]: the full resulting SQL query and the separate extracted filters
     """
     prompt = SQL_SPECIALIZED_PROMPT_TEMPLATE.format(
         schema=schema,
@@ -148,7 +157,20 @@ def _run_specialized_sql_agent(
     progress_callback: ProgressCallback = None,
     chat_history: ChatHistory | None = None,
 ) -> SQLExecutionOutcome:
-    """Run a specialized agent with its template, repair filters if needed, and try surname normalization as last resort."""
+    """Run a specialized agent with its template, repair filters if needed, and try surname normalization as last resort.
+
+    Args:
+        agent_name (str): chosen specialized agent name
+        question (str): user's question in natural language
+        schema (str): database schema
+        db_path (str): path to the SQLite database file
+        sql_client (LLMClient): LLM client for generating SQL and repairs
+        progress_callback (ProgressCallback, optional): progress callback function. Defaults to None.
+        chat_history (ChatHistory | None, optional): chat history. Defaults to None.
+
+    Returns:
+        SQLExecutionOutcome: the outcome of the SQL execution, results or error etc with details
+    """
     sql_template = SPECIALIZED_SQL_TEMPLATES[agent_name]
     if progress_callback:
         progress_callback("specialized_sql_gen")
@@ -223,7 +245,15 @@ def _route_question_to_agent(
 ) -> AgentRouteDecision:
     """
     Call the router LLM and return its decision.
-    Needed for testing
+    Necessary for testing.
+
+    Args:
+        question (str): user's question in natural language
+        client (LLMClient): LLM client for generating the routing decision
+        chat_history (ChatHistory | None, optional): chat history. Defaults to None.
+
+    Returns:
+        AgentRouteDecision: the chosen agent name, with details
     """
     prompt = ROUTER_PROMPT_TEMPLATE.format(question=question)
     response_text = client.generate(prompt, chat_history=chat_history)
@@ -295,8 +325,21 @@ def run_routed_pipeline(
     chat_history: ChatHistory | None = None,
 ) -> RoutedPipelineOutcome:
     """
-    Routes the question, runs the selected agent, and 
-    falls back to General agent if previous attempts fail to retrieve any results.
+    Routes the question, runs the selected agent, and returns detailed results. 
+    If Specialized agent fails to get any results, falls back to General agent.
+
+
+    Args:
+        question (str): user's question in natural language
+        schema (str): database schema
+        db_path (str): path to the database
+        router_client (LLMClient): LLM client for generating the routing decision
+        sql_client (LLMClient): LLM client for generating SQL queries
+        progress_callback (ProgressCallback, optional): callback function for progress updates. Defaults to None.
+        chat_history (ChatHistory | None, optional): _description_. Defaults to None.
+
+    Returns:
+        RoutedPipelineOutcome: the outcome of the entire pipeline, including details about generating and execution.
     """
     if progress_callback:
         progress_callback("routing")
