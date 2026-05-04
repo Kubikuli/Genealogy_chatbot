@@ -74,7 +74,7 @@ def resolve_standard_value(
 	known_raw_values: list[str] | None = None,
 	max_edit_distance: int | None = None,
 ) -> str | None:
-"""Resolves a raw value to its standardized form using exact match or fuzzy matching if there is no exact match."""
+	"""Resolves a raw value to its standardized form using exact match or fuzzy matching if there is no exact match."""
 	if raw_value in mapping_dict:
 		return mapping_dict[raw_value]
 
@@ -99,7 +99,7 @@ def standardize_sheet(
 	known_raw_values: list[str] | None = None,
 	max_edit_distance: int | None = None,
 ) -> None:
-"""Standardizes values in specified columns of a sheet based on provided mappings in mapping dictionary."""
+	"""Standardizes values in specified columns of a sheet based on provided mappings in mapping dictionary."""
 	headers = build_header_index(sheet)
 	for raw_col, std_col in col_pairs:
 		raw_key = normalize_text(raw_col)

@@ -9,7 +9,6 @@ Description:    General agent SQL generation and natural language answer generat
 
 
 from __future__ import annotations
-import re
 from typing import Iterable
 
 from config.prompts_general_agents import (

@@ -38,7 +38,7 @@ def _check_range_or_missing(
     upper_bound: int,
     label: str,
 ) -> None:
-"""Checks all values in given column are <= upper_bound and not missing. Prints invalid rows."""
+    """Checks all values in given column are <= upper_bound and not missing. Prints invalid rows."""
     _to_numeric(df, col)
     invalid_rows = df[(df[col] > upper_bound) | df[col].isna()]
     _print_column_report(invalid_rows, f"invalid {label}")
@@ -49,7 +49,7 @@ def _check_missing_numeric(
     col: str,
     label: str,
 ) -> None:
-"""Tries to convert values in a column to numeric and prints rows with missing or invalid values."""
+    """Tries to convert values in a column to numeric and prints rows with missing or invalid values."""
     _to_numeric(df, col)
     missing_rows = df[df[col].isna()]
     _print_column_report(missing_rows, f"missing or invalid {label}")
