@@ -1,4 +1,5 @@
-databases/
+databases/*
+!databases/matriky_frelichov.db
 vllm_venv/
 genealogy_venv/
 .env

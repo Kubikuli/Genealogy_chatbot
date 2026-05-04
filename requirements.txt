@@ -8,4 +8,3 @@ rapidfuzz
 
 sqlparse
 streamlit
-dotenv
