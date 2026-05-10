@@ -115,6 +115,10 @@ To use local models via vLLM (following previous step **4**):
 | **LLMs** | Google Gemini, Groq, vLLM (local) |
 | **API Communication** | Python requests library |
 
+
+### AI acknowledgment
+GitHub Copilot was utilized as a development assistant during this project. Its use was limited to generating initial boilerplate code and providing suggestions for code structure, which were subsequently manually refined, refactored, and integrated into the final logic. Additionally, the tool assisted in code review, debugging, and identifying potential error patterns. All architectural decisions, core logic, and final debugging were verified and executed solely by the author.
+
 ---
 
 
