@@ -25,15 +25,11 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from config.runtime import (
     DB_PATH,
-    GOOGLE_AI_API_KEY,
-    GEMINI_MODEL,
-    GROQ_API_KEY,
-    GROQ_MODEL,
     LOCAL_LLM_URL,
-    LOCAL_API_KEY,
-    LOCAL_MODEL,
     NLP_LLM_PROVIDER,
     SQL_LLM_PROVIDER,
+    resolve_provider_api_key,
+    resolve_provider_model,
 )
 from core.clients import get_llm_client
 from core.parsing import split_sql_queries
@@ -247,26 +243,8 @@ def load_specialized_cases(
 def resolve_model_and_key(provider: str) -> tuple[str, str]:
     """Resolve LLM model name by selected provider, and API key configuration."""
     normalized_provider = provider.strip().lower()
-
-    # Select model based on provider
-    if normalized_provider == "groq":
-        model_name = GROQ_MODEL
-    elif normalized_provider == "local":
-        model_name = LOCAL_MODEL
-    elif normalized_provider == "google":
-        model_name = GEMINI_MODEL
-    else:
-        raise ValueError(f"Unsupported LLM provider: {provider}")
-
-    # Select API key based on provider
-    if normalized_provider == "groq":
-        api_key = GROQ_API_KEY
-    elif normalized_provider == "local":
-        api_key = LOCAL_API_KEY
-    elif normalized_provider == "google":
-        api_key = GOOGLE_AI_API_KEY
-    else:
-        raise ValueError(f"Unsupported LLM provider: {provider}")
+    model_name = resolve_provider_model(provider)
+    api_key = resolve_provider_api_key(provider)
 
     if normalized_provider != "local" and (not api_key or api_key == "YOUR_API_KEY_HERE"):
         raise ValueError(

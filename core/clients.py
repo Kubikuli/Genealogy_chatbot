@@ -187,6 +187,52 @@ class GroqClientAdapter:
                 yield delta
 
 
+class OpenAIClientAdapter:
+    """Adapter for OpenAI GPT client."""
+
+    def __init__(self, api_key: str, model: str) -> None:
+        """Initialize OpenAI client adapter."""
+        self._client = OpenAI(api_key=api_key)
+        self._model = model
+
+    def generate(self, prompt: str, chat_history: Optional[ChatHistory] = None) -> str:
+        """Generate a response from the OpenAI model.
+
+        Returns:
+            The model's generated response text.
+        """
+        messages = _build_chat_messages(prompt, chat_history)
+        response = _call_with_resource_retry(
+            lambda: self._client.chat.completions.create(
+                model=self._model,
+                messages=messages,
+            )
+        )
+        content = response.choices[0].message.content
+        return (content or "").strip()
+
+    def generate_stream(self, prompt: str, chat_history: Optional[ChatHistory] = None):
+        """Stream a continuous response from the OpenAI model.
+
+        Yields:
+            Text chunks from the model response.
+        """
+        messages = _build_chat_messages(prompt, chat_history)
+        response = _call_with_resource_retry(
+            lambda: self._client.chat.completions.create(
+                model=self._model,
+                messages=messages,
+                stream=True,
+            )
+        )
+        for chunk in response:
+            if not chunk.choices:
+                continue
+            delta = chunk.choices[0].delta.content
+            if delta:
+                yield delta
+
+
 class LocalVLLMClientAdapter:
     """Adapter for local vLLM server (OpenAI-compatible)."""
 
@@ -253,6 +299,8 @@ def get_llm_client(
         return GeminiClientAdapter(api_key=api_key, model=model)
     if normalized_provider == "groq":
         return GroqClientAdapter(api_key=api_key, model=model)
+    if normalized_provider in {"gpt", "openai"}:
+        return OpenAIClientAdapter(api_key=api_key, model=model)
     if normalized_provider == "local":
         return LocalVLLMClientAdapter(model=model, base_url=base_url)
     raise ValueError(f"Unsupported LLM provider: {provider}")

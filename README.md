@@ -35,6 +35,7 @@ If you want to run the app locally, follow the steps below.
 - API keys for LLM providers (if using):
    - Google AI API key
    - Groq API key
+   - GPT API key
 
 ### Installation
 
@@ -61,13 +62,14 @@ If you want to run the app locally, follow the steps below.
    ```
 
 5. **Check your configuration in `config/runtime.py`**:  
-   Select the correct model providers (google, groq, and local are supported).  
+   Select the correct model providers (google, groq, gpt, and local are supported).  
    Key settings:
    ```python
    SQL_LLM_PROVIDER = "google"      # SQL generation provider
    NLP_LLM_PROVIDER = "groq"     # Routing and answer generation
    LOCAL_LLM_URL = "http://localhost:9876/v1"
    GEMINI_MODEL = "gemma-3-27b-it"  # Specific model you want to use
+   GPT_MODEL = "gpt-4.1-mini"       # OpenAI GPT model you want to use
    ```
 
 6. **Start the Streamlit chat interface**:
@@ -112,7 +114,7 @@ To use local models via vLLM (following previous step **4**):
 | **Frontend** | Streamlit |
 | **Backend** | Python 3.11+ |
 | **Database** | SQLite3 |
-| **LLMs** | Google Gemini, Groq, vLLM (local) |
+| **LLMs** | Google Gemini, Groq, GPT via OpenAI API, vLLM (local) |
 | **API Communication** | Python requests library |
 
 ---

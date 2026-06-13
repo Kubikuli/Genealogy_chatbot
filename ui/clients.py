@@ -13,69 +13,63 @@ import streamlit as st
 
 from config.runtime import (
     DB_PATH,
-    GOOGLE_AI_API_KEY,
-    GEMINI_MODEL,
-    GROQ_API_KEY,
-    GROQ_MODEL,
-    LOCAL_API_KEY,
-    LOCAL_LLM_URL,
-    LOCAL_MODEL,
     NLP_LLM_PROVIDER,
     SQL_LLM_PROVIDER,
+    resolve_provider_api_key,
+    resolve_provider_base_url,
+    resolve_provider_model,
 )
 from core.clients import get_llm_client
 from core.sql import get_db_stats
 
 
+def _build_cached_client(provider: str):
+    normalized_provider = provider.strip().lower()
+    client_kwargs = {
+        "provider": normalized_provider,
+        "api_key": resolve_provider_api_key(provider),
+        "model": resolve_provider_model(provider),
+    }
+    base_url = resolve_provider_base_url(provider)
+    if base_url is not None:
+        client_kwargs["base_url"] = base_url
+    return get_llm_client(**client_kwargs)
+
+
 @st.cache_resource
 def cached_sql_client():
     """Factory for SQL generation LLM client, cached for the Streamlit session."""
-    provider = SQL_LLM_PROVIDER.strip().lower()
-    if provider == "groq":
-        return get_llm_client(provider="groq", api_key=GROQ_API_KEY, model=GROQ_MODEL)
-    if provider == "local":
-        return get_llm_client(
-            provider="local",
-            api_key=LOCAL_API_KEY,
-            model=LOCAL_MODEL,
-            base_url=LOCAL_LLM_URL,
-        )
-    return get_llm_client(provider="google", api_key=GOOGLE_AI_API_KEY, model=GEMINI_MODEL)
+    return _build_cached_client(SQL_LLM_PROVIDER)
 
 
 @st.cache_resource
 def cached_router_answer_client():
     """Factory for router and answer generation LLM client, cached for the Streamlit session."""
-    provider = NLP_LLM_PROVIDER.strip().lower()
-    if provider == "groq":
-        return get_llm_client(provider="groq", api_key=GROQ_API_KEY, model=GROQ_MODEL)
-    if provider == "local":
-        return get_llm_client(
-            provider="local",
-            api_key=LOCAL_API_KEY,
-            model=LOCAL_MODEL,
-            base_url=LOCAL_LLM_URL,
-        )
-    return get_llm_client(provider="google", api_key=GOOGLE_AI_API_KEY, model=GEMINI_MODEL)
+    return _build_cached_client(NLP_LLM_PROVIDER)
+
 
 def current_sql_llm_name() -> str:
     """Returns a name of the currently selected SQL generation LLM provider and model."""
     provider = SQL_LLM_PROVIDER.strip().lower()
     if provider == "groq":
-        return f"Groq ({GROQ_MODEL})"
+        return f"Groq ({resolve_provider_model(provider)})"
+    if provider in {"gpt", "openai"}:
+        return f"OpenAI GPT ({resolve_provider_model(provider)})"
     if provider == "local":
-        return f"Lokální OpenAI-compatible ({LOCAL_MODEL})"
-    return f"Google Gemini ({GEMINI_MODEL})"
+        return f"Lokální OpenAI-compatible ({resolve_provider_model(provider)})"
+    return f"Google Gemini ({resolve_provider_model(provider)})"
 
 
 def current_router_answer_llm_name() -> str:
     """Returns a name of the currently selected natural language processing LLM provider and model."""
     provider = NLP_LLM_PROVIDER.strip().lower()
     if provider == "groq":
-        return f"Groq ({GROQ_MODEL})"
+        return f"Groq ({resolve_provider_model(provider)})"
+    if provider in {"gpt", "openai"}:
+        return f"OpenAI GPT ({resolve_provider_model(provider)})"
     if provider == "local":
-        return f"Lokální OpenAI-compatible ({LOCAL_MODEL})"
-    return f"Google Gemini ({GEMINI_MODEL})"
+        return f"Lokální OpenAI-compatible ({resolve_provider_model(provider)})"
+    return f"Google Gemini ({resolve_provider_model(provider)})"
 
 
 @st.cache_data(show_spinner=False)
