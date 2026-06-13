@@ -29,7 +29,7 @@ LOCAL_API_KEY = st.secrets.get("LOCAL_API_KEY", "")
 # GEMINI_MODEL = "gemini-3.1-flash-lite-preview"
 GEMINI_MODEL = "gemma-4-31b-it"
 GROQ_MODEL = "llama-3.3-70b-versatile"
-GPT_MODEL = "gpt-5.4-mini"
+GPT_MODEL = "gpt-5.4"
 LOCAL_MODEL = "./model-gguf/XiYanSQL-QwenCoder-32B-2504.Q4_K_M.gguf"
 # LOCAL_MODEL = "./model-gguf/SiriusAI-Text2SQL-32B-v3.Q4_K_M.gguf"
 
