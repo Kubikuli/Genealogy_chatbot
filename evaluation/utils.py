@@ -25,15 +25,9 @@ if str(PROJECT_ROOT) not in sys.path:
 
 from config.runtime import (
     DB_PATH,
-    GOOGLE_AI_API_KEY,
-    GEMINI_MODEL,
-    GROQ_API_KEY,
-    GROQ_MODEL,
-    LOCAL_LLM_URL,
-    LOCAL_API_KEY,
-    LOCAL_MODEL,
     NLP_LLM_PROVIDER,
     SQL_LLM_PROVIDER,
+    resolve_llm_provider,
 )
 from core.clients import get_llm_client
 from core.parsing import split_sql_queries
@@ -246,48 +240,20 @@ def load_specialized_cases(
 
 def resolve_model_and_key(provider: str) -> tuple[str, str]:
     """Resolve LLM model name by selected provider, and API key configuration."""
-    normalized_provider = provider.strip().lower()
-
-    # Select model based on provider
-    if normalized_provider == "groq":
-        model_name = GROQ_MODEL
-    elif normalized_provider == "local":
-        model_name = LOCAL_MODEL
-    elif normalized_provider == "google":
-        model_name = GEMINI_MODEL
-    else:
-        raise ValueError(f"Unsupported LLM provider: {provider}")
-
-    # Select API key based on provider
-    if normalized_provider == "groq":
-        api_key = GROQ_API_KEY
-    elif normalized_provider == "local":
-        api_key = LOCAL_API_KEY
-    elif normalized_provider == "google":
-        api_key = GOOGLE_AI_API_KEY
-    else:
-        raise ValueError(f"Unsupported LLM provider: {provider}")
-
-    if normalized_provider != "local" and (not api_key or api_key == "YOUR_API_KEY_HERE"):
-        raise ValueError(
-            f"Missing API key for provider '{normalized_provider}'. "
-            "Make sure to insert your API key in .env file."
-        )
-
+    _, model_name, api_key, _ = resolve_llm_provider(provider)
     return model_name, api_key
 
 
 def build_client(provider: str):
     """Build and configure an LLM client for the specified provider."""
-    model_name, api_key = resolve_model_and_key(provider)
+    canonical_provider, model_name, api_key, base_url = resolve_llm_provider(provider)
     client_kwargs = {
-        "provider": provider,
+        "provider": canonical_provider,
         "api_key": api_key,
         "model": model_name,
     }
-    # Add base URL in case of using local LLM
-    if provider.strip().lower() == "local":
-        client_kwargs["base_url"] = LOCAL_LLM_URL
+    if base_url:
+        client_kwargs["base_url"] = base_url
     return get_llm_client(**client_kwargs), model_name
 
 

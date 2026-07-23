@@ -1,6 +1,7 @@
 databases/
 vllm_venv/
 genealogy_venv/
+env/
 .env
 .streamlit/
 datasets/

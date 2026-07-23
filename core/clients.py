@@ -188,11 +188,14 @@ class GroqClientAdapter:
 
 
 class LocalVLLMClientAdapter:
-    """Adapter for local vLLM server (OpenAI-compatible)."""
+    """Adapter for OpenAI-compatible chat completions backends."""
 
-    def __init__(self, model: str, base_url: str) -> None:
-        """Initialize local vLLM client adapter."""
-        self._client = OpenAI(api_key="local-server", base_url=base_url)
+    def __init__(self, api_key: str, model: str, base_url: Optional[str] = None) -> None:
+        """Initialize OpenAI-compatible client adapter."""
+        if base_url:
+            self._client = OpenAI(api_key=api_key, base_url=base_url)
+        else:
+            self._client = OpenAI(api_key=api_key)
         self._model = model
 
     def generate(self, prompt: str, chat_history: Optional[ChatHistory] = None) -> str:
@@ -253,6 +256,6 @@ def get_llm_client(
         return GeminiClientAdapter(api_key=api_key, model=model)
     if normalized_provider == "groq":
         return GroqClientAdapter(api_key=api_key, model=model)
-    if normalized_provider == "local":
-        return LocalVLLMClientAdapter(model=model, base_url=base_url)
+    if normalized_provider in {"gpt", "openai", "local"}:
+        return LocalVLLMClientAdapter(api_key=api_key, model=model, base_url=base_url)
     raise ValueError(f"Unsupported LLM provider: {provider}")

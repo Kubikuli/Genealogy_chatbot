@@ -22,10 +22,9 @@ from config.prompts_shared import (
     SQL_SURNAME_FIX_PROMPT_TEMPLATE,
 )
 from config.runtime import (
-    GOOGLE_AI_API_KEY,
-    GEMINI_MODEL,
     SQL_GENERATION_MODE,
     NLP_LLM_PROVIDER,
+    resolve_llm_provider,
 )
 from .clients import get_llm_client
 from .parsing import extract_sql_from_response
@@ -93,11 +92,11 @@ def generate_surname_fixed_sql_query(question: str, sql_query: str) -> str:
         sql=sql_query,
         question=question,
     )
-    nlp_client = get_llm_client(
-        provider=NLP_LLM_PROVIDER,
-        api_key=GOOGLE_AI_API_KEY,
-        model=GEMINI_MODEL,
-    )
+    provider, model_name, api_key, base_url = resolve_llm_provider(NLP_LLM_PROVIDER)
+    client_kwargs = {"provider": provider, "api_key": api_key, "model": model_name}
+    if base_url:
+        client_kwargs["base_url"] = base_url
+    nlp_client = get_llm_client(**client_kwargs)
     return extract_sql_from_response(nlp_client.generate(prompt)).strip()
 
 
