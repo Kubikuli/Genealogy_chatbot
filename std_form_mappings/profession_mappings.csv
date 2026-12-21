@@ -1,0 +1,658 @@
+﻿Raw_Value,Standard_Value,Frequency,Conflict
+Halblahner,PULSEDLAK,1,YES
+Halblahner,PULLANIK,1,YES
+ausgedinger,VYMENKAR,20,YES
+ausgedinger,VYMENIK,11,YES
+ausgedinger,KOVAR,1,YES
+ganlahner,LANIK,3,YES
+ganlahner,SEDLAK,1,YES
+ganzlahenr,SEDLAK,2,YES
+ganzlahenr,LANIK,1,YES
+ganzlahner,LANIK,321,YES
+ganzlahner,SEDLAK,285,YES
+ganzlahner,CELOSEDLAK,46,YES
+geminschank,KOVAR,4,YES
+geminschank,HOSPODSKY,2,YES
+geminschenk,HOSPODSKY,11,YES
+geminschenk,KOVAR,2,YES
+halb,PULLANIK,2,YES
+halb,PULSEDLAK,1,YES
+halbauer,PULLANIK,4,YES
+halbauer,PULSEDLAK,2,YES
+halbbauer,PULLANIK,193,YES
+halbbauer,PULSEDLAK,31,YES
+halblahner,PULLANIK,900,YES
+halblahner,PULSEDLAK,237,YES
+halblohner,PULLANIK,5,YES
+halblohner,PULSEDLAK,5,YES
+hauer,CTVRTNIK,144,YES
+hauer,DOMKAR,6,YES
+hausler,DOMKAR,5845,YES
+hausler,r,1,YES
+hausler,hausler,1,YES
+inwohner,PODRUH,299,YES
+inwohner,NSDL,1,YES
+lanio,CELOSEDLAK,1,YES
+lanio,LANIK,1,YES
+schmeidmeister,KOVAR,7,YES
+schmeidmeister,KREJCI,2,YES
+schmidmeister,KOVAR,10,YES
+schmidmeister,KREJCI,8,YES
+schmiedmeister,KOVAR,12,YES
+schmiedmeister,KREJCI,2,YES
+schneidermeister,KREJCI,34,YES
+schneidermeister,KOVAR,5,YES
+schneidermester,KREJCI,2,YES
+schneidermester,KOVAR,2,YES
+schneidmeister,KREJCI,8,YES
+schneidmeister,KOVAR,1,YES
+taglohner,DELNIK,32,YES
+taglohner,NADENIK,8,YES
+textor,TKADLEC,4,YES
+textor,KREJCI,3,YES
+1/2bauer,PULLANIK,1,NO
+1/4lahner,CTVRTNIK,3,NO
+8tl hauser,OSMINKAR,1,NO
+Bauer,SEDLAK,154,NO
+CONSUL,KONSEL,1,NO
+Consul,KONSEL,2,NO
+"Consule,",KONSEL,1,NO
+Dienstmagd,DEVECKA,9,NO
+Diestmag,DEVECKA,1,NO
+Dunstmagd,DEVECKA,1,NO
+Ganzlahner in 4,SEDLAK,1,NO
+GeminSchenk,HOSPODSKY,1,NO
+Geminholter,HOSPODSKY,1,NO
+Geminschenk,HOSPODSKY,8,NO
+Geminshank,HOSPODSKY,2,NO
+Geminshmid,KOVAR,5,NO
+Gemminschank,HOSPODSKY,1,NO
+Hauer,CTVRTNIK,42,NO
+Hauselr,DOMKAR,1,NO
+Hauser,DOMKAR,1,NO
+Hausler,DOMKAR,130,NO
+Hausler und Fleisch,REZNIK,1,NO
+"Hausler, Fleischhacker",REZNIK,1,NO
+"Hausler, Fleisharka",REZNIK,1,NO
+Inmann,PODRUH,2,NO
+Innmann,PODRUH,2,NO
+Inwhohner,PODRUH,6,NO
+Inwhohner von?,PODRUH,1,NO
+Inwohner,PODRUH,75,NO
+"Jdex,",RYCHTAR,1,NO
+"Jdx,",RYCHTAR,1,NO
+"Judes,",RYCHTAR,1,NO
+Judex,RYCHTAR,20,NO
+"Judex,",RYCHTAR,27,NO
+"Judice,",KONSEL,1,NO
+Judicus G,KONSEL,1,NO
+Judx,RYCHTAR,1,NO
+"Judx,",RYCHTAR,1,NO
+Jumann,PODRUH,2,NO
+Junman,PODRUH,7,NO
+Junmann,PODRUH,5,NO
+Jur,KONSEL,10,NO
+"Jur,",KONSEL,8,NO
+Jur.,KONSEL,1,NO
+Jurat,KONSEL,2,NO
+"Jurat,",KONSEL,3,NO
+Jurat.,KONSEL,2,NO
+"Jurato,",KONSEL,1,NO
+"Juratoa,",KONSEL,1,NO
+Juratus,KONSEL,3,NO
+"Juratus,",KONSEL,13,NO
+Kleihausler,DOMKAR,1,NO
+Kleinhauser,DOMKAR,18,NO
+Kleinhausler,DOMKAR,41,NO
+"Kupler, Inwohner",KUPEC,1,NO
+LD,UCITEL,1,NO
+LDB,UCITEL,1,NO
+LDM,UCITEL,3,NO
+"LDM,",UCITEL,2,NO
+LDMG,UCITEL,14,NO
+LDMR,UCITEL,1,NO
+LDMg,UCITEL,1,NO
+LDR,UCITEL,1,NO
+"LM,",UCITEL,1,NO
+Lanua,LANIK,2,NO
+Lidimagister,UCITEL,1,NO
+"Lidimagister,",UCITEL,2,NO
+"Ludi-rector,",UCITEL,1,NO
+"LudiM,",UCITEL,1,NO
+LudiMag,UCITEL,1,NO
+"Ludimagister,",UCITEL,1,NO
+Ludirector,UCITEL,2,NO
+"Ludirector,",UCITEL,2,NO
+Ludirectore,UCITEL,1,NO
+Mathias,SOUSED,1,NO
+Nachabar,SOUSED,11,NO
+Nachabr,SOUSED,1,NO
+Nachbar,SOUSED,14,NO
+"Nachbar, wit",SOUSED,1,NO
+Sartor,KREJCI,2,NO
+Schank,HOSPODSKY,1,NO
+Schankmeister,HOSPODSKY,1,NO
+Schenk,HOSPODSKY,1,NO
+Schmidt,KOVAR,1,NO
+Schneidermeister,KREJCI,1,NO
+"Schneidermeister, sohn",KREJCI,1,NO
+Schneidermstr,KREJCI,1,NO
+Schulehrer,UCITEL,1,NO
+Schullehrer,UCITEL,16,NO
+Schulman,UCITEL,1,NO
+Schulmeister,UCITEL,11,NO
+Schulmister,UCITEL,1,NO
+Scneidermeister,KREJCI,1,NO
+Shullehrer,UCITEL,1,NO
+Tischlermeister,STOLAR,1,NO
+Vagabundi,VAGABUND,3,NO
+achbar,OSMINKAR,1,NO
+achlahner,OSMINKAR,2,NO
+acht,OSMINKAR,1,NO
+achtelahner,OSMINKAR,1,NO
+achtelehauer,OSMINKAR,1,NO
+achtelhauer,OSMINKAR,5,NO
+achtellahner,OSMINKAR,28,NO
+achtil hauer,OSMINKAR,1,NO
+achtl,OSMINKAR,4,NO
+achtlahn,OSMINKAR,2,NO
+achtlahner,OSMINKAR,43,NO
+achtler,OSMINKAR,1,NO
+achtlhauer,OSMINKAR,1,NO
+achtlhn,OSMINKAR,1,NO
+achtllah,OSMINKAR,5,NO
+achtllahn,OSMINKAR,1,NO
+achtllahner,OSMINKAR,103,NO
+achtlohner,OSMINKAR,1,NO
+actllahner,OSMINKAR,1,NO
+aurifaber,ZLATNIK,3,NO
+ausdeginger,VYMENIK,1,NO
+ausged.,VYMENIK,1,NO
+"ausgedinger, hlb",PULLANIK,1,NO
+ausgedunger,VYMENKAR,8,NO
+ausgeringer,VYMENIK,2,NO
+bauer,SEDLAK,753,NO
+"bauer, PRV",SEDLAK,1,NO
+"bauer, Ruhter",RYCHTAR,1,NO
+"bauer, Ruhter PRV",SEDLAK,1,NO
+"bauer, bekant",SEDLAK,1,NO
+"bauer, burgermeister",STAROSTA,1,NO
+"bauer, deinstmagdt",DEVECKA,1,NO
+"bauer, richter",RYCHTAR,1,NO
+"bauer, rihter",RYCHTAR,1,NO
+"bauer, ruhter",RYCHTAR,3,NO
+bayer,SEDLAK,2,NO
+brauer,SEDLAK,1,NO
+burger,MESTAN,4,NO
+burgermeister,STAROSTA,1,NO
+"burgermester, gnz",STAROSTA,1,NO
+carnarius - řezník,REZNIK,1,NO
+caupo,HOSPODSKY,52,NO
+caupo Frl,HOSPODSKY,1,NO
+"caupo,",HOSPODSKY,17,NO
+cons,KONSEL,1,NO
+"cons,",KONSEL,2,NO
+consul,KONSEL,23,NO
+"consul,",KONSEL,45,NO
+consulis,KONSEL,1,NO
+consulus,KONSEL,1,NO
+czischmanmacher,SVEC,2,NO
+deigsmagdt,DEVECKA,3,NO
+deinesmagd,DEVECKA,2,NO
+deinsmagdt,DEVECKA,1,NO
+df famulus Gtf 22,CELEDIN,1,NO
+"df, famulus GTF 25",CELEDIN,1,NO
+diestmagd,DEVECKA,1,NO
+diestmagdt,SLUZEBNA (matka),1,NO
+"diestmagdt, NCLB",DEVECKA,1,NO
+diiestmagdt,DEVECKA,1,NO
+disetmagdt,DEVECKA,1,NO
+doestmagdt,DEVECKA,1,NO
+drab,DRAB,4,NO
+faber,KOVAR,31,NO
+faber df,KOVAR,1,NO
+faber ferrarius,KOVAR,1,NO
+fabro,KOVAR,1,NO
+famul,CELEDIN,1,NO
+famul DRN 54,CELEDIN,1,NO
+famul df,CELEDIN,1,NO
+"famul, incola df",CELEDIN,1,NO
+famulus,CELEDIN,20,NO
+famulus Brtlb,CELEDIN,1,NO
+famulus FRL 15,CELEDIN,1,NO
+famulus FRL 7,CELEDIN,1,NO
+famulus FRL56,CELEDIN,1,NO
+famulus GTF 17 df,CELEDIN,1,NO
+famulus Nsdl,CELEDIN,1,NO
+famulus PRV 20 df,CELEDIN,1,NO
+famulus PRV 36 df,CELEDIN,1,NO
+famulus Stdnhf,CELEDIN,1,NO
+famulus df,CELEDIN,6,NO
+famulus od militi,CELEDIN,1,NO
+famuly,CELEDIN,2,NO
+"ferschafttuhr, drab",DRAB,1,NO
+fischer,RYBAR,1,NO
+"fleischauer, hausler",REZNIK,1,NO
+fleischhater,REZNIK,1,NO
+fleischhauer,REZNIK,6,NO
+fleischmeister,REZNIK,3,NO
+fleschhauer,REZNIK,1,NO
+fohs,CTVRTNIK,3,NO
+fohs df,CTVRTNIK,2,NO
+"fohs df, famul",CELEDIN,1,NO
+fohsor,CTVRTNIK,103,NO
+fohsor df,CTVRTNIK,3,NO
+"fohsor, fam PRV 26 def",CELEDIN,1,NO
+foshor,CTVRTNIK,3,NO
+gamaindhirt,PASTYR,1,NO
+gameinhort,PASTYR,1,NO
+gamindhirt,PASTYR,1,NO
+ganlyahner,SEDLAK,1,NO
+ganlzahner,SEDLAK,2,NO
+ganylahner,SEDLAK,1,NO
+ganzbauer,SEDLAK,1,NO
+"ganzl, ausged",VYMENIK,1,NO
+ganzlaher,SEDLAK,3,NO
+ganzlhaner,LANIK,1,NO
+ganzlohner,LANIK,1,NO
+gastwirth,HOSPODSKY,1,NO
+gausler,DOMKAR,1,NO
+"gaz df, famul",PODRUH,1,NO
+gaz.,DOMKAR,1,NO
+gazarius,DOMKAR,160,NO
+gazlahner,SEDLAK,1,NO
+gefreiter …,DOMKAR,1,NO
+gemeidhirt,PASTYR,1,NO
+gemeindehirt,PASTYR,2,NO
+gemeindehirten,PASTYR,2,NO
+gemeindeschenk,HOSPODSKY,1,NO
+gemeindhirt,PASTYR,6,NO
+gemeindhirter,PASTYR,1,NO
+gemeindhorten,PASTYR,1,NO
+gemeinhirt,PASTYR,6,NO
+gemeinshmid,KOVAR,1,NO
+gemeinthirt,PASTYR,1,NO
+gemeinwirth,PASTYR,1,NO
+gemendehirt,PASTYR,1,NO
+gemendhirt,PASTYR,2,NO
+gemenhirt,PASTYR,2,NO
+gemenidhiert,PASTYR,1,NO
+gemiendehirt,PASTYR,1,NO
+gemiendhirt,PASTYR,2,NO
+gemienhirt,PASTYR,2,NO
+geminchmid,KOVAR,1,NO
+gemindheirt,PASTYR,1,NO
+gemindhirter,PASTYR,1,NO
+gemindschenk,HOSPODSKY,2,NO
+gemindschuin,HOSPODSKY,1,NO
+gemineschannckr,HOSPODSKY,1,NO
+geminhird,PASTYR,3,NO
+geminhirt,PASTYR,1,NO
+"geminhirt, Biebotby,? …",PASTYR,1,NO
+"geminhirt, Nemschitz",PASTYR,1,NO
+"geminhirt, Stupetschitz",PASTYR,1,NO
+"geminhirt, Trebits",PASTYR,1,NO
+geminholter,PASTYR,3,NO
+geminschenck,HOSPODSKY,1,NO
+geminscheng,KOVAR,1,NO
+"geminschenk, hausler",HOSPODSKY,1,NO
+geminschmid,KOVAR,1,NO
+geminschneid,KOVAR,1,NO
+"geminshanck, Kolerdorf?",HOSPODSKY,1,NO
+geminshank,HOSPODSKY,2,NO
+geminshenck,HOSPODSKY,1,NO
+geminshenk,HOSPODSKY,3,NO
+geminshmid,KOVAR,1,NO
+gmnhirter,PASTYR,1,NO
+grundbeitzer,STATKAR,1,NO
+grundbesitzer,STATKAR,1,NO
+guwester hirter,PASTYR,1,NO
+gw. Bauer,SEDLAK,2,NO
+halb?,PULLANIK,1,NO
+halbalhner,PULLANIK,1,NO
+"halbbauer, GTF",PULLANIK,2,NO
+"halbbauer, soldat",PULLANIK,1,NO
+halbbauser,PULLANIK,1,NO
+halbl,PULLANIK,1,NO
+halblah,PULLANIK,2,NO
+halblahe,PULLANIK,2,NO
+halblahenr,PULLANIK,3,NO
+halblaher,PULLANIK,1,NO
+halblahn,PULLANIK,4,NO
+halblahne,PULSEDLAK,1,NO
+"halblahner, Richter",RYCHTAR,1,NO
+"halblahner, Ruhter",RYCHTAR,4,NO
+"halblahner, ausd",PULLANIK,1,NO
+"halblahner, sohn",PULLANIK,1,NO
+halblaner,PULLANIK,1,NO
+halblhaner,PULLANIK,1,NO
+halbllahner,PULLANIK,1,NO
+hallblahner,PULLANIK,1,NO
+hanzlahner,PULLANIK,1,NO
+hasler,DOMKAR,1,NO
+hasuler,DOMKAR,17,NO
+"hasuler, schneidermeister",KREJCI,1,NO
+hasulerin,DOMKAR,1,NO
+hasusler,DOMKAR,1,NO
+"hauer, achtl",OSMINKAR,1,NO
+hauer?,DOMKAR,1,NO
+hauers,DOMKAR,1,NO
+hauesler,DOMKAR,1,NO
+"hauesler, Ribarek",DOMKAR,1,NO
+haulblahner,PULSEDLAK,1,NO
+hauler,DOMKAR,1,NO
+haulser,DOMKAR,56,NO
+"haulser, webermst",TKADLEC,1,NO
+haulsler,DOMKAR,2,NO
+haulsr,DOMKAR,1,NO
+haus.,DOMKAR,1,NO
+hausaudedinger,VYMENIK,1,NO
+hausaudgedynger,VYMENIK,1,NO
+hausausgedin,VYMENIK,1,NO
+hausausgedinger,VYMENIK,3,NO
+hausausgedunger,VYMENIK,1,NO
+hausche,DOMKAR,1,NO
+hauseler,DOMKAR,1,NO
+hauser,DOMKAR,34,NO
+hausgedinger,VYMENIK,3,NO
+hausl ausgedinger,VYMENIK,1,NO
+"hausl, ausged.",VYMENIK,1,NO
+hausle,DOMKAR,1,NO
+hausleer,DOMKAR,1,NO
+hausler k.k.,DOMKAR,2,NO
+"hausler,",DOMKAR,1,NO
+"hausler, +rsvm",DOMKAR,1,NO
+"hausler, DRN",DOMKAR,2,NO
+"hausler, FRL + lndwh",DOMKAR,1,NO
+"hausler, ausgd",DOMKAR,2,NO
+"hausler, bauer",SEDLAK,2,NO
+"hausler, bekant",DOMKAR,4,NO
+"hausler, deinstm.",DEVECKA,1,NO
+"hausler, deinstmagd",DEVECKA,3,NO
+"hausler, fischer",RYBAR,1,NO
+"hausler, fleischauermst",REZNIK,1,NO
+"hausler, k.k.",DOMKAR,5,NO
+"hausler, mauer",ZEDNIK,1,NO
+"hausler, schneider",KREJCI,1,NO
+"hausler, schneidermeist",KREJCI,1,NO
+"hausler, schneidermst",KREJCI,1,NO
+"hausler, schneidermstr",KREJCI,2,NO
+"hausler,schneidermeister",KREJCI,1,NO
+hauslr,DOMKAR,1,NO
+hauslser,DOMKAR,1,NO
+hauusler,DOMKAR,1,NO
+heerschaft drab,DRAB,2,NO
+heisler,DOMKAR,1,NO
+imann,PODRUH,1,NO
+imannn,PODRUH,1,NO
+inmann,PODRUH,29,NO
+inmann. Pater?,PODRUH,3,NO
+inmanna,PODRUH,1,NO
+innmann,PODRUH,4,NO
+innmanns,PODRUH,6,NO
+innwohner,PODRUH,10,NO
+inq,PODRUH,1,NO
+inql,PODRUH,1,NO
+inql.,PODRUH,1,NO
+inquili,PODRUH,1,NO
+inquilinus,PODRUH,109,NO
+inqulini,PODRUH,1,NO
+inqulinus,PODRUH,2,NO
+inwhner,PODRUH,1,NO
+inwhohner,PODRUH,2,NO
+inwhoner,PODRUH,4,NO
+inwohnaer,PODRUH,1,NO
+"inwohnar, soldat",PODRUH,1,NO
+"inwohner, FRL",PODRUH,1,NO
+"inwohner, Joh",PODRUH,1,NO
+"inwohner, MIK",PODRUH,1,NO
+"inwohner, Math",PODRUH,1,NO
+"inwohner, Pojreshitz",PODRUH,1,NO
+"inwohner, UNG",PODRUH,1,NO
+"inwohner, feldhutter",PODRUH,1,NO
+"inwohner, k.k.",PODRUH,1,NO
+inwonhner,PODRUH,1,NO
+iwohner,PODRUH,1,NO
+"jager, hausler",MYSLIVEC,1,NO
+"jdx,",RYCHTAR,1,NO
+judea,RYCHTAR,1,NO
+judex,RYCHTAR,17,NO
+"judex,",RYCHTAR,7,NO
+"judicus, caupo",KONSEL,1,NO
+"judicus, df",KONSEL,1,NO
+"judx,",RYCHTAR,1,NO
+juidex,RYCHTAR,1,NO
+juman,PODRUH,3,NO
+junmann,PODRUH,31,NO
+jur,KONSEL,3,NO
+"jur,",KONSEL,7,NO
+jurat,KONSEL,1,NO
+"jurat,",KONSEL,1,NO
+juratius,KONSEL,1,NO
+"juratius,",KONSEL,1,NO
+"jurato,",KONSEL,1,NO
+juratus,KONSEL,13,NO
+"juratus,",KONSEL,8,NO
+"k.k. soldat, inwohner",PODRUH,1,NO
+kk hofkrieg,VOJAK,1,NO
+klainhausler,DOMKAR,2,NO
+kleinh,DOMKAR,1,NO
+kleinhas,DOMKAR,1,NO
+kleinhauer,DOMKAR,2,NO
+kleinhaus,DOMKAR,1,NO
+kleinhauser,DOMKAR,2,NO
+kleinhausler,DOMKAR,231,NO
+lania,LANIK,1,NO
+"lanio,",LANIK,1,NO
+lanius,LANIK,1,NO
+"ledig, bauer",SEDLAK,1,NO
+lehrer,UCITEL,3,NO
+ludi-rector,UCITEL,1,NO
+ludimag,UCITEL,1,NO
+ludimagister,UCITEL,5,NO
+ludimaster,UCITEL,1,NO
+ludirector,UCITEL,3,NO
+mauer,ZEDNIK,2,NO
+maurer,ZEDNIK,2,NO
+maurergefall,ZEDNIK,2,NO
+maurergefel,ZEDNIK,1,NO
+maurergehilfer,ZEDNIK,1,NO
+maurergesell,ZEDNIK,1,NO
+maurerpolier,ZEDNIK,1,NO
+mitnachb.,SOUSED,1,NO
+mitnachbar,SOUSED,14,NO
+muhler,MLYNAR,2,NO
+muller,MLYNAR,4,NO
+mullermeister,MLYNAR,1,NO
+nachba,SOUSED,1,NO
+nachbar,SOUSED,534,NO
+nachbarr,SOUSED,1,NO
+nauer,SEDLAK,1,NO
+nocturnus virgil,PONOCNY,1,NO
+oberlehrer,NADUCITEL,1,NO
+pastor,PASTYR,34,NO
+pastor Boikov.,PASTYR,1,NO
+pastor FRL,PASTYR,1,NO
+pastor Gtf,PASTYR,1,NO
+pastor augesden,PASTYR,1,NO
+"pastor,",PASTYR,1,NO
+pastoris,PASTYR,1,NO
+pastoris df,PASTYR,1,NO
+piscator,RYBAR,3,NO
+piskator,RYBAR,1,NO
+"qd inc., consul",KONSEL,1,NO
+"regiment, text",VOJARK,1,NO
+regument atd. Text,VOJAK,1,NO
+richter,RYCHTAR,2,NO
+richter des orts,RYCHTAR,1,NO
+ristici,SEDLAK,1,NO
+risticus,SEDLAK,1,NO
+rust,SEDLAK,35,NO
+rust df,SEDLAK,8,NO
+"rust df, famul",CELEDIN,2,NO
+"rust df, famul FRL 48",CELEDIN,1,NO
+"rust df, famul PRV 10",CELEDIN,1,NO
+rust senior,SEDLAK,2,NO
+"rust, fam. FRL 51",CELEDIN,1,NO
+"rust, famul",CELEDIN,1,NO
+"rust, famul df",CELEDIN,1,NO
+rust.,SEDLAK,324,NO
+rustic,SEDLAK,3,NO
+"rustici, df",SEDLAK,3,NO
+rusticus,SEDLAK,258,NO
+rusticy,SEDLAK,1,NO
+sartor,KREJCI,8,NO
+"sartor,",KREJCI,1,NO
+schankwirth,HOSPODSKY,1,NO
+schenkermeister,HOSPODSKY,1,NO
+schenkwirth,HOSPODSKY,2,NO
+schlesser,ZAMECNIK,1,NO
+schloffer,ZAMECNIK,1,NO
+schlohser,ZAMECNIK,1,NO
+schloser,ZAMECNIK,2,NO
+schlosermeister,ZAMECNIK,3,NO
+schlosser,ZAMECNIK,5,NO
+schlossermeister,ZAMECNIK,1,NO
+schmeid,KOVAR,1,NO
+schmeidenmister,KOVAR,1,NO
+schmeidmstr,KOVAR,1,NO
+schmid,KOVAR,3,NO
+schmidmstr,KOVAR,1,NO
+schmidt,KOVAR,2,NO
+schmidtmeister,KOVAR,8,NO
+schmidtmstr,KOVAR,1,NO
+schnedermeister,KREJCI,6,NO
+schnediermeister,KREJCI,1,NO
+schneidemiste,KREJCI,1,NO
+schneider,KREJCI,6,NO
+"schneider, ledig",KREJCI,1,NO
+schneidermst,KREJCI,1,NO
+schneidermstr,KREJCI,2,NO
+schneidm. ledig,KREJCI,1,NO
+"schneidmeister, Gros Mos",KREJCI,1,NO
+"schneidmeister, ledig",KREJCI,1,NO
+schneidmeyster,KREJCI,1,NO
+schneidmst,KREJCI,1,NO
+schneidmuster,KREJCI,1,NO
+schneidrmeister,KREJCI,1,NO
+schnidermeister,KREJCI,1,NO
+schnied,KREJCI,1,NO
+schnieder,KREJCI,2,NO
+schniedmaister,KOVAR,1,NO
+schnuedmeister,KOVAR,1,NO
+schola-rector,UCITEL,1,NO
+scholi-atcha,UCITEL,1,NO
+schuchmacher,SVEC,1,NO
+schuhmacher,SVEC,30,NO
+schuhmachermister,SVEC,1,NO
+schuhmachermstr,SVEC,3,NO
+schuhmaster,SVEC,1,NO
+schulehrer,UCITEL,2,NO
+schullegrer,UCITEL,1,NO
+schulleherer,UCITEL,1,NO
+schullehler,UCITEL,5,NO
+schullehner,UCITEL,1,NO
+schullehr,UCITEL,1,NO
+schullehrer,UCITEL,122,NO
+"schullehrer, nachb",UCITEL,1,NO
+schullehrr,UCITEL,1,NO
+schuller,UCITEL,2,NO
+schullerer,UCITEL,1,NO
+schullrer,UCITEL,1,NO
+schulmaster,UCITEL,1,NO
+schumacher,SVEC,2,NO
+"schuster, hausler",SVEC,1,NO
+schustermeister,SVEC,4,NO
+"schustermeister, ldg",UCITEL,1,NO
+schustermister,SVEC,1,NO
+shmeidmeister,KOVAR,1,NO
+shneidermeister,KREJCI,1,NO
+shuhmacher meister,UCITEL,1,NO
+shullehrer,UCITEL,2,NO
+shulmann,UCITEL,1,NO
+soldat,VOJAK,6,NO
+sutor,KREJCI,2,NO
+textor et vespillo,TKADLEC,1,NO
+"textor,",KREJCI,8,NO
+"textor, gazariu",KREJCI,1,NO
+"textor, gazarius",TKADLEC,1,NO
+"tischatfn, Ujezd",STOLAR,1,NO
+tischer,STOLAR,1,NO
+tischermeister,STOLAR,3,NO
+tischler,STOLAR,13,NO
+tischlermeister,STOLAR,3,NO
+tischlmeister,STOLAR,1,NO
+tishler,STOLAR,2,NO
+tishlermaister,STOLAR,1,NO
+titchler,STOLAR,1,NO
+titchlermaister,STOLAR,1,NO
+unterlehrer,PODUCITEL,2,NO
+vagab.,VAGABUND,1,NO
+vagabund,VAGABUND,5,NO
+vagabunda,VAGABUND,1,NO
+vagabundi,VAGABUND,1,NO
+vertellahner,CTVRTNIK,1,NO
+viehhalter,CTVRTNIK,1,NO
+vierellahner,CTVRTNIK,2,NO
+vieretllahner,CTVRTNIK,5,NO
+vierlellochner,CTVRTNIK,1,NO
+vierler,CTVRTNIK,2,NO
+vierllahner,CTVRTNIK,1,NO
+vierltlahner,CTVRTNIK,1,NO
+viertel,CTVRTNIK,2,NO
+viertelahner,CTVRTNIK,7,NO
+viertellah,CTVRTNIK,1,NO
+viertellahenr,CTVRTNIK,1,NO
+viertellahner,CTVRTNIK,184,NO
+viertellaner,CTVRTNIK,2,NO
+viertellohner,CTVRTNIK,1,NO
+vierter,CTVRTNIK,6,NO
+"vierter, PRV",CTVRTNIK,1,NO
+viertl,CTVRTNIK,2,NO
+viertlah,CTVRTNIK,6,NO
+viertlaher,CTVRTNIK,1,NO
+viertlahn,CTVRTNIK,3,NO
+viertlahner,CTVRTNIK,60,NO
+viertlehner,CTVRTNIK,1,NO
+viertlellahner,CTVRTNIK,2,NO
+viertlelner,CTVRTNIK,1,NO
+viertlelohner,CTVRTNIK,1,NO
+viertler,CTVRTNIK,169,NO
+viertlerlah,CTVRTNIK,1,NO
+viertlla,CTVRTNIK,1,NO
+viertllachner,CTVRTNIK,1,NO
+viertllah,CTVRTNIK,13,NO
+viertllaher,CTVRTNIK,1,NO
+viertllahn,CTVRTNIK,6,NO
+viertllahner,CTVRTNIK,207,NO
+viertllas,CTVRTNIK,1,NO
+viertller,CTVRTNIK,3,NO
+viertlloh,CTVRTNIK,1,NO
+viertllohner,CTVRTNIK,2,NO
+viertlohner,CTVRTNIK,1,NO
+vigil noct,PONOCNY,1,NO
+vigil nocturn,PONOCNY,1,NO
+virrtlahner,CTVRTNIK,1,NO
+"virtelahner, GTF",CTVRTVNIK,1,NO
+virtellahner,CTVRTNIK,4,NO
+virtellahner GTF,CTVRTVNIK,1,NO
+virther,CTVRTNIK,1,NO
+virtla,CTVRTNIK,1,NO
+virtlah,CTVRTNIK,1,NO
+virtlahner,CTVRTNIK,1,NO
+virtler,CTVRTNIK,9,NO
+virtllah,CTVRTNIK,1,NO
+virtllahner,CTVRTNIK,12,NO
+vitler,CTVRTNIK,1,NO
+vviertler,CTVRTNIK,1,NO
+wagenmaister,KOLAR,1,NO
+wagermeitsr,KOLAR,1,NO
+wagner,KOLAR,7,NO
+wagnermeister,KOLAR,3,NO
+weber,TKADLEC,2,NO
+webermeister,TKADLEC,3,NO
+webermstr,TKADLEC,1,NO
+weinhauer,DOMKAR,1,NO
+wiertler,CTVRTNIK,2,NO
+winzer,VINAR,1,NO
+ziegelschlager,CIHLAR,1,NO
