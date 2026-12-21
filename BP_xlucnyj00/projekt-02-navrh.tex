@@ -1,0 +1,102 @@
+% Bakalarska prace na VUT FIT
+% 2026 Jakub Lůčný
+% ===========================================
+
+\chapter{Návrh řešení}
+\label{chap:navrh}
+Tato kapitola detailně popisuje požadavky na výsledek práce a~návrh jednotlivých částí řešení. Popisuje formát využitých genealogických dat a~návrh schématu zvolené databáze. Dále popisuje zvolený postup včetně odůvodnění výběru právě tohoto postupu. Na závěr kapitoly je krátce popsán postup, jakým způsobem bude výsledný systém vyhodnocen.
+
+\section{Požadavky na výsledné řešení}
+Cílem této práce je vytvořit \textbf{chatbota}, který bude na základě dodaných genealogických dat odpovídat na otázky uživatelů v~přirozeném jazyce. Odpovědi by měly být také v~přirozeném jazyce a~musí vycházet přímo z~dostupných dat. Systém bude schopen zodpovídat jak dotazy na konkrétní údaje ze záznamu vybraného člověka, tak i~otázky, které se týkají jednoduchých rodinných vazeb mezi osobami, ale také souhrnné dotazy typu počet svateb na určitém místě během určitého časového intervalu.
+
+Při odpovídání na dotazy zahrnující příbuzenské vztahy by měl chatbot také zkontrolovat, že platí základní \textbf{sémantická pravidla} (například logická návaznost roku narození a~úmrtí, jestli teoretický věk rodičů odpovídá biologickým možnostem apod.) a~tím zkontrolovat validitu získaných záznamů.
+
+Systém by se měl snažit minimalizovat \uv{halucinace} a~pokud nebude možno odpovědět na otázku pomocí datasetu, neměl by se snažit generovat odpověď pouze na základě naučených informací, ale měl by v~takovém případě odpovědět, že k~zodpovězení dotazu nemá potřebné informace. Měl by být také případně snadno rozšiřitelný o~další data, ze kterých systém vychází při odpovídání.
+
+
+\section{Analýza a~modelování dat}
+\label{sec:dataformat}
+Genealogická data, ze kterých bude chatbot vycházet, byla poskytnuta vedoucím této práce. Jedná se o~přepsané \textbf{matriční záznamy z~farnosti Frelichov} (dnešní Jevišovka) na jižní Moravě. Tato oblast je spojena s~tzv. Moravskými Charváty, původně chorvatskými obyvateli, kteří se zde usadili v~16. století a~až do poloviny 20. století působili jako převážně uzavřená komunita. To mimo jiné dělá tyto matriky specifické svou vysokou rodovou provázaností.
+
+Dataset je ve formátu Microsoft Excel a~obsahuje záznamy křtů, svateb i~úmrtí, každý v~odděleném listu. Záznamy pocházejí od konce 17. století až do konce 19. století. Nejvíce záznamů obsahuje list se křty, který se skládá z~více než 13 tisíc řádků. Tento list zahrnuje údaje ohledně data a~místa narození jak dítěte, tak i~rodičů a~kmotrů. Záznamy obsahují všechny běžné údaje a~často i~další doplňující informace. Jelikož některé údaje jsou vyplněny pouze u~zlomku záznamů a~celkově soubor obsahuje velké množství různých údajů, je potřeba vybrat jen podmnožinu těchto údajů, které budou později použity.
+
+Záznamy jsou z~velké části propojeny pomocí unikátních identifikátorů osob. Výjimkou je list s~úmrtími, ve kterém toto propojení ve velké většině chybí.
+
+Data jsou již dobře strukturovaná, ale jelikož se jedná o~historická data přepsaná z~ručních záznamů, je potřeba zajistit kvalitu těchto dat, eliminovat možné překlepy a~sjednotit různé zápisy stejných jmen.
+
+
+\subsection{Návrh databáze}
+Aby jazykové modely mohly s~těmito daty pracovat, je potřeba je převést do vhodného formátu. Teoreticky některé aktuální jazykové modely již dnes mají dostatečně velké kontextové okno na to, aby bylo možné jim celý tento soubor předat spolu s~otázkou. Toto řešení by ale bylo méně spolehlivé, složitější na ověření, zda odpověď skutečně vychází přímo z~dat, a~především by to značně limitovalo možnost rozšíření výchozího datasetu pouze na velikost kontextového okna daného modelu.
+
+Z výše zmíněných důvodů se nabízí využití systému \textbf{RAG} (viz kapitola~\ref{sec:RAG}) pro obohacování kontextu modelu a~převedení datasetu do vhodného databázového formátu. Běžně používané vektorové databáze se v~tomto případě nehodí, především kvůli silně členěnému, strukturovanému formátu výchozích dat. Zůstávají tedy dvě hlavní možnosti, a~to relační nebo grafové databáze.
+
+Obě tyto databáze je možné použít v~systému RAG. Jejich použití se liší převážně tím, jaká data chceme uchovávat a~jaké dotazy nad nimi chceme provádět. Zvolena byla \textbf{relační databáze}, která umožňuje dotazování na konkrétní záznamy, ale také na souhrnné informace o~celém datasetu. Dotazování na složitější vazby mezi osobami by bylo snazší s~grafovou databází, ale jednoduché vazby o~několik generací je možné realizovat bez potíží i~s~SQL dotazy.
+
+Dále rozhodoval také stav výchozích dat, jelikož záznamy o~úmrtích z~většiny nejsou propojeny pomocí unikátních identifikátorů s~ostatními záznamy, což by bylo výrazně lepší pro grafové databáze. V~neposlední řadě také struktura těchto dat ve formátu Microsoft Excel již připomíná strukturu relační databáze, tudíž je převedení do relační podoby snazší.
+
+Neposledním faktorem při rozhodování byla skutečnost, že je dostupných více a~komplexněji natrénovaných jazykových modelů pro vytváření SQL dotazů, které budou v~systému využity, jak je popsáno níže.
+
+Dále je nutné zvolit konkrétní typ relační databáze. Pro účely práce byla vybrána databáze \textbf{SQLite}, která nabízí snadné nasazení bez nutnosti serverového řešení. Umožňuje databázi uchovávat lokálně v~podobě souboru, což usnadňuje i~jejich případné sdílení. Vzhledem k~tomu, že se data nebudou měnit a~nepředpokládá se k~nim souběžný přístup, představuje toto řešení ideální volbu.
+
+Z velkého množství dostupných údajů ve výchozích datech byla vybrána podmnožina, která bude tvořit tuto databázi. Byly eliminovány například sloupce, které obsahovaly nějaký platný údaj v~méně než desetině všech záznamů a~také sloupce, které nebyly natolik důležité pro daný záznam. Výsledné schéma navržené databáze je znázorněno na~\ref{fig:ERdiagram}.
+
+\begin{figure}[hbt]
+	\centering
+    \includegraphics[trim={15cm 0 15cm 0}, clip, width=1\textwidth]{obrazky-figures/ERfrelichov.pdf}
+    \caption{Návrh schématu relační databáze}
+	\label{fig:ERdiagram}
+\end{figure}
+
+\clearpage
+
+\section{Popis architektury navrženého systému}
+V této části jsou popsány struktura a~fungování celého systému a~také jednotlivé komponenty navrženého systému. Schéma komponent systému je znázorněno na obrázku~\ref{fig:systemPipeline}. Nejprve je popsán tento systém jako celek a~poté jsou probrány podrobněji jednotlivé části.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/systemPipeline.pdf}
+	\caption{Schéma celkové architektury navrženého systému}
+	\label{fig:systemPipeline}
+\end{figure}
+
+Jedná se o~\textbf{agentní RAG} systém využívající dříve zmíněnou SQL databázi~\ref{sec:dataformat}, která uchovává výchozí data. Agentní přístup je výhodný v~situacích, kdy můžeme předem určit základní očekávané typy otázek, na které bude systém reagovat, a~je možné vytvořit specializované agenty pro získání správného kontextu pro většinu z~nich. Celý systém lze rozdělit na 4 části:
+
+\begin{enumerate}
+    \item \textbf{Router} na základě otázky od uživatele rozhodne, který z~modulů označených jako \textbf{specializovaní agenti} bude použit, případně zda není vhodný žádný z~těchto specializovaných agentů a~bude použit \textbf{výchozí agent}.  
+    \item Vybraný agent poté zajišťuje \textbf{získání kontextu} z~databáze potřebného pro vytvoření odpovědi.
+    \item \textbf{Kritik} kontroluje, zda získaný kontext je dostatečný pro zodpovězení a~případně rozhoduje o~opravě či znovuprovedení některých kroků.
+    \item Po získání správného kontextu nebo po maximálním počtu neúspěšných pokusů následuje \textbf{generování finální odpovědi} zobrazené uživateli.
+\end{enumerate}
+
+
+\subsection{Specializování agenti}
+Systém obsahuje několik specializovaných agentů. Každý z~nich zajišťuje získávání správného kontextu pro specifický typ dotazů. Zvolené typy dotazů jsou ty, které v~praxi očekáváme nejčastěji. Konkrétními zvolenými agenty jsou: pro získání detailních informací o~vybraném člověku, pro získání informací o~rodičích dané osoby, informací o~sourozencích, o~potomcích a~pro zmapování celé dostupné mužské linie předků.
+
+Tento agentní přístup rovněž zajišťuje možnost jednoduchého přidání dalších agentů, případně úpravu stávajících.
+
+Oproti využití jediného obecného agenta toto řešení zajišťuje vyšší přesnost u~zvolených typů dotazů, což bylo ověřeno ve výsledném vyhodnocení. Systém navíc umožňuje získávat podkladové záznamy nejen pro samotnou odpověď, ale i~pro následné ověření správnosti záznamů a~splnění stanovených sémantických pravidel jazykovým modelem, který tvoří odpověď.
+
+
+\subsection{Výchozí agent}
+Pokud zadaný dotaz neodpovídá ani jednomu ze specializovaných agentů, bude použit výchozí obecný agent. Jeho podrobnější schéma je znázorněno na obrázku~\ref{fig:defaultAgent}. Tento agent funguje na principu \textbf{text-to-SQL}. To znamená, že se pokusí zadanou otázku, na základě schématu databáze dodaného spolu s~otázkou, transformovat na SQL dotaz, který tuto otázku zodpoví.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/defaultAgent.pdf}
+	\caption{Detailní znázornění výchozího agenta v~systému}
+	\label{fig:defaultAgent}
+\end{figure}
+
+\subsection{Výsledná odpověď}
+Vytvoření finální odpovědi pro uživatele bude zajišťovat jazykový model. Tento model dostane na vstupu otázku uživatele a~v~ideálním případě veškerý potřebný kontext pro její zodpovězení. Na základě tohoto kontextu v~podobě záznamů z~databáze a~sémantických pravidel dodaných společně s~ním rozhodne o~správnosti těchto záznamů a~jejich korektním propojení a~vytvoří odpověď.
+
+
+\section{Metody vyhodnocení výsledného systému}
+Zásadní otázkou je také, jak ověřit funkčnost a~kvalitu tohoto systému. Existují jak testovací sady pro ověření kvality text-to-SQL procesu, tak i~schopnosti modelů odpovídat na otázky. Tyto benchmarky slouží ale především pro ověření kvality modelů po natrénování či fine-tuningu. Proto je potřeba sestavit vlastní testovací sady pro ověření našeho specifického použití.
+
+Nejdůležitějšími částmi systému, jejichž kvalita musí být ověřena, jsou získávání kontextu a~router. Generování konečné odpovědi je také neméně důležité, ale její automatické ověření by bylo poměrně komplikované a~bylo experimentálně zjištěno, že pokud jazykový model dostane odpovídající kontext, tak dokáže vytvořit správnou odpověď ve většině případů. Tyto odpovědi tudíž budou ověřeny manuálně a~testování je zaměřeno především na~router a~agenty.
+
+Pro vyhodnocení routeru i~jednotlivých agentů budou vytvořeny samostatné testovací datasety. Jeden pro router, pro specializované agenty, pro výchozího agenta a~také pro~spojení těchto částí dohromady.
+
+Je třeba uvést, že kvalita a~vyhodnocení výsledku práce závisí z~velké části na spolehlivosti a~kvalitě použitých jazykových modelů.
+

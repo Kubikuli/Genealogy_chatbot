@@ -1,0 +1,246 @@
+% Bakalarska prace na VUT FIT
+% 2026 Jakub Lůčný
+% ===========================================
+
+\chapter{Implementace}
+\label{chap:implementace}
+Následující kapitola popisuje realizaci celého projektu, a~to v~chronologickém pořadí, v~jakém byly jednotlivé části vypracovány, tak, že na sebe logicky navazují. Implementace celého projektu je realizována v~jazyce Python, jelikož nabízí řadu knihoven jak pro efektivní manipulaci s~daty, tak i~pro snadnou práci s~jazykovými modely a~snadné propojení jednotlivých částí systému.
+
+\section{Celková struktura výsledného řešení}
+Strukturu řešení lze rozdělit na tři logické celky. První z~nich se zabývá zpracováním výchozího datasetu, jeho očištěním, normalizací jednotlivých sloupců do jednotného formátu a~převedením do databázové podoby.
+
+Druhá část poté řeší samotnou realizaci chatbota, jednotlivé moduly agentního systému a~práci s~databází. Zahrnuje také jednoduché GUI pro chatbota.
+
+Třetí část se zabývá kontrolou schopností jednotlivých částí a~celkovým vyhodnocením fungování systému. Zahrnuje jak sestavení vlastních testovacích datasetů, tak i~skripty pro~automatické vyhodnocení jednotlivých částí pomocí těchto datasetů. Během vývoje sloužily především pro ověření jednotlivých změn a~postupného iterativního vývoje a~vylepšování systému. Slouží však také pro přibližný přehled, jaké procento z~možných očekávaných dotazů je systém schopný zpracovat, jelikož dataset byl vytvořen před implementací chatbota a~obsahuje očekávané otázky.  
+
+
+\section{Zpracování a~úprava datasetu}
+Nezbytným základem pro implementaci RAG systému je kvalitní databáze. Data jsou již strukturovaná ve formátu Microsoft Excel. Jejich obsah a~přesná struktura jsou blíže popsány v~sekci~\ref{sec:dataformat}. Před jejich převedením do SQL databáze je nejprve potřeba zajistit jejich kvalitu. K~tomu slouží následující 4 skripty v~adresáři \texttt{dataset\_preprocessing/}:
+
+\begin{itemize}
+    \item \texttt{check\_data\_quality.py}: Tento skript slouží především pro odhalení překlepů, chybějících hodnot a~neplatných záznamů. Jeho vstupem je soubor ve formátu Microsoft Excel. Postupně prochází celý tento vstupní soubor a~kontroluje hodnoty v~jednotlivých sloupcích. Kontroluje například, jestli každé datum je v~běžných intervalech, unikátnost identifikátorů, které mají být použity v~databázi jako primární klíče, dále jestli se ve sloupcích, kde je očekávána číselná hodnota, opravdu taková nachází, nebo jestli rok narození není větší než rok úmrtí. Výstupem jsou výpisy v~terminálu, které říkají, na jakém řádku a~jakém sloupci se nachází neplatná hodnota, která je potřeba opravit nebo odstranit. Jednotlivé úpravy poté musí být prováděny manuálně, jelikož každý tento nedostatek potřebuje individuálně posoudit a~často lze daný údaj opravit a~není potřeba záznam odstraňovat.
+    \item \texttt{prep\_std\_mappings.py}: Některé sloupce, jako jsou jména, příjmení, povolání a~místa původu, je potřeba převést do sjednoceného formátu. Část těchto údajů již sjednocena je a~toho využívá tento skript. Z~již sjednocených údajů vytváří slovník, který mapuje původní slova na sjednocené výrazy. Na vstupu je opět soubor formátu Microsoft Excel a~z~něj se z~daných sloupců získají všechny kombinace původních hodnot s~normalizovanou formou. Tento slovník je poté exportován do souboru ve formátu CSV.
+    \item \texttt{find\_missing\_mappings.py}: Jako další krok by mohlo stačit pouze načíst získaný slovník z~předchozího skriptu a~podle něj namapovat všechny výrazy na sjednocené hodnoty. Tento krok ale není možný, jelikož slovník obsahuje některé konfliktní hodnoty, kdy se jeden výchozí výraz mapuje na dva a~více různých a~také některé výrazy nejsou mapovány na žádné. První z~těchto problémů je potřeba vyřešit manuálně a~rozhodnout, která z~verzí je správná, a~s~druhým pomáhá tento skript. Projde znovu všechny sloupce, jejichž hodnoty mají být sjednoceny, a~klíče, kterým není ve~slovníku přiřazena žádná hodnota, vypíše do nového souboru.
+    \item \texttt{standardization.py}: S~očištěným datasetem a~kompletním slovníkem pro překlad je možné provést poslední potřebný krok a~standardizovat jména a~další údaje. K~tomu slouží tento skript, který vezme očištěný, ale nestandardizovaný soubor ve formátu Excel a~podle slovníku standardizuje jednotlivé výrazy ve sloupcích do nových sloupců. Pro vyhledání cílové hodnoty ve slovníku je primárně použito přesné vyhledání, ale pokud není nalezen žádný výsledek, je použito hledání na základě Levenštejnovy editační vzdálenosti, které přiřadí klíči nejbližší možnou hodnotu. Pro výpočet této vzdálenosti je použita implementace z~knihovny \texttt{rapidfuzz}.
+\end{itemize}
+
+Databázový skript \texttt{create\_sql\_db.py} slouží pro vytvoření SQL databáze podle struktury očištěných dat ve formátu Microsoft Excel. Struktura těchto dat odpovídá navrženému schématu \ref{fig:ERdiagram}. Kromě vytvoření databáze a~jejího schématu tuto databázi následně také naplní daty ze stejného souboru.
+
+Skript také kromě automatických indexů nad primárními klíči vytváří několik dalších pro zrychlení provádění dotazů.
+
+
+\section{Chatbot}
+Cílem implementace je vytvořit chatbota, který za pomoci jazykových modelů zpracuje záznamy z~databáze a~odpoví na otázku uživatele. Tento proces ale zahrnuje několik kroků a~několik volání různých jazykových modelů obsažených v~mnoha skriptech. Následující odstavce popisují a~odůvodňují výběr konkrétních použitých jazykových modelů a~poté popisují jednotlivé moduly a~z~jakých částí se skládají. Přechody a~interakce mezi těmito moduly je možné vidět na obrázku~\ref{fig:pipelineActivity}. Detailní popis jednotlivých částí je uveden v~odstavcích následujících pod diagramem.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/PipelineActivityDiagram.pdf}
+	\caption[Diagram aktivit jednotlivých modulů implementovaného systému]{Diagram aktivit jednotlivých modulů implementovaného systému. Znázorňuje průchod systémem a~interakci mezi moduly.}
+	\label{fig:pipelineActivity}
+\end{figure}
+
+\clearpage
+
+\subsection{Použití jazykových modelů}
+\label{sec:usedLLM}
+Podstatnou částí implementace je samotné použití jazykových modelů. Ty jsou využity v~každé části implementovaného systému, jak pro router, který rozhoduje, který z~agentů bude použit, tak i~pro tvorbu SQL dotazů pro získání dat z~databáze a~také pro vytvoření odpovědi na základě těchto získaných dat. Proto je důležité vybrat správné modely pro co nejvyšší kvalitu systému, ale zároveň využít modely, které jsou dostupné zdarma, případně je možné je provozovat lokálně.
+
+Pro řešení by bylo ideální použití nejpokročilejších jazykových modelů, jako jsou například modely GPT-5 nebo modely z~rodiny Gemini. Tyto modely jsou však dostupné primárně komerčně. Bezplatné použití je většinou pouze přes jejich webová rozhraní, ale pro účely této implementace je nezbytný přístup skrz API, jehož použití je většinou striktně komerční, případně omezeno velmi striktními kvótami. Z~toho důvodu je nutné najít jinou možnost, jak a~jaké modely použít.
+
+Některé společnosti jako Google nebo xAI (Grok) umožňují bezplatný API přístup k~jejich modelům. Tento přístup je ale limitovaný a~přístup k~Gemini modelům je omezen řádově na nízké desítky dotazů za den. Google dále nabízí přístup ke svým menším open-source modelům Gemma. Tyto modely jsou podstatně menší (největší z~nich, \textbf{Gemma 3 27B}~\cite{gemmateam2025gemma3technicalreport}, jak název napovídá, má \uv{pouze} 27 miliard parametrů), ale umožňují využít až 14 400 dotazů za den\footnote{https://aistudio.google.com/rate-limit}.
+
+Další možností je lokální nasazení modelu. Je dostupných i~mnoho open-source modelů. Jedním z~nejvýznamnějších zástupců jsou Llama 4 modely od společnosti Meta~\cite{Llama4Docs}. Dále ekosystém Hugging Face\footnote{https://huggingface.co/}, který mimo jiné slouží jako místo, kde jsou modely zveřejňovány a~je možné si je bezplatně stáhnout a~používat lokálně. Tyto modely jsou výrazně menší a~méně kvalitní než například zmíněné modely ChatGPT, ale jejich lokální nasazení umožňuje neomezené používání, práci se soukromými daty a~případně i~další doladění pomocí fine-tuningu. 
+
+Na základě experimentů s~různými modely a~metodami byly vybrány dva konkrétní. Již zmíněná \textbf{Gemma 3} pro práci s~přirozeným jazykem a~\textbf{XiYan-SQL}~\cite{XiYanSQL} pro práci s~SQL dotazy.
+
+\begin{itemize}
+    \item \textbf{Gemma 3} umožňuje snadný bezplatný přístup prostřednictvím API s~dostatečně velkým limitem použití pro daný účel a~na svou velikost dosahuje dobrých výsledků na benchmarcích. Jedná se o~model trénovaný pro všeobecné použití s~vlastními instrukcemi, který zvládá i~češtinu~\cite{gemmateam2025gemma3technicalreport}. V~systému je využit jako router pro rozhodování o~aktivaci jednotlivých agentů, částečně jako kritik a~pro tvorbu výsledné odpovědi. Pro zvolené účely se osvědčil, nicméně pro generování SQL dotazů je vhodnější využít modely k~tomuto účelu trénované, jelikož takové modely jsou běžně dostupné a~dosahují vyšší úspěšnosti.
+    \item \textbf{XiYan-SQL} je jeden z~modelů specificky trénovaných výhradně pro tvorbu SQL dotazů. Byl vybrán, protože dosahuje druhého nejlepšího výsledku na benchmarku BIRD\footnote{Jeden ze dvou nejpoužívanějších benchmarků pro porovnání text-to-SQL schopností modelů (https://bird-bench.github.io/).}~\cite{BIRD2024li} z~open-source modelů. Tento benchmark, sloužící pro vyhodnocení text-to-SQL systémů, obsahuje otázky, které vyžadují hluboké porozumění obsahu databáze i~doplňujících kontextových informací pro jejich správné převedení na~SQL dotaz. Jediný open-source model, který na~benchmarku BIRD dosahoval lepších výsledků, byl model Infly-RL-SQL-32B~\cite{Infly}. Ten ale v~experimentech dosahoval výrazně nižší kvality při tomto specifickém použití, zejména protože hůře následoval vlastní instrukce v~promptech. Model byl stažen z~Hugging Face a~lokálně běží pomocí vLLM~\cite{vLLM2023kwon}. Je využit pro tvorbu a~úpravu SQL dotazů specializovanými i~obecným agentem. Jeho přesnost je dále zvýšena pomocí metod tzv. \textit{učení v~souvislostech} (viz sekce~\ref{sec:inContextLearning}), tedy přidání specifických instrukcí a~několika příkladů do promptu spolu s~otázkou uživatele.  
+\end{itemize}
+
+Oba tyto modely byly trénovány převážně na anglických textech a~proto vykazují vyšší přesnost při následování instrukcí v~angličtině. Z~toho důvodu jsou všechny následující ukázky systémových instrukcí pro modely v~angličtině. Další výhodou tohoto přístupu je nižší spotřeba tokenů a~rychlejší zpracování. Při použití češtiny totiž přítomnost diakritiky vede k~častější fragmentaci slov do většího počtu tokenů, což zvyšuje výpočetní náklady i~latenci modelu~\cite{HuggingFaceTokenization}.
+
+U modelu Gemma 3, případně u~jakéhokoliv jiného použitého modelu s~přístupem přes API, se může vyskytnout chyba při volání související s~limitem v~podobě kvót. Tyto modely mají omezené maximální použití jak na den, tak i~během jedné minuty. Implementace tento problém řeší a~pokud se při volání vrátí chyba související s~limitem, systém se neukončí, ale počká a~za daný časový interval se o~zavolání modelu pokusí znovu. Toto opakování může proběhnout až pětkrát, s~tím, že časový limit se pokaždé zvětšuje.
+
+V neposlední řadě, jelikož veškeré SQL dotazy generují jazykové modely, je nutné řešit také bezpečnost. Ta je v~tomto systému zajištěna třemi vrstvami. První vrstvu tvoří instrukce v~promptu přikazující modelu, aby nevytvářely jiné než \texttt{SELECT} dotazy. Dále jsou všechny vytvořené dotazy před provedením nad databází zkontrolovány, zda opravdu neobsahují žádné škodlivé dotazy typu \texttt{DELETE, DROP} apod. A~pro maximální jistotu je také databázový soubor otevřen pouze pro čtení.
+
+Důležitým aspektem implementace je také obecná struktura všech použitých promptů. Ty jsou sestaveny tím způsobem, že části těchto promptů, které jsou proměnné (jako například otázka uživatele apod.), se nacházejí až relativně ke konci promptů. Tato architektura efektivně využívá tzv. \textit{prefix caching} při volání modelu, což vede k~několikanásobnému zrychlení odezvy provádění opakovaných volání díky znovupoužití vypočítaných hodnot pozornosti pro neměnnou počáteční část promptu.
+
+
+\subsection{Router}
+Router slouží jako vstupní modul agentního RAG systému. Jeho funkcí je na základě otázky uživatele a~dodaného seznamu dostupných agentů rozhodnout, který agent se má použít pro získání potřebných záznamů z~databáze. V~agentních RAG systémech je nejběžněji pro~tuto činnost používán jazykový model a~stejný přístup je zvolen i~v~této implementaci. Jak bylo popsáno v~sekci~\ref{sec:usedLLM}, jako router slouží model Gemma 3. Tomuto modelu je předána otázka uživatele spolu s~instrukcemi (viz výpis~\ref{prompt:router}). Na základě instrukcí a~popisu agentů jednoho z~agentů vybere a~vypíše volbu ve formátu JSON spolu se zdůvodněním výběru a~s~hodnotou od~0 do 1, která označuje jeho jistotu, že vybral správného agenta. Tato odpověď ve~formátu JSON je automaticky zpracována, extrahuje se z~ní název zvoleného agenta, který se následně zavolá. Úplné znění promptu je dostupné v~příloze~\ref{chap:appendRouter}.
+
+
+\begin{listing}[htbp]
+\begin{minted}[breaklines]{markdown}
+You are a~router that chooses one context-retrieval agent for genealogy questions. Choose based on what user asked for and what details he specified.
+
+## Available agents:
+1) person_lookup_agent
+2) siblings_lookup_agent
+3) parents_lookup_agent
+4) children_lookup_agent
+5) paternal_line_lookup_agent
+6) default_sql_agent
+7) out_of_scope_agent
+
+## Rules:
+- Choose exactly one agent.
+- If confidence is low choose default_sql_agent.
+- Return ONLY valid JSON following the schema, no markdown, no code blocks.
+
+## Required JSON schema: {schema}
+
+Question: {question}
+\end{minted}
+\vspace{-1em}
+\caption{Zkráceá ukázka instrukcí pro jazykový model představující router}
+\label{prompt:router}
+\end{listing}
+
+
+\subsection{Agenti}
+Poté co je odpověď routeru automaticky zpracována, se změny zobrazí v~uživatelském rozhraní a~aktivuje se model XiYan-SQL. Dalším krokem je vytvoření SQL dotazu, o~který se vždy stará tento model. Model pouze podle zvoleného agenta dostane jiný prompt. Činnost u~všech specializovaných agentů je podobná, pouze u~výchozího agenta se postup liší. Z~toho důvodu je dále popsán odděleně.  
+
+
+\subsubsection{Specializovaní agenti}
+Specializovaní agenti jsou použiti zejména pro vyšší přesnost celého systému, ale také pro snadnější získání všech potřebných záznamů, které jsou nezbytné později pro ověření sémantických pravidel rodinných vztahů a~tím platnost těchto záznamů.
+
+Zvoleni a~použiti jsou následující specializovaní agenti, vypsaní včetně krátkého popisu jejich použití:
+\begin{description}
+    \item[\texttt{person\_lookup\_agent}] Slouží pro vyhledání veškerých dostupných záznamů ze všech knih o~konkrétní osobě.
+    \item[\texttt{siblings\_lookup\_agent}] Zpracovává dotazy zahrnující sourozence specifikované osoby.\\Získá detailní záznamy o~narození všech sourozenců.
+    \item[\texttt{parents\_lookup\_agent}] Získává záznamy pro otázky vyžadující informace o~rodičích blíže specifikované osoby. Vyhledá jak detailní informace o~narození rodičů, tak i~jejich svatbě.
+    \item[\texttt{children\_lookup\_agent}] Vyhledává detailní informace o~narození všech potomků specifikované osoby.
+    \item[\texttt{paternal\_line\_lookup\_agent}] Slouží pro rekonstrukci rodokmenu (pouze všichni dostupní mužští předci) dané osoby.
+    \item[\texttt{out\_of\_scope\_agent}] Zpracovává otázky nespadající do domény historie obcí a~genealogie.
+\end{description}
+
+Tito agenti negenerují celý SQL dotaz sami. Dostanou na vstupu šablonu SQL dotazu, která zaručuje získání všech potřebných záznamů a~pouze na místě filtrů za \texttt{WHERE} klauzulí obsahuje vynechané místo pro tyto filtry označené jako \texttt{\_\_FILTERS\_\_}. Příklad šablony viz výpis~\ref{prompt:SQLtemplate}. Kompletní podoba všech šablon je součástí přílohy~\ref{chap:appendSpecialAgent}.
+
+Agenti jsou instruováni, aby vytvořili pouze potřebné filtry podle otázky, ale nevytvářeli celý dotaz. Takto vytvořené filtry následně v~šabloně nahrazují všechny výskyty \texttt{\_\_FILTERS\_\_}. Díky tomu je možné jednoduše nahradit více výskytů tohoto zástupného slova a~provést více SQL dotazů. Všichni agenti dostávají stejné instrukce. Rozdíl spočívá pouze v~šabloně přiložené v~promptu a~v~otázce.
+
+\begin{listing}
+\begin{minted}[breaklines]{sql}
+    SELECT narozeni.*, umrti.*, svatby.* FROM narozeni 
+    LEFT JOIN umrti ON umrti.IDX_osoby = narozeni.IDX_osoby 
+    LEFT JOIN svatby ON svatby.zenich_IDX = narozeni.IDX_osoby OR
+        svatby.nevesta_IDX = narozeni.IDX_osoby 
+    WHERE __FILTERS__;
+\end{minted}
+\vspace{-1em}
+\caption{Příklad šablony agenta \texttt{person\_lookup\_agent}}
+\label{prompt:SQLtemplate}
+\end{listing}
+
+Až na agenta \texttt{person\_lookup\_agent} jsou ostatní šablony vytvořeny s~CTE (Common Table Expression) dotazy, což umožňuje vyhledání záznamů v~různých tabulkách bez nutnosti je spojovat.
+
+Při rekonstrukci mužské linie předků pomocí agenta \texttt{paternal\_line\_lookup\_agent} je použit rekurzivní CTE dotaz, který umožňuje jednoduše rekurzivně získat všechny mužské předky za použití propojení záznamů pomocí unikátního identifikátoru otce u~narozených dětí. Toto vyhledávání skončí v~případě, že unikátní identifikátor otce chybí nebo pokud příslušný záznam, na který odkazuje identifikátor, v~databázi neexistuje.
+
+Agent \texttt{out\_of\_scope\_agent} jako jediný neslouží k~získávání dat z~databáze. Pokud router rozhodne o~jeho aktivaci, agent pouze uživateli oznámí, že jeho dotaz nespadá do podporované domény systému. Při jeho aktivaci není volán žádný jazykový model, čímž se šetří výpočetní zdroje a~zkracuje se doba odezvy.
+
+\subsubsection{Výchozí agent}
+Výchozí agent je použit v~případě, kdy ani jeden z~definovaných specializovaných agentů není vhodný. Funguje na principu text-to-SQL (teoreticky blíže popsaném v~sekci~\ref{sec:text2sql}), vytváří tedy celý SQL dotaz sám, bez šablony na rozdíl od specializovaných agentů.
+
+K vygenerování dotazu je opět použit model XiYan-SQL, tentokrát však s~využitím výrazně odlišného promptu oproti specializovaným agentům. Tento prompt je velmi rozsáhlý. Instruuje model, aby vytvořil celý dotaz, a~definuje řadu pravidel a~doporučení, jak tyto dotazy vytvářet. Výsledná podoba promptu je výsledkem iterativního vývoje a~průběžného testování. Během tohoto procesu byly identifikovány oblasti a~typy otázek, ve kterých model nejčastěji chyboval, a~prompt byl podle toho adekvátně upravován.
+
+Mimo tyto instrukce prompt obsahuje také schéma celé databáze s~krátkým popisem jednotlivých sloupců. Na~rozdíl od~klasického zápisu DDL (\textit{Data Definition Language}), tento systém využívá specializovaný formát zápisu zvaný \textbf{M-Schema}.
+
+Formát DDL představuje doslovný export standardních SQL příkazů (typicky \texttt{CREATE TABLE}), které definují tabulky, datové typy, primární a~cizí klíče a~případně komentáře k~jednotlivým sloupcům. Tento formát obsahuje pro jazykové modely redundantní syntaxi, což může zbytečně zabírat část kontextového okna a~zvyšovat počet spotřebovaných tokenů. 
+
+Naproti tomu formát M-Schema je navržen jako serializovaná, komprimovaná reprezentace téhož schématu. Namísto úplné SQL syntaxe využívá specifické symboly pro zápis a~reprezentaci vztahů mezi tabulkami a~sloupci. Tento formát zápisu byl navržen specificky pro trénování použitého modelu XiYan-SQL~\cite{XiYanSQL}. Ukázka použitého zápisu ve formátu M-Schema je v příloze~\ref{chap:appendSchema}. Dále prompt obsahuje tzv. \textit{few-shot examples}, což jsou konkrétně 4~příklady otázek a~k~nim vytvořených SQL dotazů. Kompletní znění promptu je opět k~nalezení v~příloze~\ref{chap:appendGeneralAgent}.
+
+Na základě těchto komplexních instrukcí, dotazu uživatele, schématu databáze a~příkladů model vytvoří SQL dotaz, který získá potřebná data z~databáze pro zodpovězení otázky.
+
+
+\subsection{Kritik}
+\label{sec:queryFixing}
+Tento modul je často v~agentních systémech implementován opět pomocí LLM. V~tomto řešení tomu je tak pouze částečně. Systém automaticky, bez volání modelů, identifikuje případné chyby. Jazykový model je aktivován podmíněně až na základě nálezu chyby, což vede ke snížení latence systému. Vzhledem k~tomu, že v~krajních případech proces zahrnuje 2~až~8 volání modelů, při použití dalšího volání pro nalezení chyb by se tento rozsah zvýšil na~3~až~9 volání. Automatická identifikace se zaměřuje na nejčastější nedostatky identifikované pomocí průběžného testování během implementace.
+
+Pracuje v~několika krocích. První z~nich hodnotí \textbf{stav po provedení vytvořeného dotazu} nad databází. Zkontroluje, jestli provedení proběhlo bez chyb a~jestli byly získány nějaké výsledky. Nepřítomnost výsledků nemusí hned znamenat chybný dotaz, nicméně během vývoje často docházelo k~situacím, kdy dotaz proběhl v~pořádku, ale se špatně nastavenými filtry.
+
+Pokud provádění dotazu skončilo s~chybou nebo bez výsledků, znovu se zavolá model XiYan-SQL, ale s~upraveným promptem. Prompt obsahuje příslušnou chybovou hlášku, původní otázku i~SQL dotaz, schéma databáze a~instrukce. Instrukce jsou zaměřeny na nejčastější chyby a~návod, jak tyto chyby odstranit. Kompletní znění se opět nachází v~příloze~\ref{chap:appendCritic}.
+
+Instrukce v~promptu závisí na tom, jestli byl původně použit specializovaný agent nebo výchozí agent. Oba prompty se liší pouze minimálně a~oba cílí na stejné chyby a~jejich úpravy. Rozdíl je způsoben tím, že specializovaní agenti generují pouze filtry pro celý dotaz a~tím pádem pro opravu stačí opět předat pouze tyto filtry.
+
+Pokud po předchozí opravě znovu dotaz selže s~chybou, další pokus už se neprovádí a~uživateli je vypsána automatizovaná chybová zpráva. Pokud po opravě dotaz neselže, ale nevrátí žádné výsledky, pokračuje se druhým krokem.
+
+Druhým krokem je pokus o~\textbf{opravu chybných tvarů převážně jmen a~příjmení}. Jelikož skloňování českých příjmení způsobovalo při testování největší množství chyb, byl zvolen samostatný krok pro jejich opravu. Experimentálně bylo zjištěno, že nejlepším způsobem, jak tvary ve filtrech opravovat, je použití dalšího jazykového modelu se zvláštním promptem. Tímto modelem byla zvolena již dříve použitá Gemma 3. Ta byla trénovaná na~obecnějších úkolech oproti modelu XiYan-SQL a~zvládá skloňování lépe.
+
+Model dostane na vstupu prompt obsahující potenciálně chybný SQL dotaz, otázku pro kontext a~instrukce spolu s~několika příklady skloňování jmen. V~instrukcích je mimo jiné uvedeno, aby opravoval pouze tvary jmen a~příjmení ve filtrech SQL dotazu a~aby používal klíčová slova \texttt{LIKE} a~\texttt{NOT LIKE} spolu se znakem \texttt{\%} namísto exaktního vyhledávání pomocí \texttt{=} a~\texttt{!=}.
+
+Tento krok je prováděn u~specializovaných agentů i~u~výchozího agenta bez rozdílů v~promptu. Pokud u~výchozího agenta i~po druhém kroku dotaz skončí s~chybou nebo bez výsledků, je uživateli zobrazena zpráva, která ho o~tom informuje, a~další generování odpovědi již neprobíhá. Pokud druhý krok selže u~specializovaného agenta, aktivuje se výchozí agent, který se pokusí získat správné záznamy.
+
+
+\subsection{Generování odpovědi}
+Po úspěšném získání záznamů pomocí SQL dotazu je potřeba získaná data zpracovat a~předat uživateli v~přirozeném jazyce. K~tomu slouží další zavolání jazykového modelu, tentokrát opět modelu Gemma 3. Modelu jsou předány získané záznamy spolu s~krátkým popisem toho, co tyto záznamy reprezentují, původní otázkou od uživatele a~instrukcemi. Součástí úkolu volaného modelu je i~zkontrolovat platnost získaných záznamů podle dat v~nich uvedených. Za tímto účelem jsou součástí instrukcí také následující \textbf{sémantická pravidla}, podle kterých se má model řídit při rozhodování.
+
+Pravidla byla zvolena tak, aby byla ověřitelná na základě dostupných údajů v~záznamech. Jedná se o~základní pravidla, pomocí nichž je otestována základní schopnost jazykových modelů rozhodovat o~jejich splnění. V~případě potřeby lze pravidla snadno rozšířit a~integrovat nová do instrukcí promptu. Pravidla vycházejí z~biologických omezení a~historických zvyklostí v~daném období, ze kterého pocházejí. Jejich účelem je odhalit chyby vzniklé digitalizací a~přepisem, což následně vede ke zvýšení kvality generovaných odpovědí.
+
+Sémantická pravidla pro validaci záznamů:
+\begin{itemize}
+    \item Všechny roky musí být v~logické návaznosti
+    \item Matka musí být mladší 63 let ale starší než 13 let
+    \item Otec musí být mladší 83 let a~starší než 14 let
+    \item Datum úmrtí rodičů musí být starší než narození jejich potomků (s výjimkou otce, který může zemřít až 9 měsíců před narozením jeho potomka)
+    \item Sourozenci se mohou narodit ve stejný den (nebo i~den po sobě) nebo alespoň 9 měsíců od sebe, ale ne více než 50 let od sebe.
+    \item Sourozenci musí mít stejného otce i~matku
+    \item Nevěsty musí mít minimálně 12 let a~ženichové 14 let 
+    \item Člověk se může znovu oženit pouze po smrti předchozího partnera
+    \item Smrt musí být poslední událost/zmínka o~daném člověku v~záznamech
+\end{itemize}
+
+Podle těchto pravidel a~dalších instrukcí model odpoví na otázku. V~případě, že nemá dostatek dat nebo dostatečně přesná data pro zodpovězení, oznámí to uživateli a~nebude uvádět smyšlené údaje.
+
+
+\subsection{Konfigurace}
+Pro zajištění modularity a~snadné přenositelnosti mezi různými prostředími je systém plně parametrizovatelný. Veškerá nastavení jsou soustředěna v~konfiguračních souborech s~prefixem \texttt{config\_}, což umožňuje úpravu chování aplikace bez nutnosti zásahu do samotného zdrojového kódu. Hlavní nastavení je umístěno v~souboru \texttt{config\_runtime.py}, v~ostatních souborech se nacházejí konkrétní podoby promptů.
+
+Konfigurace také zahrnuje správu citlivých údajů, jako jsou API klíče. Ty jsou z~bezpečnostních důvodů odděleny od logiky aplikace a~ukládají se do souboru \texttt{.env}, který je potřeba vytvořit podle přiložené šablony \texttt{.env.example}.
+
+Hlavní konfigurační parametry lze rozdělit do dvou základních kategorií:
+\begin{itemize}
+    \item \textbf{Systémové cesty:} cesta k~použité databázi s~genealogickými daty, případně URL adresa, na níž je dostupný lokální model
+    \item \textbf{Nastavení použitých jazykových modelů:} volba mezi poskytovateli modelů (Groq, Gemini nebo lokální instalace) a~výběr konkrétního modelu. Dále je možné konfigurovat styl generování SQL dotazu (volba mezi generováním jen SQL dotazu a~generováním SQL dotazu s~procesem přemýšlení).
+\end{itemize}
+
+\subsection{Uživatelské rozhraní chatbota}
+Pro zlepšení uživatelské přívětivosti bylo k~tomuto systému navrženo jednoduché webové uživatelské rozhraní. To bylo vytvořeno pomocí frameworku \textbf{Streamlit}~\cite{Streamlit} v~jazyce Python, který slouží mimo jiné k~tvorbě uživatelských rozhraní pro chatboty. Ukázku tohoto rozhraní můžete vidět na snímku~\ref{fig:baseUI}.
+
+\begin{figure}[htb]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/baseUI_screenshot.png}
+	\caption[Ukázka webového rozhraní systému]{Ukázka webového rozhraní systému. Hlavní sekce zobrazuje historii dotazů a~odpovědí. Na levé straně se nachází postranní lišta s~informacemi o~chatbotu. V~dolní části je dále zobrazena doporučená struktura dotazů.}
+	\label{fig:baseUI}
+\end{figure}
+
+Toto rozhraní kromě samotného chatovacího okna obsahuje také základní informace o~systému. Jaké modely jsou použity, počet a~typ dostupných záznamů a~další informace. Obsahuje také příklady uživatelských dotazů a~šablony pro dotazy, které mohou být využity jak pro rychlejší psaní otázek, tak především pro vyšší přesnost a~kvalitu výsledků. Tyto šablony jsou navrženy tak, že je model dokáže lépe zpracovat a~vedou ve většině případů ke správnému výsledku.
+
+Proces generování odpovědi trvá v~řádu jednotek až desítek sekund v~závislosti na počtu volání jazykových modelů. Tento proces je reflektován v~UI pomocí průběžných oznámení o~aktuálně probíhajících krocích, v~nichž se generování odpovědi nachází.
+
+Generování finální odpovědi je provedeno průběžně jako tok slov, takže uživatel nemusí čekat, než je vygenerována celá odpověď.
+
+Při chatování za použití tohoto UI je zaznamenávána historie otázek uživatele a~odpovědí. Je využito posledních 5 kompletních dvojic, které jsou odeslány s~následující otázkou jazykovým modelům, což tyto modely mohou využít pro dodatečný kontext a~jednotlivé otázky uživatele na sebe mohou logicky navazovat.
+
+Webové rozhraní také nabízí pokročilou možnost \uv{pro vývojáře}, která zobrazuje detaily při generování odpovědi. Tuto možnost lze zapnout ve spodní části postranní lišty. Ukázku, jak toto rozhraní vypadá, najdete na snímku obrazovky~\ref{fig:UIdevMode}. Základní verze zobrazuje pouze historii otázek a~odpovědí. Vývojářská verze navíc zobrazuje, jaký agent byl pro úkol vybrán a~odůvodnění routeru pro výběr daného agenta, dále zobrazuje, zda při generování byla potřeba další volání modelů pro opravu SQL dotazu a~umožňuje podívat se na provedený SQL dotaz a~získané záznamy z~databáze, ze kterých model vycházel při generování konečné odpovědi.
+
+\begin{figure}[htb]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/devModeUI_screenshot.png}
+	\caption[Ukázka rozhraní s~pokročilým zobrazením informací o~generování SQL dotazu]{Ukázka rozhraní s~pokročilým zobrazením informací o~generování SQL dotazu. Na rozdíl od základního zobrazení je zde zobrazen také použitý agenta, jistota routeru, použitý SQL dotaz a~možnost zobrazit i~výsledky tohoto dotazu.}
+	\label{fig:UIdevMode}
+\end{figure}
+
+
+\section{Vyhodnocení}
+Použití tohoto systému je omezeno a~optimalizováno pouze pro velmi specifický účel, a~proto pro jeho vyhodnocení nemohou být použity standardní metriky a~benchmarky, jako například benchmark BIRD~\cite{BIRD2024li}, který slouží pro vyhodnocení text-to-SQL schopností. Z~toho důvodu pro vyhodnocení musí být sestaveny specifické testovací sady určené pro tento systém.
+
+Vedle celého systému jsou pro snazší odhalení nejslabších částí systému testovány jednotlivé nejdůležitější moduly samostatně. Testovány jsou router, specializovaní agenti a~výchozí obecný agent.
+
+Pro každou z~těchto částí byl vytvořen dataset pro vyhodnocení její kvality. Tyto datasety byly vytvořeny před implementací modulů, které mají vyhodnocovat. Každý dataset obsahuje 20–40 dvojic otázek od uživatele a~správných odpovědí. Zvolené otázky jsou různých obtížností. Jsou to nejčastěji očekávané otázky, na které by systém měl být schopen odpovědět.
+
+Dataset pro agenty obsahuje dvojice otázek a~příslušného SQL dotazu. SQL dotaz je proveden nad databází a~jeho výsledky jsou porovnány s~výsledky dotazu vytvořeného agentem. Správnost je hodnocena tak, že vytvořený dotaz musí obsahovat všechny záznamy a~všechny sloupce referenčního výsledku. Pokud některý sloupec nebo záznam ve výsledku chybí, je tento dotaz vyhodnocen jako chybný. Hodnotící SQL dotazy z~toho důvodu vyhledávají vždy pouze minimum údajů potřebných k~zodpovězení dotazu. Pokud výsledky vytvořeného dotazu obsahují další doplňující informace, není to považováno za chybu.
+
+Pro vyhodnocení podle těchto pravidel a~datasetů byly vytvořeny vlastní skripty, které vyhodnocení provedou a~uloží detailní výsledky o~průběhu do zvláštního souboru.
+
+Detailní popis těchto testovacích sad a~způsobu hodnocení je popsán v~následující kapitole.

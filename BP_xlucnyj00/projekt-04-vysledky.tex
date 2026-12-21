@@ -1,0 +1,246 @@
+% Bakalarska prace na VUT FIT
+% 2026 Jakub Lůčný
+% ===========================================
+
+
+\chapter{Vyhodnocení a~porovnání výsledků}
+\label{chap:vysledky}
+
+Tato kapitola se detailně zabývá popisem způsobu vyhodnocení výsledného systému a~popisuje k~tomu využité datasety. Obsahuje popis dosažených výsledků a~jejich porovnání s~výsledky dosaženými pomocí alternativních postupů a~s~výsledky dosaženými za použití odlišných jazykových modelů pro jednotlivé moduly systému. Ověřuje také zvýšení úspěšnosti zavedením modulárního systému a~specializovaných agentů na rozdíl od použití zjednodušeného systému.
+
+
+\section{Způsob vyhodnocení systému}
+Systém byl hodnocen jak automatizovaně, tak i~manuálně. Automatizovaně byly hodnoceny nejkritičtější části systému, u~kterých to bylo možné. Klíčovou částí systému je jeho schopnost získat správné záznamy z~databáze. Vytvoření odpovědi v~přirozeném jazyce podle těchto záznamů již nečiní modelům potíže, a~proto kvalita těchto konečných odpovědí je posouzena pouze manuálně. Automaticky jsou vyhodnoceny tyto tři části a~jejich kombinace~-- router, tvorba dotazů pomocí výchozího agenta a~tvorba filtrů pomocí specializovaných agentů.
+
+Při vyhodnocení schopností routeru je hodnocena pouze jeho schopnost vybírat správné agenty pro zpracování jednotlivých typů dotazů. V~ostatních třech částech se hodnotí pouze výstup vytvořeného SQL dotazu. SQL dotazy nemohou být hodnoceny exaktně, jelikož i~různé dotazy mohou vést ke stejnému výsledku. Podobně v~tomto případě není možné považovat dotaz za chybný ani pokud jeho výsledek obsahuje více informací než je potřeba, ale obsahuje všechny informace potřebné k~zodpovězení dané otázky. Z~tohoto důvodu jsou výsledky hodnoceny tak, že ke každé testovací otázce je vytvořen referenční SQL dotaz. Tento referenční dotaz se provede nad databází a~jeho výsledky se porovnají s~výsledky vygenerovaného dotazu. Pokud referenční výsledky jsou podmnožinou výsledků vygenerovaného dotazu, je tento dotaz označen za korektní. Pokud alespoň jeden ze sloupců nebo záznamů ve výsledcích vygenerovaného dotazu chybí, tak tento testovaný dotaz je považován za nekorektní.
+
+Pro vyhodnocení každé z~určených částí vznikl skript, jehož spuštěním se automaticky daná část na základě odpovídajícího datasetu vyhodnotí. Každý tento skript umožňuje spuštění s~argumentem příkazové řádky \texttt{--cases}, který slouží pro výběr podmnožiny ze všech testovacích případů pomocí číslovaných indexů.
+
+\section{Datasety pro vyhodnocení}
+Pro každou testovanou část byl vytvořen samostatný dataset. Datasety byly vytvořeny manuálně, specificky pro případ užití tohoto systému s~konkrétními dostupnými daty. Všechny vytvořené datasety jsou ve formátu JSON.
+
+Dataset pro router obsahuje dvojice otázek a~názvů očekávaných zvolených agentů. Celkem obsahuje 45 testovacích případů, z~toho minimálně 5 pro každého ze sedmi použitých agentů.
+
+Testování specializovaných agentů se zaměřuje čistě na schopnost vytvořit správné filtry odpovídající zadané otázce. Jaký agent má být použit v~každém testovaném případě, je pevně určeno, jelikož určování správného agenta je úkolem routeru. Testovací dataset pro tyto agenty se skládá ze 33 trojic. Každou tuto trojici tvoří otázka v~přirozeném jazyce, název agenta, který má být použit, a~referenční dotaz v~jazyce SQL. Případy jsou rovnoměrně rozloženy mezi jednotlivé agenty.
+
+Třetí částí je testování obecného agenta. Dataset pro tento účel obsahuje převážně otázky, které nelze zodpovědět pomocí žádného ze specializovaných agentů. Skládá se z~trojic otázky, referenčního SQL dotazu a~určení obtížnosti. Jsou definovány 4 úrovně obtížnosti: snadná, střední, náročná a~velmi náročná (easy, medium, hard, very hard). Snadné otázky vyžadují pouze jednoduché filtry v~jediné tabulce. Střední zahrnují použití agregačních funkcí. Náročné dotazy požadují vytvoření složitějších SQL dotazů, které vyžadují detailnější pochopení schématu databáze a~otázky. Velmi těžké vyžadují komplexní pochopení schématu i~instrukcí v~promptu. Celkově dataset obsahuje 39 testovacích případů.
+
+Poslední testovanou formou je celkové spojení předchozích částí. Správné zvládnutí jednotlivých případů vyžaduje jak správné určení agenta routerem, tak i~následné správné vytvoření dotazu. Dataset pro toto vyhodnocení obsahuje celkem 72 dvojic otázek a~referenčních SQL dotazů. Příklad jednoho testovacího případu je možné vidět na ukázce výpisu~\ref{dataset:fullPipelineExample}. Použité otázky pocházejí z~ostatních datasetů, pouze SQL dotazy příslušící k~nim jsou občas upraveny tak, aby zahrnovaly vyhledání jen nejnutnějších informací. To zajišťuje správné vyhodnocení i~v~případě, že router rozhodne o~použití výchozího agenta u~otázky určené pro některého ze specializovaných agentů, ale výchozímu agentovi se podaří sestrojit samostatně celý požadovaný dotaz. V~takovém případě výchozí agent vytvoří specializovaný dotaz vyhledávající pouze data nezbytná pro zodpovězení, zatímco specializovaní agenti vždy vyhledávají i~záznamy pro posouzení sémantických pravidel. Nejsou použity všechny otázky z~předchozích sad, některé příliš podobné byly vynechány.
+
+\begin{listing}[htbp]
+\begin{minted}[breaklines]{json}
+  {
+    "question": "Průměrně jakého věku byly nevěsty na svatbách konaných v~Dobrém Poli?",
+    "query": "SELECT AVG(nevesta_vek) FROM svatby WHERE farnost = 'DOBRE POLE';"
+  },
+\end{minted}
+\vspace{-1em}
+\caption{Příklad použitého testovacího případu z~datasetu pro celkové vyhodnocení systému}
+\label{dataset:fullPipelineExample}
+\end{listing}
+
+
+\section{Automatická vyhodnocení}
+Tato část detailně prezentuje dosažené výsledky jednotlivých částí na sestavených testovacích sadách. Obsahuje porovnání výsledků různých jazykových modelů a~zjednodušených přístupů pro ověření přínosu použití oprav vygenerovaných SQL dotazů. Komentuje získané výsledky a~rozebírá případné chyby.
+
+
+\subsection{Vyhodnocení routeru}
+Tato sekce se zaměřuje na vyhodnocení schopností routeru. Prozkoumává směrovací schopnosti modelu pomocí předpřipravené sady otázek a~rozebírá chyby. Výstupy jsou porovnány pouze pro model Gemma 3 27B s~výrazně větším, ale komerčním a~také výrazně pomalejším modelem Gemini 3.1 Flash Lite. Oba modely jsou vyvinuté společností Google a~jsou s~omezením bezplatně dostupné prostřednictvím rozhraní API.
+
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Název modelu} & \textbf{Úspěšnost} & \textbf{v\,\%} \\ \midrule
+Gemma 3 27B           & 42/45                        & 93.33                 \\
+Gemini 3.1 Flash Lite & 45/45                        & 100                   \\
+\bottomrule
+\end{tabular}
+\caption{Výsledky modelů na datasetu pro testování schopností routeru}
+\label{tab:router}
+\end{table}
+
+
+Z úspěšností v~tabulce~\ref{tab:router} vyplývá, že oba modely dosahují výborných výsledků. Ve dvou případech z~celkových 3 chyb model Gemma 3 predikoval výchozího agenta namísto správného specializovaného. Tuto skutečnost lze klasifikovat jako méně závažnou chybu, jelikož výchozí agent může také zvládnout vytvořit SQL dotaz pro danou otázku. Pouze v~jednom ze všech 45 případů model predikoval chybného specializovaného agenta.
+
+Model Gemini 3.1 Flash Lite dokázal správně určit všechny případy. Je však nezbytné zdůraznit, že těchto výsledků model dosáhl za cenu značně vyšších výpočetních nároků a~několikanásobně delšího času.
+
+Porovnání s~modelem z~řady Gemini slouží především jako referenční bod pro ilustraci úspěšnosti, které by bylo možné dosáhnout s~použitím komerčních modelů. Vzhledem k~tomu, že Gemini nepatří mezi open-source řešení, zaměřuje se tato práce primárně na modely s~otevřeným kódem, které umožňují lokální nasazení a~zajišťují nezávislost na~externích poskytovatelích.
+
+
+\subsection{Vyhodnocení specializovaných agentů}
+Následující část prezentuje výsledky modelů při vytváření filtrů do připravených šablon SQL dotazů určených pro specializované agenty. Kromě výchozí konfigurace byl rovněž otestován upravený systém, který nevyužíval opravy chybných SQL dotazů a~dotazů, které nezískaly žádné výsledky (blíže popsaných v~implementaci v~sekci~\ref{sec:queryFixing}). Tyto testy byly provedeny pro ověření nutnosti provádění těchto oprav a~získání vyšší přesnosti na úkor zvýšení latence systému a~počtu volání jazykových modelů.
+
+Nejprve byly testovány různé modely pro generování filtrů. V~tabulce~\ref{tab:specModels} jsou dostupné získané výsledky včetně názvů jednotlivých odzkoušených modelů. Daný model byl vždy použit pro tvorbu i~opravu filtrů. Pro opravu tvarů příjmení v~těchto dotazech byl vždy využit model Gemma 3.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Název modelu} & \textbf{Úspěšnost} & \textbf{v\,\%} \\ \midrule
+Gemma 3 27B           & 30/33                        & 90.91                 \\
+XiYan-SQL             & 32/33                        & 96.97                   \\
+\bottomrule
+\end{tabular}
+\caption{Výsledky různých modelů pro tvorbu SQL filtrů určených pro šablony specializovaných agentů}
+\label{tab:specModels}
+\end{table}
+
+Z výsledků dále vyplývá, že model XiYan-SQL trénovaný pro vytváření SQL dotazů dosahuje lepších výsledků, byť pouze o~dvě správné odpovědi. Jedinou otázku, kterou XiYan-SQL nedokázal správně zodpovědět, nezvládl ani model Gemma 3.
+
+
+Další test ověřuje přínos oprav dotazů a~tvarů příjmení. Pro generování a~opravu SQL filtrů byl vždy použit model XiYan, který dosahoval lepších výsledků v~předchozím testu. Pro opravu tvarů příjmení, pokud byla prováděna, byl využit model Gemma 3. Výsledky těchto testů jsou zobrazeny v~tabulce~\ref{tab:specApproaches}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Způsob generování} & \textbf{Úspěšnost} & \textbf{v\,\%} \\ \midrule
+Bez obou oprav        & 21/33                        & 63.64               \\
+Bez opravy tvarů příjmení    & 24/33                        & 72.73              \\
+Bez opravy SQL dotazu    & 29/33                        & 87.88              \\
+S opravami                   & 32/33                        & 96.97              \\
+\bottomrule
+\end{tabular}
+\caption{Porovnání výsledků tvorby filtrů do šablon specializovaných agentů bez a~s~použitím dodatečných oprav při selhání}
+\label{tab:specApproaches}
+\end{table}
+
+Z výsledků jednoznačně vyplývá, že jak zavedení jednoduché opravy, tak i~specializované opravy tvarů příjmení v~dotazu zvyšují přesnost při tvorbě těchto filtrů. Podle výsledků má vyšší vliv na přesnost oprava příjmení, ale obě metody ji podstatně zvyšují a~kombinace obou přístupů zvyšuje úspěšnost o~více než 33\,\%.
+
+
+\subsection{Vyhodnocení výchozího agenta}
+Tato část ukazuje výsledky obecného výchozího agenta na provedených testech. Porovnává úspěšnost pro různé modely. Úspěšnost bez použití oprav dotazů a~tvarů příjmení by byla řádově podobná jako v~případě specializovaných agentů. Výsledky v~tabulce~\ref{tab:generalAgent} ukazují i~úspěšnost podle jednotlivých obtížností dotazů.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lllllll}
+\toprule
+\textbf{Model} & \textbf{Úspěšnost v\,\%} & \textbf{Snadné} & \textbf{Střední} & \textbf{Náročné} & \textbf{Velmi náročné} \\ \midrule
+XiYan-SQL        & 87.18 (34/39)  &  8/8   &  17/17   &  8/9  &  1/5  \\
+Gemma 3 27B          & 79.49 (31/39)  &   7/8  &  14/17   &  8/9  &  2/5 \\
+\bottomrule
+\end{tabular}
+\caption{Výsledky modelů při vytváření celých SQL dotazů ve funkci obecného agenta}
+\label{tab:generalAgent}
+\end{table}
+
+Z hodnot lze vyvodit, že toto je nejproblematičtější část celého systému a~zároveň také důvod vytvoření specializovaných agentů, u~kterých je úspěšnost daleko vyšší a~kteří řeší větší část zpracovávaných dotazů v~běžném nasazení. \textit{Fine-tuned} model XiYan-SQL pro tvorbu SQL dotazů opět dosahuje lepších výsledků, podobně jako u~testu specializovaných agentů. XiYan-SQL je také více konzistentní u~jednodušších dotazů, ale má problémy s~náročnějšími. Naopak model Gemma 3 nedosahuje takové konzistence u~snazších dotazů, ale oproti modelu XiYan-SQL úspěšně zpracoval o~jeden velmi obtížný dotaz více.
+
+Opravami dotazu se podařilo zajistit, aby žádná z~těchto chyb nebyla způsobena chybným tvarem příjmení a~žádný z~pokusů neskončil chybou provádění dotazu nad databází. Všechny chyby jsou způsobeny opomenutím některé z~instrukcí a~nedostatečným pochopením schématu databáze nebo otázky.
+
+Za zmínku stojí také vliv optimalizace promptu na celkovou úspěšnost modulu. Úspěšnost před úpravou instrukcí obsažených v~promptu do současné podoby dosahovala pouze mírně nad 50\,\%. A~ještě před přidáním příkladů výstupů do promptu byla úspěšnost kolem 20\,\%.
+
+
+\subsection{Celkové vyhodnocení systému}
+Na závěr je zhodnocena kvalita celého systému od routeru po výstup agentů. Kvalita výstupů je porovnána s~použitím kombinací různých jazykových modelů. Dále je otestována úspěšnost při použití pouze obecného agenta pro všechny otázky, a~to pro porovnání navýšení úspěšnosti s~použitím agentního systému s~více agenty oproti statickému systému, kde všechny otázky projdou stejným procesem.
+
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Název modelu} & \textbf{Úspěšnost} & \textbf{v\,\%} \\ \midrule
+Gemma 3 27B           & 60/72                        & 83.13                 \\
+XiYan-SQL             & 64/72                        & 88.89                   \\
+Jen obecný agent (XiYan-SQL)     & 44/72               & 61.11            \\
+\bottomrule
+\end{tabular}
+\caption{Výsledky vyhodnocení celého systému s~různými modely a~porovnání s~úspěšností bez využití specializovaných agentů}
+\label{tab:fullPipeline}
+\end{table}
+
+Jak vyplývalo již z~předchozích testů, i~tabulka s~výsledky~\ref{tab:fullPipeline} ukazuje, že pro generování a~úpravu SQL dotazů model XiYan-SQL dosahuje lepších výsledků než model Gemma 3. Dále výsledky ukazují, že použití specializovaných agentů zvýšilo úspěšnost vygenerování správného SQL dotazu o~více než 27\,\%.
+
+Další sada testů prozkoumává úspěšnost celého systému za použití a~bez použití úprav dotazů po prvním nezdařeném pokusu. Výsledky jsou zobrazeny v~tabulce~\ref{tab:fullPipRepair}.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{lll}
+\toprule
+\textbf{Způsob generování} & \textbf{Úspěšnost} & \textbf{v\,\%} \\ \midrule
+Bez obou oprav              & 54/72                        & 75.00               \\
+Bez opravy tvarů příjmení    & 56/72                        & 77.78              \\
+Bez opravy SQL dotazu       & 61/72                        & 84.72              \\
+S opravami                   & 64/72                        & 88.89              \\
+\bottomrule
+\end{tabular}
+\caption{Výsledky úspěšnosti celého systému s~použitím a~bez použití dodatečných oprav SQL dotazů. S~použitím modelu XiYan-SQL pro tvorbu SQL dotazů a~Gemma 3 pro router a~opravu příjmení.}
+\label{tab:fullPipRepair}
+\end{table}
+
+Výsledky opět ukazují zvýšenou úspěšnost jak při použití opravy SQL dotazů, tak i~opravy tvarů příjmení v~těchto dotazech. Stejně jako u~specializovaných agentů i~u~celého systému má větší vliv na úspěšnost oprava tvarů příjmení.
+
+V následující tabulce~\ref{tab:usedPipeline} jsou dále shrnuty výsledky zvolených technik a~modelů pro jednotlivé části systému. Můžeme vidět, že celý systém dokáže fungovat relativně spolehlivě i~za použití menších open-source modelů a~modelů dostupných zcela zdarma s~dostatečným limitem na jejich využití (jako je například využitá Gemma 3).
+
+Spolehlivost systému je možné ještě dále zvýšit použitím větších jazykových modelů. Tyto modely jsou ovšem běžně bezplatně dostupné jen velmi omezeně, a~tak nebylo možné provést komplexní porovnání i~s~nimi. Byly vybrány pouze některé z~otázek, které použitý systém nedokázal zodpovědět, a~ty byly manuálně otestovány na nejlepších dostupných modelech. Ty dokázaly většinu z~těchto otázek správně zodpovědět.
+
+Dalším způsobem, který může zvýšit spolehlivost systému, je přesnější formulace otázek. Změna struktury věty u~nezodpovězených otázek může pomoci jazykovému modelu je lépe interpretovat a~zodpovědět správně. Z~toho důvodu se v~uživatelském rozhraní chatbota nacházejí právě i~tyto odzkoušené doporučené formulace otázek, které dokáže model lépe zpracovat.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Část systému} & \textbf{Model} & \textbf{Úspěšnost} & \textbf{v\,\%} \\ \midrule
+Router                &   Gemma 3              & 42/45        & 93.33         \\
+Specializovaní agenti  &  XiYan-SQL            & 32/33        & 96.97         \\
+Obecný agent          &    XiYan-SQL           & 34/39        & 87.18         \\
+Celý systém           &    Gemma 3 + XiYan-SQL  & 64/72       & 88.89       \\
+\bottomrule
+\end{tabular}
+\caption{Tabulka zobrazující úspěšnosti použitých finálních řešení pro jednotlivé části}
+\label{tab:usedPipeline}
+\end{table}
+
+
+
+\subsection{Dodatečná diskuze -- Gemma 4}
+V době psaní této práce (2. dubna 2026) byly zveřejněny nové open-source modely, které v~oblasti generování SQL dotazů z~textu (\textit{text-to-sql}) překonávají i~specializované \textit{fine-tuned} modely, přestože dosahují přibližně shodných parametrů velikosti. Těmi jsou modely z~rodiny Gemma 4. Konkrétně největší z~nich, \textbf{Gemma 4 31B}. Následující oddíl popisuje výsledky systému při využití výhradně tohoto modelu a~porovnává tyto výsledky s~nejúspěšnějším přístupem bez využití tohoto modelu.
+
+\begin{table}[ht]
+\centering
+\begin{tabular}{llll}
+\toprule
+\textbf{Část systému} & \textbf{Model} & \textbf{Úspěšnost} & \textbf{v\,\%} \\ \midrule
+Router                &   Gemma 4              & 45/45        & 100.00         \\
+Specializovaní agenti  &  Gemma 4            & 33/33        & 100.00         \\
+Obecný agent          &    Gemma 4           & 36/39        & 92.31         \\
+Celý systém           &    Gemma 4            & 68/72       & 94.44       \\
+\bottomrule
+\end{tabular}
+\caption{Tabulka zobrazující úspěšnosti pro jednotlivé části systému za použití modelu Gemma~4~31B}
+\label{tab:Gemma4}
+\end{table}
+
+ Tabulka výsledků~\ref{tab:Gemma4} pro model Gemma 4 demonstruje, že tento model výrazně překonává i~fine-tuned model XiYan-SQL, který je určený výhradně pro tvorbu SQL dotazů a~patřil doposud v~tomto úkonu mezi nejlepší open-source modely. S~využitím modelu Gemma~4 a~drobnými úpravami v~promptu cílenými pro tento model (které nebyly součástí tohoto testu) by systém mohl dosahovat téměř 100\,\% úspěšnosti.
+
+
+\section{Manuální ověření odpovědí}
+Jelikož účel systému je, aby odpovídal v~přirozeném jazyce na otázky, předchozí automatické vyhodnocení nestačí a~je potřeba posoudit i~právě tuto schopnost odpovídat na základě dodaného kontextu. Z~automatizovaných testovacích sad bylo vybráno 20 dotazů z~těch, pro které systém dokáže získat správný kontext. Dotazy byly vybrány tak, aby pokrývaly co nejširší škálu možných typů otázek. Posuzovány byly pouze odpovědi v~přirozeném jazyce na tyto otázky. U~odpovědí se hodnotila převážně jejich správnost odpovídající kontextu, srozumitelnost a~přehlednost rozsáhlejších odpovědí, správné vyhodnocení sémantických pravidel a~kvalita češtiny. Níže jsou popsány zjištěné výsledky.
+
+\begin{itemize}
+    \item \textbf{Interpretace kontextu} -- Z~20 otázek byl v~20 případech správně interpretován kontext. Jak bylo předpokládáno, i~menší model, kterému je dodán kontext, jej dokáže zpracovat a~na jeho základě odpovědět.
+    \item \textbf{Srozumitelnost odpovědí} -- Pro odpovědi, které vyžadují vypsání více údajů ze~záznamů, model vždy vypisuje tyto údaje přehledně v~odrážkách pod sebou. Celková srozumitelnost odpovědí je také na dobré úrovni, jen v~jednom z~20 případů je odpověď modelu nesoudržná a~není zcela zřejmé, jakou informaci se pokoušel sdělit.
+    \item \textbf{Kontrola sémantických pravidel} -- Model bez problémů dokáže kontrolovat získané záznamy podle definovaných sémantických pravidel. V~jednom případě, kdy jeden ze záznamů pravděpodobně obsahuje chybu ve věku ženicha, model na tuto chybu správně upozornil. V~ostatních případech záznamy vždy splňovaly definovaná pravidla a~všechny věky i~roky se jevily správné, což potvrzoval i~model.
+    \item \textbf{Kvalita češtiny} -- Nejproblematičtější část odpovědí. Odpovědi téměř ve čtvrtině případů obsahují chyby ve skloňování jmen, příjmení, názvů povolání či příčin úmrtí. Modelu dělá problémy převádět údaje ze záznamů, které neobsahují diakritiku, zpět do normální podoby. Vyskytují se i~jiná špatně skloňovaná slova, ale celkově lze odpovědím porozumět. 
+\end{itemize}
+
+Odpovědi nejsou pouze jednoslovné, ale i~pokud byla odpověď směřována na konkrétní údaj, model vždy odpoví celou větou. Své odpovědi i~více rozvádí, pokud je to možné, a~využije většinu informací obsažených v~kontextu. Takže například pokud byla otázka na~nejstaršího sourozence dané osoby, model určí, kdo jím byl, a~poté vypíše přehledný seznam všech sourozenců této osoby spolu s~daty narození a~podobně.
+
+Podobně jako u~části testované pomocí automatických testů i~v~tomto případě by většinu problémů dokázalo vyřešit použití větších komerčních jazykových modelů, které dokážou lépe pracovat s~češtinou. Rovněž nové open-source modely Gemma 4, které byly zveřejněny během psaní této práce, dokáží nejen lépe generovat SQL dotazy, ale také vykazují prokazatelně vyšší kvalitu odpovědí v~přirozeném jazyce.
+
+
+
+
+\chapter{Závěr}
+Cílem této bakalářské práce bylo zpracovat získaná genealogická data a~převést je do vhodného formátu, ve kterém by s~nimi mohl pracovat jazykový model sloužící jako chatbot. Tento chatbot by měl na základě dostupných dat odpovídat na otázky uživatelů o~jejich předcích a~historii daných obcí.
+
+Popsaný chatbot byl úspěšně vytvořen za pomoci moderních přístupů pro práci s~daty a~dosahuje konzistentních výsledků. Na testovací sadě otázek skládající se z~předpokládaných nejčastějších možných dotazů, vytvořené za účelem zhodnocení kvality tohoto řešení, dosahuje implementovaný systém téměř 90\% úspěšnosti. Toho bylo dosaženo za předpokladu využití pouze open-source jazykových modelů.
+
+Po experimentování s~možnými variantami řešení byla zvolena implementace pomocí agentního systému RAG (\textit{Retrieval-Augmented Generation}~-- Generování obohacené o~vyhledávání) s~relační databází. Tato architektura umožňuje efektivní získání potřebného kontextu z~databáze, za pomoci kterého jazykový model odpoví uživateli.
+
+Zlepšení celého systému by bylo možné dosáhnout použitím komerčních či novějších jazykových modelů. Již během psaní této práce byly zveřejněny nové open-source modely, s~jejichž použitím systém dosahuje úspěšnosti bezmála 95\,\% na testovaných dotazech. Kvalitnějších odpovědí by se dalo dosáhnout i~za použití současných modelů s~více iterativními voláními za cenu vyšší latence systému. Aktuální řešení se snaží najít kompromis mezi latencí systému a~přesností odpovědí.
+
+Další možná budoucí zlepšení by mohla zahrnovat použití jiných typů databází. Jako zajímavá možnost se jeví použití grafové databáze namísto relační, která lépe vystihuje strukturu rodových linií. Její současné použití se nejevilo jako ideální, zejména proto, že grafové dotazovací jazyky mají v~trénovacích datech jazykových modelů výrazně nižší zastoupení než dominantní SQL, což negativně ovlivňuje přesnost generovaných dotazů. Modely pro tento účel jsou ovšem v~současné době trénovány a~časem možná dosáhnou úrovně modelů pro tvorbu SQL dotazů.
+

@@ -1,0 +1,402 @@
+% Bakalarska prace na VUT FIT
+% 2026 Jakub Lůčný
+% ===========================================
+
+\chapter{Úvod}
+Zájem o~genealogii a~o~to dozvědět se něco o~svých předcích a~jejich životě dlouhodobě stále roste. Velký podíl na tom má bezesporu i~zvyšující se dostupnost genealogických dat, jejichž největším zdrojem jsou staré matriční záznamy, kterých je čím dál více digitalizovaných a~veřejně dostupných i~online. Vliv se ale nedá odepřít také rozvoji systémů a~služeb pro~analýzu DNA, které umožňují určit geografický původ rodové linie a~které v~posledních letech zažívají čím dál větší zájem.
+
+Současně s~tím probíhá také obrovský rozvoj umělé inteligence, zejména generativní umělé inteligence, která se uplatňuje v~mnoha odvětvích. V~souvislosti s~tím vznikla myšlenka použít generativní velké jazykové modely i~pro interpretaci genealogických dat a~usnadnění uživatelům přístupu k~nim a~vyhledávání jednotlivých záznamů.
+
+Tato práce se snaží o~propojení jazykových modelů s~digitalizovanými genealogickými daty a~vytvoření jednoduchého chatbota, který by umožňoval běžnému uživateli bez jakéhokoliv vzdělání v~genealogii či IT pokládat otázky v~běžném jazyce a~dostávat jednoduché narativy o~svých předcích, rodinách a~jejich životě jako odpověď založenou na genealogických údajích.
+
+Práce je členěna do čtyř logických celků. První z~nich, kapitola~\ref{chap:uvod}, vysvětluje teoretické základy potřebné k~pochopení návrhu a~implementace systému. Objasňuje základní formáty pro reprezentaci a~uchování genealogických dat, principy fungování jazykových modelů a~metody práce s~daty s~využitím těchto modelů.
+
+Další část~\ref{chap:navrh} detailně popisuje požadavky na výsledný systém, návrh celkového řešení a~jednotlivých částí včetně vysvětlení, proč je zvolen právě tento způsob řešení, a~také popis využitých genealogických dat.
+
+Třetí část~\ref{chap:implementace} detailněji popisuje implementaci jednotlivých částí celého tohoto navrženého systému pomocí konkrétních zvolených technologií. Obsahuje také myšlenkový proces a~zdůvodnění výběru konkrétních použitých jazykových modelů. Dále obsahuje návrh, jakým způsobem daný systém bude testován a~bude vyhodnocena vhodnost a~kvalita jeho výstupů.
+
+Poslední část~\ref{chap:vysledky} se poté detailně zabývá testováním jednotlivých částí, nabízí konkrétní výsledky testů a~hodnotí celkové schopnosti celého systému. Zvolené postupy a~modely navíc porovnává s~alternativami zvažovanými v~průběhu vývoje.
+
+
+\chapter{Teoretický úvod do problematiky}
+\label{chap:uvod}
+Tato kapitola slouží jako stručný úvod do zpracovávané problematiky, potřebný pro pochopení fungování zvolené implementace a~pochopení, proč byl zvolen právě tento způsob implementace. Je psána spíše obecně a~v~některých částech trochu povrchně, jelikož komplexní popis každého tématu by přesahoval rozsah této práce. Pro podrobnější popis jednotlivých témat a~více informací je doporučeno nahlédnout do odkazované literatury.
+
+
+\section{Genealogie}
+Genealogie (z řeckého \uv{génos} = rod) se řadí mezi pomocné vědy historické. Jak název napovídá, zabývá se mezilidskými vztahy vyplývajícími z~jejich rodového původu. Při soukromém bádání po své rodinné historii se této činnosti říká rodopis. Při práci se používá řada archiválií, díky kterým lze dohledat rodinné vazby až do dob, kdy takové první záznamy začaly vznikat. Nejstarší podklady pocházejí z~16. století. Jedná se o~záznamy ze sčítání lidu, z~katastrů a~podobně, ale nejdůležitějšími z~nich jsou \textbf{matriční záznamy}, jejichž ukázka je uvedena na obrázku~\ref{fig:matrika}. Tento a~následující odstavec vycházejí z~\cite{GenealogieWiki, BUT147179, ZSRUGenealogie}.
+
+\subsection{Matriky a~matriční záznamy}
+Jak bylo řečeno, matriční záznamy jsou nejdůležitějším zdrojem genealogických informací. Obsahují důležité osobní údaje o~každém člověku, který patřil do římskokatolické církve~(do konce 18. století) a~který se narodil v~Českých zemích (od 19. století).
+
+Můžeme rozlišovat matriční knihy křestní, manželství a~zesnulých, neboli záznamy o~narozeních, svatbách a~úmrtích. Příklady typických informací, které můžeme najít v~jednotlivých knihách jsou:
+
+\subsubsection{Křestní knihy}
+\begin{itemize}
+    \item Datum narození a~křtu
+    \item Jméno dítěte
+    \item Dívka/chlapec
+    \item Jméno otce, jeho bydliště, povolání, vyznání, jména a~bydliště jeho rodičů
+    \item Jméno matky, její vyznání, jména a~bydliště jejích rodičů
+\end{itemize}
+
+\subsubsection{Knihy manželství}
+\begin{itemize}
+    \item Datum sňatku
+    \item Jméno ženicha, jeho bydliště, povolání, vyznání, věk, jména a~bydliště jeho rodičů
+    \item Jméno nevěsty, její bydliště, vyznání, věk, jména a~bydliště jejích rodičů
+    \item Jména a~bydliště svědků
+    \item Případné poznámky
+\end{itemize}
+
+\subsubsection{Kniha úmrtí}
+\begin{itemize}
+    \item Datum úmrtí a~pohřbu
+    \item Jméno, bydliště a~vyznání zemřelého
+    \item Jméno otce, pokud se jednalo o~dítě
+    \item Věk
+    \item Příčina úmrtí
+\end{itemize}
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/matrika.jpg}
+	\caption[Ukázka zápisu křtu v~matrice z~roku 1882]{Ukázka zápisu křtu v~matrice z~roku 1882~\cite{GenealogieWiki}}
+	\label{fig:matrika}
+\end{figure}
+
+
+\section{Možnosti reprezentace genealogických dat}
+V této sekci jsou popsány nejčastěji používané formáty reprezentace a~persistentního uložení genealogických dat pro efektivní manipulaci s~nimi. Jsou popsány nejvhodnější typy databází, které se používají pro uložení, a~poté serializační formáty používané pro přenos a~sdílení těchto dat. Jsou popsány obecné principy těchto formátů včetně jejich výhod a~potenciálních nevýhod pro genealogická data.
+
+
+\subsection{Relační databáze}
+Relační databáze byly základem softwarových systémů už od 80. let minulého století a~dodnes jsou nejpoužívanějším typem databází. Díky tak dlouhé historii jsou tyto databáze dnes již dobře prověřené a~velmi dobře optimalizované. Ukládají data v~pevně daném strukturovaném formátu, který je tvořen ze sloupců s~určeným datovým typem a~řádků těchto definovaných datových typů, které představují jednotlivé záznamy~\cite{DatabaseComparisonStanescu}.
+
+Tyto databáze jsou založeny na relační algebře. Relační data jsou uložena v~tabulkách a~každý záznam má přidělený \textbf{primární klíč}, který ho jednoznačně identifikuje. Primární klíče umožňují vytvářet vztahy mezi jednotlivými záznamy, a~to tak, že záznam může obsahovat cizí klíč, který odkazuje na primární klíč jiného záznamu.
+
+Pro práci s~daty se používá deklarativní dotazovací jazyk \textbf{SQL} -- \textit{Structured Query Language}. Pokud je potřeba získat data z~několika tabulek propojených pomocí klíčů, je zapotřebí použít operace \texttt{JOIN} a~spojit tyto tabulky. Tato operace může být značně náročná, a~to jak paměťově, tak i~časově, obzvlášť pokud je použita na několik rozsáhlých tabulek~\cite{DatabaseComparisonStanescu}.
+
+Právě pro zrychlení provádění SQL dotazů se často využívají tzv. indexy. Indexy jsou uložené seřazené datové struktury, které umožňují rychlejší vyhledávání pomocí zvoleného vyhledávacího klíče~\cite{BPDvorak}. Typicky se vytvářejí indexy pro primární klíče jednotlivých tabulek, ale mohou být vytvořeny pro jakýkoliv sloupec v~tabulce a~mohou zahrnovat případně i~spojení více tabulek dohromady. Indexy však nejsou bez kompromisů, ačkoliv mohou několikanásobně zvýšit rychlost dotazů typu \texttt{SELECT}, naopak zpomalují dotazy typu \texttt{INSERT}, \texttt{UPDATE} a~\texttt{DELETE}, protože při změně dat musí systém aktualizovat i~příslušný index. Mimo to vyžadují také dodatečný prostor v~úložišti~\cite{BPDvorak}.
+
+Důležitou vlastností relačních databází je také garance principů ACID (Atomicity, Consistency, Isolation, Durability), které se týkají provádění transakcí v~databázi.
+
+\begin{itemize}
+\label{acid}
+    \item \textbf{Atomicita} zajišťuje, že se transakce provede celá nebo vůbec.
+    \item \textbf{Konzistence} znamená, že každá transakce zachová databázi v~konzistentním stavu, splňující všechna integritní omezení.
+    \item \textbf{Izolace} zaručuje, že výsledek souběžných transakcí povede do stejného stavu, jako kdyby se transakce provedly sekvenčně.
+    \item \textbf{Durabilita} neboli trvanlivost zajišťuje, že potvrzená data zůstanou trvale uložena i~v~případě výpadku systému.
+\end{itemize}
+
+Hlavní nevýhodou těchto databází pro ukládání genealogických dat je komplexita dotazů při zjišťování několikanásobně zanořených příbuzenských vztahů. V~takových případech je nutné sestavit složité SQL dotazy využívající vícenásobné operace \texttt{JOIN}, které mají největší vliv na rychlost zpracování~\cite{BPDvorak}, případně použít SQL dotazy s~CTE (\textit{Common Table Expression}). Nezbytným předpokladem pro takové dotazy je také existující propojení záznamů v~podobě unikátních identifikátorů jednotlivých osob.
+
+Dotazy využívající klíčové slovo \texttt{WITH} umožňují vytvořit dočasně pojmenovaný výsledek, neboli CTE, v~rámci jednoho dotazu. Na tyto dočasné výsledky lze odkazovat např. pomocí následné SELECT části dotazu. Hlavní přínos těchto mezivýsledků je možnost rozložit komplikované dotazy na několik menších, lépe čitelných. Dalším využitím je pak specifická rekurzivní varianta těchto dotazů, která umožňuje rekurzivní procházení záznamů podobně jako v~grafových databázích~\cite{PostgreSQL_CTE}.
+
+Během dlouholetého vývoje a~aktivního využívání relačních databází vznikla celá řada řešení, a~to jak komerčních, tak i~open-source. Mezi ty nejpoužívanější patří například Oracle, MySQL, PostgreSQL a~MariaDB.\footnote{Podle žebříčku https://db-engines.com/en/ranking\label{dbRankings}} Oracle je komerční, ale nabízí pokročilé možnosti zpracování dat a~podporuje různá rozšíření standardního jazyka SQL. MySQL i~MariaDB jsou open-source databáze. Zaměřují se spíše na rychlost za cenu některých zjednodušení. MariaDB je nástupnická větev MySQL, která je vyvíjena původními vývojáři MySQL~\cite{BPDvorak}.
+
+
+\subsection{Grafové databáze}
+V posledních letech se ukazuje potřeba ukládat i~jiná než relační data a~s~tím se zvyšuje zájem o~takzvané NoSQL databáze, které pro ukládání dat využívají jiný způsob než právě tabulky. Kromě \textit{dokumentových databází} jako MongoDB a~\textit{Key-value databází} se často využívají i~\textit{grafové databáze}~\cite{DatabaseComparisonStanescu}.
+
+V grafových databázích jsou vztahy mezi daty stejně důležité jako data samotná, tudíž nejsou potřeba žádné další koncepty jako například cizí klíče~\cite{DatabaseComparisonStanescu}. Data jsou uchovávána jako uzly s~jejich případnými atributy a~vztahy mezi nimi (viz porovnání s~relačními databázemi na obrázku~\ref{fig:relationXgraphData}). Uzly mohou být označovány jedním nebo více \textit{štítky}. Vztahy mezi uzly jsou pojmenované a~mohou mít směr a~obsahovat další atributy~\cite{DatabaseComparisonStanescu}.
+
+Pro vyhledávání v~grafových databázích se používá deklarativní jazyk \textbf{Cypher}, který vychází ze základů SQL, ale přidává řadu dalších možností vyhledávání specifických právě pro grafy. Podobně jako u~relačních databází i~zde jsou využívány indexy pro rychlejší provádění dotazů~\cite{Neo4jGraphVsRelational}. Dále podobně jako relační databáze i~grafové většinou podporují principy ACID~(viz~\ref{acid})~\cite{DatabaseComparisonStanescu}.
+
+Vztahy každého uzlu jsou uloženy v~seznamu, který je poté použit pro jednoduchý průchod grafem ekvivalentní operaci \texttt{JOIN}. Tento přístup odstraňuje nutnost spojovat několik tabulek a~je tak výrazně rychlejší~\cite{DatabaseComparisonStanescu}. 
+
+Jelikož rodokmeny jsou v~podstatě grafy, tak použití těchto databází se může zdát jako intuitivní řešení pro genealogická data. Také vyhledávání předků o~$N$ generací zpět je v~SQL výpočetně náročné, zatímco v~grafové databázi se jedná pouze o~\uv{jednoduché} procházení grafu. Na druhou stranu provádění agregací nad celou populací (jako například: \uv{Průměrný věk při úmrtí v~18. století}) je výrazně rychlejší u~relačních databází~\cite{BPDvorak}.
+
+Jako nejpoužívanější\footref{dbRankings} grafovou databázi lze v~současnosti nepochybně označit \textbf{Neo4j}, která dominuje trhu především díky vysokému výkonu, plné podpoře vlastností ACID a~dostupnosti open-source komunitní verze.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/relacniXgrafovyModel.pdf}
+	\caption[Porovnání stejných dat reprezentovaných pomocí relačního a~grafového modelu]{Porovnání stejných dat reprezentovaných pomocí relačního a~grafového modelu. Upraveno z~\cite{Neo4jGraphVsRelational}}
+	\label{fig:relationXgraphData}
+\end{figure}
+
+
+\subsection{Vektorové databáze}
+V souvislosti s~rozvojem generativní umělé inteligence v~posledních letech nabývají na významu také vektorové databáze. Nejčastěji jsou využívány právě u~\textbf{RAG} metod pracujících s~jazykovými modely. Těmito metodami se dále zabývá sekce~\ref{sec:RAG}.
+
+Jak jejich název napovídá, data jsou ukládána ve vektorové podobě v~n-rozměrném prostoru. Převod do vektorové reprezentace se provádí na základě významu dat, kdy celý blok textu je převeden na jediný vektor, který jej reprezentuje. Tento přístup je ideální k~ukládání \textbf{nestrukturovaných} dat, jako jsou textové dokumenty, obrázky nebo audio a~video záznamy~\cite{IBMVectorDatabase}.
+
+Díky reprezentaci dat ve formě vektorů je možné uplatnit tzv. \textbf{sémantické vyhledávání}, a~tedy vyhledávat na základě podobnosti a~významu namísto přesného vyhledávání podle klíče. Podobnost je v~tomto kontextu chápána jako blízkost vektorů v~multidimenzionálním prostoru. Tato metoda je klíčová zejména pro velké jazykové modely, neboť jim umožňuje efektivně pracovat s~rozsáhlými kontextovými informacemi~\cite{IBMVectorDatabase}.
+
+
+\subsection{GEDCOM}
+GEDCOM je textový serializační formát, který vznikl v~80. letech primárně jako standard pro reprezentaci rodokmenů. Není to formát určený pro trvalé ukládání velkého množství dat, ale slouží převážně pro výměnu dat. Dnes je podporován prakticky všemi genealogickými aplikacemi, což umožňuje jednoduchý export dat z~jedné aplikace do jiné~\cite{GedcomOrg}.
+
+Formát souboru GEDCOM je strukturovaný a~čistě textový. Každý řádek reprezentuje jeden záznam nebo podzáznam. Aktuálně od roku 2019 se používá verze 5.5.5, která oproti předešlé verzi, používané jako standard od roku 1999, přinesla pouze zjednodušení a~striktnější definici určitých pravidel pro zápis~\cite{GedcomOrg}.
+
+\subsection{Další serializační formáty}
+Jako moderní alternativu k~formátu GEDCOM lze využít obecné serializační formáty JSON (JavaScript Object Notation) a~XML (eXtensible Markup Language). Tyto formáty jsou na rozdíl od GEDCOMu univerzální a~nativně podporované většinou moderních programovacích jazyků a~webových technologií. Formát JSON představuje standard pro výměnu dat v~rámci API. V~genealogii se často používá pro přenos dat mezi serverovou částí aplikace a~uživatelským rozhraním.
+
+
+\section{Velké jazykové modely}
+Velké jazykové modely, dále označované jako \textbf{LLM}\footnote{Z anglického: \textit{Large Language Models}}, jsou komplexní neuronové sítě, trénované na velkých objemech textových dat. V~současnosti jsou trénovány mimo jiné pomocí tzv. \textbf{samoučení} (\textit{self-supervised learning}) na datech z~internetu, knih a~dalších dostupných zdrojů~\cite{IBMLLM}. Slouží především ke generování a~zpracovávání textu. Fungují v~podstatě pouze jako prediktory následujícího slova na základě předcházejícího textu, což jim umožňuje vytvářet smysluplné věty podobné větám obsaženým v~trénovacích datech. Pracují s~určitou mírou nedeterminismu. Místo toho, aby určily jedno slovo s~naprostou jistotou, přiřadí všem možným následujícím slovům pravděpodobnost, s~jakou se mohou nacházet. Predikce pak může vybrat buď nejpravděpodobnější možnost, nebo i~nějakou méně pravděpodobnou, díky čemuž pak výsledek působí přirozeněji~\cite{IBMLLM}.
+
+Zásadní okamžik v~jejich vývoji nastal v~roce 2017, kdy skupina vědců společnosti Google publikovala přelomovou studii popisující novou architekturu~\cite{Attention2017}, která umožňuje provádět potřebné výpočty efektivněji a~především \textbf{paralelně}, což umožňuje jejich masivní škálovatelnost, jak ji známe dnes. Navržená architektura je založena na \textbf{transformerech}, ty zajišťují paralelismus, a~mechanizmu \textbf{pozornosti}, který umožňuje neuronovým sítím přiřazovat jednotlivým slovům míru důležitosti relativně k~ostatním slovům. Díky tomu je zachycen také kontextuální a~sémantický význam těchto slov~\cite{Attention2017}.
+
+\subsection{Jak probíhá typické generování odpovědi?}
+Následuje popis procesu generování odpovědi u~jazykového modelu, který probíhá po zadání promptu. Tento popis je doplněn o~obrázek~\ref{fig:answerGeneration}, který proces vizualizuje.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/generovaniOdpovedi.pdf}
+	\caption[Vizualizace procesu generování odpovědi jazykovým modelem]{Vizualizace procesu generování odpovědi jazykovým modelem. Transformer je zde znázorněn ve zjednodušené podobě, jeho podrobná verze viz obrázek~\ref{fig:transformer}.}
+	\label{fig:answerGeneration}
+\end{figure}
+
+\begin{enumerate}
+    \item \textbf{Zadání promptu}. Tím může být otázka, instrukce a~podobně. Je omezen velikostí kontextového okna. Ta se dnes u~větších modelů pohybuje řádově kolem stovek tisíc až milionu tokenů~\cite{ZandlLLM}.
+    
+    \item \textbf{Tokenizace}. Zadaný vstup se převede na sekvenci tokenů. Jeden token často odpovídá jednomu slovu, to ale neplatí vždy. Především delší slova jsou typicky rozdělena na~několik tokenů~\cite{ZandlLLM}.
+    
+    \item \textbf{Vektorizace}. Tokeny jsou převedeny na numerickou vektorovou reprezentaci (tzv. \textit{embeddings}), se kterou dokáže neuronová síť pracovat. Vektory vznikají tak, aby zachycovaly také sémantický význam těchto slov a~vektory slov s~podobným významem ležely blízko sebe~\cite{ZandlLLM}. Díky tomu například pokud odečteme od vektoru reprezentujícího slovo \textit{král} slovo \textit{muž} a~přičteme hodnotu slova \textit{žena}, dostaneme vektor velmi podobný tomu reprezentujícímu slovo \textit{královna}~\cite{Embeddings}.
+    
+    \item \textbf{Zpracování neuronovou sítí}. V~tomto kroku přicházejí na řadu zmíněné transformery a~pozornost. Obrovské matice, které vznikly po procesu vektorizace s~reprezentacemi slov jsou paralelně zpracovávány transformery, které se skládají z~řady enkóderů a~dekóderů\footnote{Dnešní nejmodernější modely jsou často složeny pouze z~dekodérů~\cite{liuLLMtraining}.}, které jsou dále složeny z~vrstvy počítající pozornost (\textit{Self-Attention}) a~vrstvy dopředné neuronové sítě (\textit{Feed-forward neural network}), jak je možné vidět znázorněno na obrázku~\ref{fig:transformer}~\cite{AlammarTransformer, Attention2017}.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/transformer_architecture.pdf}
+	\caption[Vizualizace architektury transformeru a~jeho jednotlivých částí]{Vizualizace architektury transformeru a~jeho jednotlivých částí. Obrázek obsahuje pouze dva enkodéry a~dekodéry pro zjednodušení, ve skutečnosti se skládá z~mnoha. Vrstvy označené jako FFNN představují dopředné neuronové sítě (\textit{Feed-Forward Neural Network}). Poslední dvě vrstvy (\textit{Linearní} a~funkce \textit{Softmax}) slouží k~převedení vektoru zpátky na konkrétní slova a~jejich pravděpodobnosti. Překresleno a~upraveno z~\cite{AlammarTransformer}.}
+	\label{fig:transformer}
+\end{figure}
+
+
+    \item \textbf{Generování odpovědi}. Po zpracování vstupu model iterativně generuje odpověď po jednotlivých tokenech. Podle naučených vnitřních vztahů předpovídá pravděpodobnost následujícího tokenu. Z~těch vybere buď ten nejpravděpodobnější nebo jeden z~nejpravděpodobnějších, detokenizuje do podoby slova, přidá k~doposud vygenerovanému výstupu a~zároveň použije při generování zbytku odpovědi. Tento proces se opakuje, dokud není vygenerován token označující konec výstupu nebo dosažena maximální určená délka výstupu~\cite{ZandlLLM}.
+\end{enumerate}
+
+
+\subsection{Trénování velkých jazykových modelů}
+Trénování jazykových modelů by se dalo rozdělit na tři fáze: \textbf{získávání dat pro trénování}, \textbf{pre-training} (předtrénování) a~\textbf{post-training} (doladění). Zatímco dříve byla pozornost zaměřena převážně na škálování množství dat v~pre-trainingu a~počet parametrů modelu, v~dnešní době se pozornost přenáší na kvalitu trénovacích dat a~kvalitu post-trainingu, což vede k~tomu, že menší modely trénované na kvalitnějších datech mohou dosahovat lepších výsledků než modely výrazně větší~\cite{llama3herdofmodels}.
+
+
+\subsubsection{Data pro trénování modelů}
+Získávání dat pro trénování je velmi důležitá část celého procesu. Pro trénování je potřeba velké množství dat a~kvalita těchto dat zásadně ovlivňuje výkonnost modelu. Pro představu, odhaduje se, že pro trénování modelu GPT-4 bylo použito zhruba 5 bilionů slov~\cite{PullumData}. Většinu běžně používaných dat tvoří volně dostupná data z~internetu, jako jsou texty různých webových stránek, konverzace, knihy, případně také zdrojové soubory apod. Je důležité, aby data byla různorodá a~pokrývala co nejširší oblast. Mezi nejběžněji používané zdroje patří napříkad: \href{https://github.com/soskek/bookcorpus}{BookCorpus} pro knihy, \href{https://commoncrawl.org}{CommonCrawl} pro text z~webů, \href{https://skylion007.github.io/OpenWebTextCorpus/}{OpenWebText} obsahující text z~příspěvků a~konverzací na sociální síti \href{https://www.reddit.com/}{Reddit}, dále \href{https://www.wikipedia.org/}{Wikipedie}, \href{https://github.com/}{GitHub} a~\href{https://stackoverflow.com/questions}{Stack Overflow} pro zdrojové kódy a~další~\cite{liuLLMtraining}.
+
+Získáním potřebných dat ale proces nekončí, jelikož se jedná o~data získaná z~internetu, musí být ještě dále zpracována a~očištěna. To zahrnuje filtrování nekvalitního a~nesmyslného textu (například text obsahující pouze číslice apod.) a~odstranění zaujatého a~duplicitního obsahu~\cite{liuLLMtraining}.
+
+
+\subsubsection{Pre-training}
+Před začátkem trénování modelu jsou hodnoty parametrů neuronové sítě inicializovány náhodnými hodnotami, které se během pre-trainingu i~post-trainingu mění.
+
+Během pre-trainingu se učí význam slov, jak tvořit věty a~základní fakty o~světě a~jeho fungování. Dokáže psát dlouhé texty, básně, části kódu, ale nenaučí se následovat příkazy a~odpovídat na otázky~\cite{PrajnaSSL}. Funguje pouze jako prediktor následujících slov na základě všech předcházejících. Je to dáno tím, že v~této fázi je trénován na datech získaných ze zdrojů popsaných v~předcházejícím odstavci. Na těchto datech trénuje metodou tzv. \textbf{self-supervised learning}, což je metoda učení bez učitele, při které se model sám učí na \textbf{neoznačených datech}. Funguje na principu predikce následujících slov, kdy model dostane jen část věty z~trénovacích dat a~snaží se tuto větu dokončit~\cite{RedHatLLMtraining}. Například model může dostat začátek věty: \uv{Hlavní město Španělska je...} a~snaží se predikovat další slovo. Pokud je predikce špatná, pomocí algoritmu \textbf{zpětného šíření chyby} (\textit{backpropagation}) se upraví parametry modelu, aby při dalším pokusu lépe predikoval správnou odpověď~\cite{ibm_ssl}.
+
+Proces pre-trainingu je velmi výpočetně náročný. Největší modely jsou trénovány měsíce na tisících grafických karet a~spotřebují velké množství energie. Některá zveřejněná data a~odhady ukazují, že cena se pohybuje ve stovkách milionů dolarů a~zhruba každých 8~měsíců se zdvojnásobí~\cite{EpochAIModels}.
+
+
+\subsubsection{Post-training}
+Po dokončení pre-trainingu modely stále fungují pouze jako obecné prediktory následujících slov při zadání předcházející části věty. Post-training slouží k~doladění modelů na konkrétní činnosti, jako například odpovídání na otázky, shrnutí textu apod. Celý proces se skládá často z~několika dílčích metod ladění (\textit{fine-tuningu}), které model lépe připraví na konkrétní činnost, ke které je určený, pomůžou \uv{zarovnat} model, aby jeho odpovědi byly v~souladu s~lidskými hodnotami, umožňují upravit tón odpovědí a~podobně~\cite{PrajnaSSL}.
+
+K tomuto doladění se používá menší množství \textbf{označených dat} a~existuje mnoho různých metod, z~nichž se často používá kombinace právě několika z~nich. Následující odstavce popisují některé z~nejčastěji používaných metod.
+
+
+\subsubsection{Supervised fine-tuning}
+\textit{Supervised fine-tuning} (SFT), někdy česky označovaný jako tzv. ladění s~učitelem, funguje na podobném principu jako proces pre-trainingu s~tím rozdílem, že SFT pro trénování využívá menší sadu kvalitních \textbf{označených dat}. Ty jsou většinou označeny podle rolí v~konverzaci jako uživatel -- asistent nebo otázka -- odpověď. Odpovědi asistenta jsou člověkem určené správné odpovědi, které by měl model vygenerovat. Podle těchto \uv{správných} odpovědí se model učí a~upravuje své vnitřní parametry podobně jako při procesu pre-trainingu~\cite{RedHatLLMtraining}.
+
+Pomocí SFT se model naučí odpovídat na otázky, následovat instrukce uživatele, ale rovněž konkrétní činnost, ke které má být použit, jako například shrnutí dokumentů či poskytování rad zákazníkům~\cite{IBMLLM}.
+
+
+\subsubsection{Ladění podle instrukcí}
+Ladění podle instrukcí nebo také \textit{Instruction tuning} je technika podobná SFT, ale zaměřuje se na to, naučit model následovat instrukce. Trénovací dataset s~označenými daty obsahuje různé druhy úkolů, jako například překlad, shrnutí textu, odpověď na otázky, čtení s~porozuměním a~požadovanou správnou odpověď~\cite{IBMInstructionTuning, NebiusSFT}.
+
+
+\subsubsection{Podporované učení}
+Podporované učení, často také s~lidským hodnocením (RLHF\footnote{Z anglického: \textit{Reinforcement Learning with Human Feedback}}) je technika, která učí model pomocí tzv. odměn. Model vygeneruje odpověď, která je ohodnocena a~dostane odměnu, podle které aktualizuje své vnitřní parametry tak, aby maximalizoval zisk příštích odměn~\cite{PrajnaSSL}. Využívají se algoritmy jako \textit{Group Relative Policy Optimization} (GRPO)~\cite{RedHatLLMtraining} a~\textit{Proximal Policy Optimization} (PPO)~\cite{PrajnaSSL}.
+
+Tento způsob trénování zlepšuje mimo jiné faktickou správnost odpovědí, odůvodnění odpovědí, matematické schopnosti a~tón odpovědí~\cite{PrajnaSSL}.
+
+
+\subsubsection{Direct preference optimization}
+Jelikož RLHF je náročný na implementaci a~výpočetní zdroje, vznikla metoda DPO -- \textit{Direct preference optimization}, která funguje na podobném principu jako RLHF, ale snaží se o~zjednodušení~\cite{rafailovDPO}.
+
+Model dostane otázku se dvěma odpověďmi, jednu preferovanou a~jednu odmítnutou. Na jejich základě se s~použitím pravděpodobností vygenerování jednotlivých odpovědí, což již je součástí modelu jako takového, vypočítá odměna podobně jako v~případě RLHF. Model se snaží zvyšovat pravděpodobnost preferované odpovědi a~snižovat pravděpodobnost odmítnuté~\cite{PrajnaSSL, rafailovDPO}.
+
+
+\subsubsection{Low-rank adaptation}
+\label{sec:LoRA}
+I když post-training je značně méně výpočetně náročný než předešlý pre-training, stále představuje značnou zátěž, a~to především, pokud trénování není prováděno na specializovaném hardwaru. Proto vznikla metoda \textit{Low-rank adaptation} (LoRA), která patří do~skupiny tzv.~\textit{Parameter-efficient Fine-Tuning} (PEFT) metod, snažící se snížit výpočetní a~paměťovou náročnost trénování.
+
+Tyto metody fungují tak, že pouze přidávají nebo upravují část parametrů celého modelu a~zbytek se nemění. Díky tomu se mnohonásobně sníží především paměťová náročnost, jelikož není potřeba uchovávat všechny parametry modelu zároveň v~paměti. Pomocí těchto metod tak lze trénovat modely i~na \uv{běžných} grafických kartách~\cite{liuLLMtraining}.
+
+Konkrétně metoda LoRA neupravuje žádné parametry modelu, ale využívá techniku \textbf{aproximace pomocí matic nízkých hodností}, znázorněnou na obrázku~\ref{fig:lora_matice}.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=0.9\textwidth]{obrazky-figures/lora_matice.pdf}
+	\caption[Vizualizace principu aproximace pomocí matic nízkých hodností]{Vizualizace principu aproximace pomocí matic nízkých hodností. Jednu velkou matici lze vyjádřit jako dvě matice s~nižší hodností, jejichž vynásobením vznikne aproximace původní matice. Tímto způsobem je možné uložit obrovskou matici pomocí výrazně menšího počtu parametrů.}
+	\label{fig:lora_matice}
+\end{figure}
+
+Namísto aktualizace celé matice všech parametrů modelu se trénují dvě menší matice, které dohromady obsahují pouze zlomek parametrů v~porovnání s~celým modelem. Tyto matice aproximují úpravy, jak by se změnily hodnoty parametrů původního modelu při běžném trénování~\cite{RedHatLLMtraining, huLoRA}. Například pokud by měl původní model rozměr 1000$\times$1000 (1\,000\,000 parametrů), tak s~LoRA osmého řádu by se trénovaly pouze dvě matice o~rozměrech 1000$\times$8 a~8$\times$1000 (16\,000 parametrů), což představuje pouze 1,6\,\% celkového počtu parametrů. Tyto matice lze následně vynásobit a~přičíst k~původnímu modelu, takže nevzniká žádné dodatečné zpoždění, jak ukazuje schéma~\ref{fig:lora_method}~\cite{huLoRA}.
+
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=0.5\textwidth]{obrazky-figures/LoraVisualization.pdf}
+	\caption[Vizualizace principu trénování pomocí metody LoRA]{Vizualizace principu trénování pomocí metody LoRA. Využívá aproximaci aktualizace vah pomocí matic nižších hodností. Původní hodnoty parametrů se nemění, ale trénují se dvě matice (A, B), které po vynásobení představují přibližné změny parametrů původní matice, které by byly způsobeny úplným trénováním. Upraveno podle~\cite{huLoRA}.}
+	\label{fig:lora_method}
+\end{figure}
+
+Výhodou této metody také je, že je možné použít jeden základní předtrénovaný model a~pouze měnit LoRA matice pro různé použití~\cite{huLoRA}.
+
+Modely trénované pomocí nejnovějších PEFT metod často vykazují výsledky srovnatelné s~plným trénováním~\cite{liuLLMtraining}.
+
+
+\subsubsection{Učení v~souvislostech}
+\label{sec:inContextLearning}
+Učení v~souvislostech, neboli v~anglické literatuře označované jako \textit{In-context learning} (ICL), je metoda, jak naučit model zvládat úkoly beze změny jeho vnitřních parametrů. Toho lze docílit například přidáním vlastních instrukcí do každého promptu popisujících očekávané chování modelu nebo několika příkladů obsahujících dvojice otázek a~očekávaných odpovědí, označovaných jako \textit{few-shot prompting}~\cite{dongincontextlearning}.
+
+Iterativní proces vytváření, úprav a~optimalizace těchto instrukcí a~přidaných příkladů pro co nejlepší odpovědi modelu, často metodou pokus-omyl, se označuje jako \textit{prompt engineering}.
+
+Vlastnost učení v~souvislostech se objevuje až u~větších modelů (za což se dnes dají považovat prakticky všechny), kdy model na základě příkladů \uv{pochopí} požadovaný formát výstupu. Takto naučené znalosti nejsou trvalé, ale jsou závislé pouze na velikosti kontextového okna, které udává maximální počet vstupních tokenů, které dokáže model v~rámci jednoho výpočtu zpracovat~\cite{dongincontextlearning}.
+
+
+\subsection{Aktuální stav jazykových modelů}
+Předchozí odstavce popisovaly základy architektury, fungování a~trénování modelů, které vycházejí z~původních návrhů, ale stále na nich staví dnešní modely. Moderní systémy pouze upravují určité detaily těchto architektur a~optimalizují algoritmy. Následující část se proto snaží více přiblížit také nejdůležitější aktuální trendy ve vývoji modelů.
+
+\subsubsection{Mixture of experts}
+Architektura \textit{Mixture of experts} (MoE) se v~posledních letech často objevuje hlavně díky své vyšší efektivitě výpočtů. Modely využívající tuto architekturu se skládají z~několika specializovaných expertů. Při výpočtu se aktivuje pouze několik z~nich, takže model obsahující často stovky miliard parametrů pro výpočet využije jen zlomek z~nich (řádově desítky miliard), což značně zmenší nároky na výpočetní výkon při generování odpovědi, ale zároveň zachovává velké množství parametrů reprezentující znalosti modelu (znázornění této architektury viz schéma~\ref{fig:MoE})~\cite{RaschkaArchitectureComparison}.
+
+Architektura upravuje původní model transformeru tak, že nahrazuje jedinou dopřednou neuronovou síť v~každém enkodéru/dekodéru za několik expertních dopředných sítí s~menší velikostí. Dále obsahuje také router, který podle promptu rozhoduje, kteří z~těchto expertů budou použiti. Během výpočtu se pak aktivuje pouze několik z~těchto expertních sítí~\cite{RaschkaArchitectureComparison}.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/MoEtransformer.pdf}
+	\caption[Pozměněná verze transformeru při využití architektury MoE]{Pozměněná verze transformeru při využití architektury MoE. Schéma vlevo je identické se schématem vpravo, pouze detailnější. Router vybírá mezi několika dopřednými neuronovými sítěmi (tzv. experty), z~nichž se aktivují jen některé v~závislosti na konkrétní otázce.}
+	\label{fig:MoE}
+\end{figure}
+
+
+\subsubsection{Výpočet v~čase trénování}
+Na rozdíl od architektury MoE, modely využívající výpočet v~čase trénování spotřebovávají více výpočetního času pro dosažení lepších výsledků. Tento princip umožňuje modelu strávit více času \uv{přemýšlením} než poskytne finální odpověď. Model může například zvažovat různé strategie, jak řešit daný problém, iterovat, opravovat své chyby nebo také vygenerovat několik odpovědí a~z~nich vybrat tu nejlepší~\cite{TestTimeComputeCohen}.
+
+
+\subsubsection{Velikost kontextového okna}
+Zvětšování velikosti kontextového okna nepředstavuje zcela novou architekturu, ale je podstatné zmínit, jelikož velikost kontextového okna udává, kolik informací dokáže udržet model v~aktivní paměti. Zatímco dříve dosahovala velikost maximálně tisíce tokenů, což odpovídá několika normostranám textu, dnes některé modely zvládají i~miliony tokenů~\cite{geminiteam2024contextwindow}. Tato vlastnost mění přístup k~těmto modelům a~značně zjednodušuje práci s~rozsáhlými daty, odstraňuje v~některých případech nutnost selektivně vybírat správná data (například pomocí metod RAG~\ref{sec:RAG}) a~umožňuje modelu analyzovat dlouhé texty, kompletní dokumentace či~celá videa~\cite{geminiteam2024contextwindow}.
+
+
+\subsubsection{Přehled nejaktuálnějších modelů}
+Následující tabulka~\ref{tab:aktualni-ai-modely} uvádí přehled aktuálních nejschopnějších modelů, včetně stručné charakteristiky jejich silných stránek.
+
+\begin{table}[ht]
+\centering
+\begin{tabularx}{\textwidth}{@{} l l X @{}}
+    \toprule
+    \textbf{Model} & \textbf{Společnost} & \textbf{Charakteristika} \\
+    \midrule
+    GPT-5.2 & OpenAI & Komplexní uvažování, multimodální projekty, všeobecný asistent. \\
+    \addlinespace
+    Claude 4.5 Opus & Anthropic & Nejpřesnější kódování (SWE-bench leader) a~psaní textů. \\
+    \addlinespace
+    Gemini 3.0 Pro & Google & Analýza rozsáhlých dokumentů (2M tokenů) a~video-analýza. \\
+    \addlinespace
+    Grok 4.1 & xAI & Analýza dat v~reálném čase (síť X) a~neformální styl komunikace. \\
+    \addlinespace
+    Llama 4 & Meta & Open-source model pro lokální nasazení ve firmách, které nechtějí sdílet data. \\
+    \bottomrule
+\end{tabularx}
+\caption{Přehled klíčových LLM modelů k~lednu 2026. Tabulka obsahuje aktuálně nejpopulárnější (komerční) modely, které dosahují nejvyšších výsledků na populárních benchmarcích. Modely jsou uvedeny spolu s~jejich mateřskou společností a~hlavní doménou, ve které dle benchmarků vynikají.}
+\label{tab:aktualni-ai-modely}
+\end{table}
+
+
+\section{Metody propojení jazykových modelů s~databázemi}
+Velké jazykové modely dokáží odpovídat na širokou škálu otázek a~řešit různé úkoly. Problém ale nastává, pokud chceme, aby model odpověděl na něco, co nebylo součástí jeho trénovacích dat, jako například soukromá data nebo velmi specifické údaje. Pokud má model dostatečně velké kontextové okno, může stačit mu předat všechna tato data, ze kterých má odpověď vycházet. Často je však dat příliš mnoho, a~proto je tato možnost nerealizovatelná. Přesně z~toho důvodu vznikly následující metody, které se snaží řešit tento problém.
+
+\subsection{Retrieval-Augmented Generation}
+\label{sec:RAG}
+Těmto metodám, umožňujícím jazykovým modelům pracovat s~externími daty, se říká \textit{generování rozšířené o~vyhledávání} neboli \textbf{RAG}. Lze sem zařadit řadu různých metod, které se liší tím, s~jakým typem dat a~v~jakém formátu pracují. Všechny však fungují na stejném principu -- přidat relevantní informace z~externích zdrojů k~původní otázce, které jazykový model využije k~vygenerování lepší odpovědi a~ke snížení \uv{halucinací}.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/basicRAG.pdf}
+	\caption[Ukázka principu fungování systému RAG na použití s~vektorovou databází]{Ukázka principu fungování systému RAG na použití s~vektorovou databází. Všechny zdrojové dokumenty jsou uloženy ve vektorové podobě v~databázi. Na základě podobnosti s~otázkou uživatele se následovně vyhledávají relevantní části.}
+	\label{fig:basicRAG}
+\end{figure}
+
+Princip fungování těchto metod se obecně skládá ze 3 částí: porozumění otázky uživatele, získání relevantních informací a~generování odpovědi (viz schéma~\ref{fig:basicRAG}).
+
+\begin{enumerate}
+    \item \textbf{Porozuměním otázky} uživatele se myslí zpracování této otázky pro určení, jaká data se mají vyhledat. Nejčastěji, jako je znázorněno na diagramu~\ref{fig:basicRAG}, je otázka převedena do číselné reprezentace v~podobě vektorů~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+    \item Ještě před spuštěním RAG systému se vytvoří vektorové reprezentace jednotlivých dokumentů použitých pro pozdější vyhledávání a~tyto vektory se uloží do vektorové databáze. Vektory jsou vytvořeny stejným modelem, který později slouží pro vytváření vektorové reprezentace otázek. Pro \textbf{získání relevantních dokumentů} k~položené otázce, se na základě vektoru otázky vyhledají nejpodobnější vektory uložených dokumentů, přičemž $k$ těchto nejpodobnějších dokumentů se předá dále jazykovému modelu~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+    \item \textbf{Generování odpovědi} poté probíhá na základě získaného kontextu v~podobě relevantních dokumentů a~původní otázky uživatele~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+\end{enumerate}
+
+Tento základní koncept se někdy také nazývá \textbf{naivní RAG}. Často se ale potýká s~problémy během jednotlivých fází, jako například výběr špatných dokumentů pro kontext, problémy při generování odpovědi, kdy model může stále \uv{halucinovat}, a~to nejen pokud jsou informace v~kontextu v~rozporu s~tím, co bylo součástí jeho trénovacích dat. Proto vznikla rozšiřující paradigmata, která se snaží odstranit tyto problémy. Těmi jsou \textbf{pokročilý RAG} a~později \textbf{modulární RAG} (viz \ref{fig:RAGparadigm})~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+\begin{figure}[hbt]
+	\centering
+	\includegraphics[width=1\textwidth]{obrazky-figures/RAGparadigm.png}
+	\caption[Porovnání různých paradigmat RAG systému]{Porovnání různých paradigmat RAG systému. Převzato z~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.}
+	\label{fig:RAGparadigm}
+\end{figure}
+
+
+\subsubsection{Pokročilý RAG}
+Cílem pokročilého RAGu je eliminovat problémy naivního RAGu přidáním různých metod před a~po vyhledání kontextu.
+
+\textbf{Pre-retrieval} strategie se soustředí především na kvalitnější uložení dat a~úpravu uživatelského dotazu. Úpravy uložení dat v~databázi zahrnují například lepší rozdělení dat na~menší části (tzv. \textit{chunky}) a~přidání metadat, podle kterých lze i~exaktně vyhledávat (např. rok, jméno autora). Úpravy dotazu se snaží otázku přeformulovat, aby byla jasnější a~vhodnější pro převedení do vektorového tvaru pro vyhledávání, nebo přepsat otázku na~několik podotázek~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+\textbf{Post-retrieval} strategie se uplatňují poté, co je vyhledán relevantní kontext. Tento kontext je důležité správně zakomponovat do promptu pro LLM. Tyto metody řeší například přeskládání jednotlivých dokumentů podle míry relevance, a~to tak, aby nejdůležitější části byly na začátku nebo konci celého promptu. Další metodou je zjednodušení a~zkrácení získaného kontextu, aby
+model dostal jen nejdůležitější informace a~nebyl zatížen příliš obsáhlým kontextem~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+\subsubsection{Modulární RAG}
+Tato architektura oproti předešlým dvěma nabízí větší možnost přizpůsobivosti a~univerzálnosti. Používá různé strategie, které upravují jednotlivé moduly architektury nebo přidávají moduly nové.
+
+Může se jednat například o~vyhledávací modul umožňující hybridní vyhledávání, které kombinuje vyhledávání vektorů spolu s~vyhledáváním pomocí klíčových slov, sémantickým vyhledáváním nebo vyhledáváním pomocí vygenerovaného kódu~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+Architektura může rovněž obsahovat více vyhledávačů, kdy každý vyhledává podle trochu jiného kritéria a~jejich výsledky se spojí~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+Směrovací modul (router) dynamicky rozhoduje o~využití různých zdrojů dat, jestli je potřeba sumarizace nebo specifické vyhledávání a~podobně~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+Systém může dále obsahovat modul pro seřazení vyhledaných dokumentů podle relevance menším, přesnějším modelem a~další moduly~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+
+\subsubsection{Agentní RAG}
+Jedná se o~dynamickou implementaci modulárního RAGu. Je to systém, který má k~dispozici několik agentů pro získávání kontextu. Jeho vstupním bodem je typicky \textbf{router}, který na základě otázky rozhoduje, který z~těchto agentů bude použit pro získání potřebných informací pro zodpovězení. Běžným přístupem k~implementaci routeru je použití dalšího jazykového modelu~\cite{bookGraphRAG}.
+
+Kromě routeru a~agentů často agentní systém obsahuje také \textbf{kritika}. Kritikem je funkce, která má na vstupu data získaná pomocí agentů a~rozhoduje, jestli jsou dostatečná pro zodpovězení dotazu. Pokud data nesplňují požadavky, může zabránit, aby byla vygenerována odpověď pro uživatele, a~může spustit další kolo routování a~spouštění agentů~\cite{bookGraphRAG}.
+
+Princip fungování lze přirovnat k~architektuře MoE. Tento systém rovněž obsahuje router, který rozhoduje, která část systému bude použita. Ale na rozdíl od MoE, je to pouze způsob fungování a~uspořádání jednotlivých modulů. MoE je způsob, jak udělat obrovský model efektivnější a~aby nevyužíval vždy všechny parametry, čehož je dosaženo změnou na~úrovni neuronové sítě. 
+
+
+\subsubsection{GraphRAG}
+Funguje podobně jako klasický RAG, s~tím rozdílem, že vyhledávání relevantního kontextu se provádí nad grafovou strukturou oproti klasické vektorové databázi.
+
+Vyhledávání se může provádět dvěma způsoby. První z~nich je využití dotazovacího jazyka pro danou databázi, ve které jsou data uložena. Například při použití Neo4j databáze by to byl jazyk Cypher. Při vyhledávání se poté použije jazykový model pro převedení uživatelského dotazu do dotazu v~jazyce Cypher. Výsledek tohoto dotazu se poté předá dalšímu jazykovému modelu jako kontext, stejně jako při klasickém RAG~\cite{bookGraphRAG}.
+
+Druhá metoda kombinuje sémantické vyhledávání s~procházením grafu. Pomocí sémantického vyhledávání se na základě otázky vyhledá počáteční bod či body v~grafu, ze kterého se poté prochází graf a~vyhledají se relevantní informace k~otázce. Výsledek tohoto hledání je podgraf, který se předá dalšímu modelu jako kontext k~zodpovězení otázky~\cite{graphRag2025}.
+
+\subsection{Text-to-SQL}
+\label{sec:text2sql}
+\textit{Text-to-SQL} se snaží převést dotaz v~přirozeném jazyce do proveditelného dotazu v~jazyce SQL, podobně jako u~techniky GraphRAG, která se snaží převést dotaz do jazyka Cypher nebo jiného jazyka dané grafové databáze. Není to technika, která by vznikla až s~rozvojem LLM. Tento přístup byl zkoumán již dříve a~do roku 2023 se soustředil na uplatnění tradičních metod. Od roku 2023 se pozornost přesunula na LLM, které umožnily výrazný pokrok, zlepšení a~možnost integrace do systému RAG~\cite{textToSql}.
+
+Při použití s~jazykovými modely je modelu předána otázka uživatele spolu se schématem databáze a~model vygeneruje SQL dotaz. Provedení tohoto dotazu vrátí relevantní kontext nutný pro zodpovězení původní otázky~\cite{textToSql}.
+
+Využití této metody v~rámci RAG systémů přináší možnost provádět komplexní dotazy na exaktní záznamy oproti sémantickému vyhledávání u~klasického RAGu. Mimo to přináší také možnost získat informace o~celkové struktuře databáze a~není omezen pouze na~vyhledávání konkrétních záznamů.
+
+\subsection{Table Augmented Generation}
+Text-to-SQL se zaměřuje na otázky, které se dají vyjádřit pomocí relační algebry, což ale zahrnuje jen podmnožinu otázek, které uživatelé chtějí pokládat. To se snaží změnit paradigma \textit{Table Augmented Generation} (TAG). TAG vychází z~kombinace text-to-SQL a~systému RAG, ale dále ji rozšiřuje navíc o~sémantické uvažování nad daty založené na znalostech o~reálném světě při provádění SQL dotazu. Vytvořené SQL dotazy přímo obsahují přidané sémantické filtry, o~kterých LLM rozhoduje u~každého záznamu, jestli jsou splněny~\cite{biswal2024TAG}. Například pokud by uživatel zadal: \uv{Shrň recenze nejvýdělečnějšího romantického filmu považovaného za \textit{klasiku}.} Model by vytvořil podobný dotaz~\cite{biswal2024TAG}: 
+
+\begin{lstlisting}
+WITH CRM AS (SELECT * FROM movies WHERE genre = 'Romance'
+AND LLM('{movie_title} is a~classic') = 'True')
+SELECT * FROM CRM
+WHERE revenue = (SELECT MAX(revenue) FROM CRM);
+\end{lstlisting}
+
+Vidíme, že dotaz se podobá standardnímu SQL dotazu pro nalezení nejvýdělečnějšího romantického filmu, navíc je ale doplněn o~sémantický filtr pro rozhodnutí pomocí LLM, jestli se film řadí mezi \uv{klasiku}~\cite{biswal2024TAG}.
+
+
+\section{Retrieval-Augmented Generation vs. Fine-tuning}
+Při optimalizaci LLM pro konkrétní domény se nejčastěji rozhoduje mezi dvěma přístupy: RAG a~fine-tuningem. Oba přístupy zlepšují odpovědi na otázky z~konkrétní domény, ale jejich vhodné případy použití se zásadně liší.
+
+\textbf{Fine-tuning} aktualizuje parametry modelu při trénování na specifické datové sadě. Je tedy nutné mít k~dispozici dataset a~také hardware pro trénování, které může být značně výpočetně náročné. Je ideální pro naučení modelu konkrétnímu stylu, formátu výstupu a~podobně. Nevýhodou fine-tuningu je potřeba open-source modelu nebo vlastního modelu, jelikož na modely běžně dostupné pouze přes API není možné trénování uplatnit~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+\textbf{RAG} na druhou stranu nijak neupravuje výchozí model a~nemění jeho obecné znalosti, pouze poskytuje aktuální externí kontext. Je tedy vhodný pro práci s~daty, které se často aktualizují a~potřebují být aktuální, nebo pro rozsáhlé datové sady, které se nevejdou celé do kontextového okna. Nevýhodou ale může být nutnost propojení s~databází a~také větší latence celého procesu, která závisí na rychlosti vyhledání kontextu~\cite{gao2024retrievalaugmentedgenerationlargelanguage}.
+
+Jelikož každá metoda je vhodná pro jiný účel, v~praxi se často tyto metody kombinují.
